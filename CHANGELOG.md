@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 — 2026-12-04
+
+- The `sportsapi` CLI installed with `go install …@vX.Y.Z` reports its version (it said `dev`; the release
+  binaries were already right).
+
 ## 1.0.0 — 2026-12-04
 
 First public release.

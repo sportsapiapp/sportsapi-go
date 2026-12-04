@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime/debug"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -18,8 +20,27 @@ import (
 	sportsapi "github.com/sportsapiapp/sportsapi-go"
 )
 
-// version is set at release time (-ldflags "-X …/internal/cli.version=1.2.3").
+// version is set at release time (-ldflags "-X …/internal/cli.version=1.2.3"); a binary built by
+// `go install …@vX.Y.Z` has none, so cliVersion reads the module version Go recorded instead.
 var version = "dev"
+
+// cliVersion is the version the command reports: the release's, else the installed module's, else "dev".
+func cliVersion() string {
+	return versionFrom(version, debug.ReadBuildInfo)
+}
+
+// versionFrom picks the reported version (split out so a test can pass its own build info).
+func versionFrom(linked string, read func() (*debug.BuildInfo, bool)) string {
+	if linked != "dev" {
+		return linked
+	}
+	if info, ok := read(); ok {
+		if v := info.Main.Version; v != "" && v != "(devel)" {
+			return strings.TrimPrefix(v, "v")
+		}
+	}
+	return linked
+}
 
 // App holds the command's environment; tests replace any part of it.
 type App struct {
@@ -108,7 +129,7 @@ The key: --api-key, else SPORTSAPI_API_KEY, else the OS keychain, else the confi
 The base URL: --base-url, else SPORTSAPI_BASE_URL, else the config file, else ` + sportsapi.DefaultBaseURL + `.
 
 ` + exitCodesHelp,
-		Version:       version,
+		Version:       cliVersion(),
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
