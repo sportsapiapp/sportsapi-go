@@ -1,0 +1,21 @@
+# Changelog
+
+## 1.0.0 — 2026-12-04
+
+First public release.
+
+- Go SDK (`github.com/sportsapiapp/sportsapi-go`): one typed method per REST operation,
+  generated from the API's OpenAPI document, each returning the whole `{ data, meta }` envelope.
+- Errors: `*APIError` with `errors.Is` sentinels per status (`ErrPaymentRequired` for 402
+  `free_trial_ended`, with `UpgradeURL`), the answer's headers and `Retry-After` (seconds or an
+  HTTP date); `*ConnectionError`, `*TimeoutError`.
+- Retries of 429 `rate_limited` and 503 (Retry-After, at most 60 s a wait), of connection errors
+  and timeouts on GET only; 30 s per attempt by default.
+- `…Pages` iterators (`iter.Seq2`) on every paged operation, following `nextCursor` where served.
+- WebSocket stream (protocol 5): ticket, subscribe with replay (`lastSeq`), sequence-gap resync,
+  merged per-channel state (fixtures, races, odds, tracking), reconnect with backoff, silent
+  connection detection, `OnReconnected`; a ticket refused for the account (401, 402, 403, 429
+  `quota_exceeded`) ends the stream with that error.
+- The `sportsapi` CLI: every operation as `sportsapi <tag> <action>`, `-o json|jsonl|table|csv`,
+  `--fields`, `--all`, `login` / `logout` (OS keychain), `watch` for the stream, documented exit
+  codes.

@@ -1,0 +1,58 @@
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - errorlint
+    - forbidigo
+    - gosec
+    - misspell
+    - nolintlint
+    - unconvert
+    - unparam
+  settings:
+    forbidigo:
+      forbid:
+        - pattern: ^fmt\.Print.*$
+          msg: write to the App's Stdout / Stderr (fmt.Fprint*), never to the process's directly
+        - pattern: ^print(ln)?$
+          msg: write to the App's Stdout / Stderr
+        - pattern: ^os\.(Getenv|LookupEnv|Environ)$
+          msg: the environment is read in env.go only (SPORTSAPI_API_KEY, SPORTSAPI_BASE_URL)
+    nolintlint:
+      # A suppression must name the linter and say why (global rule: suppressions carry a reason).
+      require-explanation: true
+      require-specific: true
+
+  exclusions:
+    rules:
+      # The one environment read of the SDK and of the CLI: the usual SDK / CLI conventions
+      # (an API key or base URL the caller did not pass), not app configuration.
+      - path: (^|/)env\.go$
+        linters: [forbidigo]
+        text: os\.Getenv
+      # The CLI opens the files its user names (the config file); the generator
+      # reads the spec path it is given. That is their job, not an injection.
+      - path: internal/(cli|gen)/
+        linters: [gosec]
+        text: G304
+      # Retry and reconnect jitter is not a secret; math/rand is the right generator for it.
+      - path: ^(client|stream)\.go$
+        linters: [gosec]
+        text: G404
+      # The config file is where login keeps the key when the OS keychain is unavailable
+      # (0600, the user's own file); writing it is the point.
+      - path: internal/cli/config\.go
+        linters: [gosec]
+        text: G117
+      # Tests read their own fixtures and temp files, and their httptest handlers write fixed
+      # answers (no browser ever renders them).
+      - path: _test\.go
+        linters: [gosec]
+        text: G304|G703|G705
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

@@ -1,0 +1,51 @@
+# GoReleaser config for the sportsapi CLI: one static binary per OS and architecture.
+# A tag vX.Y.Z runs it (.github/workflows/release.yml) into a draft release; once the draft is
+# published, install.sh downloads these archives. Try it locally with:
+# goreleaser release --snapshot --clean
+version: 2
+
+project_name: sportsapi
+
+before:
+  hooks:
+    - go mod tidy
+    - go test ./...
+
+builds:
+  - id: sportsapi
+    main: ./cmd/sportsapi
+    binary: sportsapi
+    env:
+      - CGO_ENABLED=0
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X github.com/sportsapiapp/sportsapi-go/internal/cli.version={{ .Version }}
+
+archives:
+  - id: sportsapi
+    # install.sh relies on this name.
+    name_template: "sportsapi_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - README.md
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+
+# Shown on the GitHub release page.
+release:
+  # The public repo, also the Go module path.
+  github:
+    owner: sportsapiapp
+    name: sportsapi-go
+  draft: true
+  footer: "Docs and API keys: https://sportsapi.app"
