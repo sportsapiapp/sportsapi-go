@@ -118,7 +118,7 @@ type Season struct {
 
 // Round: A round of a league season.
 type Round struct {
-	// The source’s round number. An opaque key, not a sequence: cups use the number of remaining entrants (tennis "Round of 64" = 32) and playoff rounds large numbers (636). Pass it to /v2/leagues/{id}/fixtures. Some competitions are not organized in rounds at the source (NBA and NHL regular seasons, NCAA, single tennis / MMA events): a fixture there may still carry a round, while /rounds is empty and the round filter returns no fixtures — list them by date instead.
+	// The source’s round number. An opaque key, not a sequence: cups use the number of remaining entrants (tennis "Round of 64" = 32) and playoff rounds large numbers (636). Pass it to /v2/leagues/{id}/fixtures. Some competitions are not organized in rounds at the source (single tennis and table tennis events, MMA cards): /rounds then lists the rounds the season’s fixtures carry, and the round filter returns the season’s fixtures with that round (since 2026-12-06). A season too long to read whole that way (NBA and NHL regular seasons, NCAA) keeps an empty /rounds and an empty round filter — list it by date or by season page instead.
 	Number int64 `json:"number"`
 	// Round name, when the round has one ("Quarterfinals", "Playoff round").
 	Name *string `json:"name"`
@@ -202,7 +202,7 @@ const (
 type Status struct {
 	// Coarse state: derived from `phase` (see the StatusPhase table).
 	Type StatusType `json:"type"`
-	// Fine state, derived from `code`.
+	// Fine state, derived from `code` — except that a canceled or abandoned code the source itself reports finished (93 "Removed" with its result kept) is `finished`, with its winner.
 	Phase StatusPhase `json:"phase"`
 	// The source’s status code — the full table is in the data dictionary. `phase`, `period` and `finish` already decode it.
 	Code *int64 `json:"code"`
@@ -349,7 +349,7 @@ type FightResult struct {
 	Method FightMethod `json:"method"`
 	// The round it ended in.
 	Round *int64 `json:"round"`
-	// Time into that round when the fight was stopped (KO, TKO, submission, disqualification, …), when the source has it. Null for a decision (unanimous, split, majority, technical — draws by decision included): the fight was not stopped, and the source’s figure for it is unreliable.
+	// Time into that round when the fight was stopped (KO, TKO, submission, disqualification, …), when the source has it. For a decision (unanimous, split, majority, technical, points — draws by decision included) the fight went the distance: the round’s full length when the source’s figure matches the earlier rounds’ (since 2026-12-06), else null — the source’s figure for a decision is sometimes noise.
 	RoundTimeSeconds *int64 `json:"roundTimeSeconds"`
 }
 
@@ -751,7 +751,7 @@ type ScoreSidePatch struct {
 type FixturePatchStatus struct {
 	// Coarse state: derived from `phase` (see the StatusPhase table).
 	Type *StatusType `json:"type,omitempty"`
-	// Fine state, derived from `code`.
+	// Fine state, derived from `code` — except that a canceled or abandoned code the source itself reports finished (93 "Removed" with its result kept) is `finished`, with its winner.
 	Phase *StatusPhase `json:"phase,omitempty"`
 	// The source’s status code — the full table is in the data dictionary. `phase`, `period` and `finish` already decode it.
 	Code *int64 `json:"code,omitempty"`
@@ -914,7 +914,7 @@ type LiveWireTeam struct {
 type LiveWireEventStatus struct {
 	// Coarse state: derived from `phase` (see the StatusPhase table).
 	Type StatusType `json:"type"`
-	// Fine state, derived from `code`.
+	// Fine state, derived from `code` — except that a canceled or abandoned code the source itself reports finished (93 "Removed" with its result kept) is `finished`, with its winner.
 	Phase StatusPhase `json:"phase"`
 	// The period in play (or, during a break, the one just played). Null before the start and once over. Cricket: the batting side’s innings as the source counts it, the key of its ScoreSide.innings (the second side’s first innings is inning1).
 	Period *PeriodKey `json:"period"`
@@ -3434,7 +3434,7 @@ type TransferFeed struct {
 
 // StandingsRow: One row of a standings table. Columns that do not apply to the sport are null.
 type StandingsRow struct {
-	// Rank in this table, 1..n. Where the source’s positions are not 1..n (its NBA tables early in a season) the rows are ranked by us: win share, wins, fewer losses — or points, score difference, scores for.
+	// Rank in this table, 1..n, as the source ranks it. Tied rows share a rank and the next one skips (1, 1, 3), so a position may repeat. Where the source’s positions are not usable (missing, a gap, a duplicate between rows that do not tie — its NBA tables early in a season) the rows are ranked by us: win share, wins, fewer losses — or the source’s row order in a table with points.
 	Position *int64 `json:"position"`
 	// The team.
 	Team *TeamRef `json:"team"`
@@ -3442,7 +3442,7 @@ type StandingsRow struct {
 	Played *int64 `json:"played"`
 	// Wins (all wins, overtime ones included).
 	Wins *int64 `json:"wins"`
-	// Draws. Null in sports whose tables cannot hold a draw (basketball, ice hockey, baseball, volleyball, esports, water polo, …) — "no draws column", not "none yet"; a number in football, futsal, handball, rugby, American football and cricket.
+	// Draws. Null in sports whose tables cannot hold a draw (basketball, ice hockey, baseball, volleyball, esports, …) — "no draws column", not "none yet"; a number in football, futsal, handball, rugby, American football, cricket, water polo and the other sports that keep one. Where the source sends no draws column, the games played that no win, loss, overtime or shoot-out column counts (0 when a shoot-out settles every level game).
 	Draws *int64 `json:"draws"`
 	// Losses (all, overtime and shoot-out losses included): wins + draws + losses = played. Where the source counts only regulation losses and lists the overtime losses apart (the NHL’s 2013/14–2020/21 tables), we add them (corrected 2026-11-23).
 	Losses *int64 `json:"losses"`
@@ -4120,7 +4120,7 @@ type FighterCareerStatistics struct {
 	GroundControlPercentage *float64 `json:"groundControlPercentage"`
 }
 
-// Rounds: The rounds of a season and the current one. Empty (`current: null`, `rounds: []`) for a competition the source does not organize in rounds — see Round.number.
+// Rounds: The rounds of a season and the current one. For a competition the source does not organize in rounds, the rounds its fixtures carry, ordered by their first fixture, current = the earliest one still to be played (else the last); empty (`current: null`, `rounds: []`) when there are none or the season is too long to read whole — see Round.number.
 type Rounds struct {
 	Current *Round  `json:"current"`
 	Rounds  []Round `json:"rounds"`
@@ -4763,6 +4763,19 @@ const (
 	OddsSettledByComputed OddsSettledBy = "computed"
 )
 
+// OddsSettlement: How a settled betting choice ended for a bet on it.
+type OddsSettlement string
+
+// OddsSettlement values.
+const (
+	OddsSettlementWin      OddsSettlement = "win"
+	OddsSettlementLose     OddsSettlement = "lose"
+	OddsSettlementPush     OddsSettlement = "push"
+	OddsSettlementVoid     OddsSettlement = "void"
+	OddsSettlementHalfWin  OddsSettlement = "halfWin"
+	OddsSettlementHalfLose OddsSettlement = "halfLose"
+)
+
 // OddsChoice: One choice of a betting market with its price.
 type OddsChoice struct {
 	// The bookmaker’s label for the choice as the source gives it ("1", "X", "Over", "(-0.5) Arsenal", a team name).
@@ -4777,8 +4790,10 @@ type OddsChoice struct {
 	// The price when the market opened, decimal.
 	OpeningDecimal *float64   `json:"openingDecimal"`
 	Change         OddsChange `json:"change"`
-	// After settlement: whether this choice won. null before, and where nobody settles the market (see the market’s `settledBy`).
+	// After settlement: whether this choice won — true when it pays back more than its stake (`settlement` win or halfWin), false otherwise (lose, halfLose, push, void: a draw-no-bet draw is false on both choices). null before, and where nobody settles the market (see the market’s `settledBy`).
 	Winning *bool `json:"winning"`
+	// After settlement, how the choice ended for a bet on it: win, lose, push (a whole line landed exactly, stake back), void (the market’s rule cancels it, stake back), halfWin / halfLose (a quarter line: half the stake settled, half pushed). null before settlement, where nobody settles the market, and on a market the bookmaker settled where its flags alone cannot tell (a quarter line, or no choice flagged as won) and our final result does not agree with every flag. Since 2026-12-05.
+	Settlement *OddsSettlement `json:"settlement"`
 }
 
 // OddsMarket: One betting market of a fixture.
@@ -4798,7 +4813,7 @@ type OddsMarket struct {
 	Suspended bool `json:"suspended"`
 	// The choices in the bookmaker’s order (home before away; draw / "no goal" in the middle).
 	Choices []OddsChoice `json:"choices"`
-	// Who set the choices’ `winning` flags: `source` (the bookmaker’s flags), `computed` (we settled it from the final result where the bookmaker’s flags never arrive: football Asian handicaps on half lines from the regular-time score, total cards when the match had only yellow cards, all to players on the pitch, and the incidents and statistics agree, total corners from the statistics’ whole-match corner count after a regular-time finish; all on half lines and the whole match), or null = not settled (yet). Since 2026-11-12.
+	// Who set the choices’ `winning` and `settlement`: `source` (the bookmaker’s flags), `computed` (we settled it from the final, confirmed result where the bookmaker’s flags never arrive, or where they contradict that result on a market we settle unambiguously — the bookmaker’s flags are then not served — football: result, double chance, draw no bet, both teams to score, first team to score, match goals and Asian handicaps (whole, half and quarter lines) on the regular-time score, half results on that half’s score, total cards when the match had only yellow cards all to players on the pitch and the incidents and statistics agree, total corners from the statistics’ whole-match count after a regular-time finish; basketball: winner, point spread and game total on the final score (overtime included; settled only where the regulation score would settle it the same way), 1st quarter winners on that quarter’s score and half winners on that half’s score (in a quarters game quarters 1–2 or 3–4; not when level — the source settles a quarters game’s 1st half on the first quarter, so ours is served); ice hockey: the 2-way winner on the final score (overtime and shoot-out included, as the bookmaker prices it), the 3-way result on regulation, period goal totals on that period, match goal totals where regulation and the final score agree; tennis: the match winner and set winners after a completed match (not after a retirement or walkover). In-play (`live`) markets only where the line is on the whole match or period: football result, double chance, draw no bet, both teams to score, match goals and half results; basketball winner, point spread and game total; the tennis match winner — never an in-play Asian handicap (it may be on the rest of the match), next goal, cards or corners), or null = not settled (yet). Since 2026-11-12; the markets beyond football half lines since 2026-12-05.
 	SettledBy *OddsSettledBy `json:"settledBy"`
 }
 
@@ -5363,7 +5378,7 @@ type PlayByPlayEntry struct {
 	Minute *int64 `json:"minute"`
 	// Football: minutes into added time (45+6 → 6); null otherwise.
 	AddedMinute *int64 `json:"addedMinute"`
-	// Clock sports (basketball): seconds played in the period; null in football.
+	// Clock sports (basketball, American football): seconds played in the period (American football gave the seconds since the game’s start until 2026-12-06); null in football.
 	PeriodSecond *int64 `json:"periodSecond"`
 	// Clock sports (basketball): the game clock — seconds left in the period; null in football.
 	PeriodSecondsLeft *int64 `json:"periodSecondsLeft"`
@@ -5829,7 +5844,7 @@ type RaceSession struct {
 	StartTime *string `json:"startTime"`
 	// Scheduled laps (motorsport races).
 	Laps *int64 `json:"laps"`
-	// Laps run (a shortened race has fewer than `laps`).
+	// Laps run (a shortened race has fewer than `laps`). While the session is in play it never steps back: an answer with fewer laps is the source’s older copy, and the session keeps the previous one whole (since 2026-12-06).
 	LapsCompleted *int64 `json:"lapsCompleted"`
 	// Race distance in metres (a cycling stage’s length).
 	DistanceMeters *int64 `json:"distanceMeters"`
@@ -6021,13 +6036,13 @@ type RaceResult struct {
 	StartPosition *int64 `json:"startPosition"`
 	// True when the competitor started from the pit lane.
 	StartedFromPitLane *bool `json:"startedFromPitLane"`
-	// Laps as the source counts them. A count the session makes impossible (above its scheduled laps or laps run, plus 2 for overtime) keeps the row’s previous value, or null without one: the source briefly sends such counts (229–342 in a 27-lap MotoGP race, 2026-11-29). While the session runs, a count never steps back by one lap: the source dips a car’s laps by one for a few seconds when it is lapped (`lapsBehind` says that); once the session is finished the figures are the source’s. Since 2026-11-29.
+	// Laps as the source counts them. A count the session makes impossible (above its scheduled laps or laps run, plus 2 for overtime) keeps the row’s previous value, or null without one: the source briefly sends such counts (229–342 in a 27-lap MotoGP race, 2026-11-29). While the session runs, a classified row’s count never steps back by one lap: the source dips a car’s laps by one for a few seconds when it is lapped (`lapsBehind` says that); a row out of the race (didNotFinish, didNotStart, disqualified, notClassified; since 2026-12-06) and a finished session take the source’s figures. Since 2026-11-29. A session whose own table states no laps (Formula 1 practice and qualifying) takes them from its parts (since 2026-12-04): the competitor’s last part’s laps where the parts carry the session’s running count (Formula 1 qualifying: Q2 and Q3 continue Q1’s count; since 2026-12-05, before which those laps were summed and too high), else the sum over the parts.
 	Laps *int64 `json:"laps"`
 	// Laps behind the winner (lapped cars); null when on the lead lap.
 	LapsBehind *int64 `json:"lapsBehind"`
 	// Laps led.
 	LapsLed *int64 `json:"lapsLed"`
-	// Pit stops.
+	// Pit stops. 0 for a starter the source lists without a count in a table that reports them (since 2026-12-06); null where the table reports none, and for a non-starter.
 	PitStops *int64 `json:"pitStops"`
 	// Total time in ms (race / stage), or the best lap (practice, qualifying). Null for the lapped and the out, and when the source recorded no time for a classified rider — in series that publish only gaps (Formula E, DTM, MotoGP before 2025) only the winner has one. Since 2026-11-25 read from the value’s form (a total, not a “+” gap) whatever field the source puts it in.
 	TimeMs *int64 `json:"timeMs"`
@@ -6945,7 +6960,7 @@ type TrackingSummary struct {
 	// Sport slug: football, tennis, basketball, ice-hockey, darts (since 2026-11-13), table-tennis or american-football (both since 2026-11-24), baseball (since 2026-11-27; timeline only) — the sports with tracking data.
 	Sport       string              `json:"sport"`
 	Coordinates TrackingCoordinates `json:"coordinates"`
-	// The match is over (finished, or ended otherwise: canceled, postponed, interrupted, abandoned): no more ball frames will come.
+	// The match is over (finished, canceled, abandoned or postponed): no more ball frames will come. An interrupted or suspended match is not final (since 2026-12-06): it is expected to resume.
 	Final bool `json:"final"`
 	// The post-match data was read (minutes to an hour after the end): the tracked events, timeline and player names are final. Before that, football has its live events (the flow of play, set pieces, shots, goals, cards, substitutions — passes and most details come with the post-match read), and basketball, ice hockey and darts their live timeline (since 2026-11-13).
 	Complete bool `json:"complete"`
@@ -6987,6 +7002,16 @@ type TennisGameScore struct {
 	Away string `json:"away"`
 }
 
+// TennisViolation: A tennis violation or penalty’s rule (the tracked play-by-play; since 2026-12-04).
+type TennisViolation struct {
+	// The class of rule, in camelCase: code (a code violation), time (the serve clock) or game; null when not given.
+	Kind *string `json:"kind"`
+	// Violation rows: the code violation, in camelCase (ballAbuse, racquetAbuse, audibleObscenity, coaching, unsportsmanlikeConduct, …); null when not given and on penalty rows.
+	Reason *string `json:"reason"`
+	// Violation rows: the player’s how-manyth violation of the match (it sets the penalty: a warning, then a point, then a game); null when not given.
+	Sequence *int64 `json:"sequence"`
+}
+
 // TrackedEvent: One event of the tracked play-by-play with its position (football, tennis, basketball). Tennis and football arrive live (football about 9 seconds after they happen, up to about 15: the flow of play, set pieces, shots, goals, cards, substitutions; passes and most details with the post-match read); basketball mostly with the post-match read. An event appears once: a copy the source sends again with the same body and moment under another id is left out (since 2026-11-29).
 type TrackedEvent struct {
 	// Stable key of the event within the fixture (REST and WebSocket give the same one).
@@ -7019,7 +7044,7 @@ type TrackedEvent struct {
 	PlayerIn *TrackedPlayer `json:"playerIn"`
 	// Football substitutions: the player going off.
 	PlayerOut *TrackedPlayer `json:"playerOut"`
-	// How it ended, in camelCase: passes complete / incomplete; shots onTarget, offTarget, blocked, woodwork, deflectedOffTarget …; basketball made / missed; football periodStatus rows: inProgress (the period opened) or finished (it closed).
+	// How it ended, in camelCase: passes complete / incomplete; shots onTarget, offTarget, blocked, woodwork, deflectedOffTarget …; basketball made / missed; football periodStatus rows: inProgress (the period opened) or finished (it closed); tennis penalty rows: warning, point, game, serviceFault, disqualification; tennis challenge rows: pending, successful, unsuccessful.
 	Outcome *string `json:"outcome"`
 	// Football goals: shot, header, ownGoal, penalty, … (camelCase).
 	GoalType *string `json:"goalType"`
@@ -7031,6 +7056,8 @@ type TrackedEvent struct {
 	PointOutcome *string `json:"pointOutcome"`
 	// Tennis points: the shots in the rally, when given.
 	Shots *int64 `json:"shots"`
+	// Tennis violation and penalty rows: the rule broken (since 2026-12-04). A penalty row’s outcome is what the umpire gave for it: warning, point, game, serviceFault or disqualification. Null for other events.
+	Violation *TennisViolation `json:"violation"`
 }
 
 // DartsRing: The bed of the dartboard a dart landed in.
@@ -7250,7 +7277,7 @@ type TimelineAmericanFootball struct {
 type TimelineEvent struct {
 	// Stable key of the event within the fixture.
 	Key string `json:"key"`
-	// The source’s event type in camelCase. Football (since 2026-11-23): goal, shotOnTarget, shotOffTarget, shotBlocked, goalkeeperSaved, corner, freeKick, freeKickTaken, throwIn, goalKick, offside, card (name: Yellow card, Red card …), substitution, videoAssistantReferee, possibleEvent, penaltyRewarded, injury, backFromInjury, temporaryInterruption, gameOn, injuryTimeShown, periodStart, periodBreak, periodScore, … Tennis (since 2026-11-23): serviceTaken, firstServeFault, scoreChangeTennis, ballInPlay, matchAboutToStart, matchEnded, periodStart, periodScore, … Basketball: goal (a made basket — see points), attemptMissed, foul, freeThrowsAwarded, rebound, timeout, periodStart, periodScore, matchStarted, matchEnded, videoReview, … Basketball also turnoverBasket, stealBasket, block, wonJumpBall, tvTimeoutStart / tvTimeoutStop. Ice hockey: goal, shotOnTarget, shotOffTarget, shotBlocked, goalkeeperSaved, faceoff, hit, giveaway, takeaway, suspension (a penalty — see penaltyMinutes), suspensionOver, emptyNet, emptyNetOver, delayedPenalty, playResumesAfterGoal, timeout, periodStart, periodBreak (an intermission or a wait for overtime; period null), periodScore, canceledEvent (a goal taken back), penalty (a shoot-out attempt; homeScore / awayScore = the shoot-out’s tally after it), penaltyRewarded / penaltyMissed (a penalty shot), … Darts (since 2026-11-13; see darts): dartThrow (one dart), visit (a player’s turn of up to three darts), checkout (the visit that won a leg), legWon (homeScore / awayScore = legs), setWon, matchWon, throwsFirst, matchStarted, matchEnded, periodStart. Table tennis (since 2026-11-24; see tableTennis): point (side = who won it; homeScore / awayScore = games), gameWon, firstServer, let, timeout, timeoutOver, ballInPlay, periodStart, periodBreak, periodScore (the final summary: games), playersWarmingUp, playersOnPitch, matchAboutToStart, matchStarted, matchEnded, card. American football (since 2026-11-24; see americanFootball): pass, rush, sack, kickoff, punt, fieldGoal, extraPoint, twoPointConversion, touchdown (points 6), safety, goal (the score after a scoring play: homeScore / awayScore), interception, turnoverOnDowns, fumble, penalty, playStart, playOver, driveStart, driveOver, firstDown, kickoffWait / kickoffWaitOver (waiting for a kickoff; side = the kicking side), kickoffTeam, coinToss, timeout, timeoutOver, tvTimeoutStart / tvTimeoutStop, videoReview (name “Video review” / “Video review over”), challenge, periodStart, periodScore, matchStarted, matchEnded. Baseball (since 2026-11-27; see baseball): playStart, playOver (a plate appearance’s start and end), ball, strike, foulBall, ballInPlay, batterAdvance, runnerAdvance, batterOut, runnerOut, runScored, goal (the score after a run: homeScore / awayScore), runnerChecked, runnersInMotion, halfInningStart (once per half), halfInningBreak (the pause after a half; since 2026-12-04 — served as a second halfInningStart before), firstPitch (side = who pitches first), periodStart (period = the inning), periodScore (period = the inning; since 2026-12-04 — the provider’s code 101, 102, … before), matchAboutToStart, matchStarted, matchEnded. New types can appear.
+	// The source’s event type in camelCase. Football (since 2026-11-23): goal, shotOnTarget, shotOffTarget, shotBlocked, goalkeeperSaved, corner, freeKick, freeKickTaken, throwIn, goalKick, offside, card (name: Yellow card, Red card …), substitution, videoAssistantReferee, possibleEvent, penaltyRewarded, injury, backFromInjury, temporaryInterruption, gameOn, injuryTimeShown, periodStart, periodBreak, periodScore, … Tennis (since 2026-11-23): serviceTaken, firstServeFault, scoreChangeTennis, ballInPlay, matchAboutToStart, matchEnded, periodStart, periodScore, … Basketball: goal (a made basket — see points), attemptMissed, foul, freeThrowsAwarded, rebound, timeout (side null: the officials’ timeout), timeoutOver (since 2026-12-04; served as a side-less timeout before), periodStart, periodScore, matchStarted, matchEnded, videoReview, … Basketball also turnoverBasket, stealBasket, block, wonJumpBall, tvTimeoutStart / tvTimeoutStop. Ice hockey: goal, shotOnTarget, shotOffTarget, shotBlocked, goalkeeperSaved, faceoff, hit, giveaway, takeaway, suspension (a penalty — see penaltyMinutes), suspensionOver, emptyNet, emptyNetOver, delayedPenalty, playResumesAfterGoal, timeout (side null: a timeout no team called), timeoutOver (since 2026-12-04, as basketball), periodStart, periodBreak (an intermission or a wait for overtime; period null), periodScore, canceledEvent (a goal taken back), penalty (a shoot-out attempt; homeScore / awayScore = the shoot-out’s tally after it), penaltyRewarded / penaltyMissed (a penalty shot), … Darts (since 2026-11-13; see darts): dartThrow (one dart), visit (a player’s turn of up to three darts), checkout (the visit that won a leg), legWon (homeScore / awayScore = legs), setWon, matchWon, throwsFirst, matchStarted, matchEnded, periodStart. Table tennis (since 2026-11-24; see tableTennis): point (side = who won it; homeScore / awayScore = games), gameWon, firstServer, let, timeout, timeoutOver, ballInPlay, periodStart, periodBreak, periodScore (the final summary: games), playersWarmingUp, playersOnPitch, matchAboutToStart, matchStarted, matchEnded, card. American football (since 2026-11-24; see americanFootball): pass, rush, sack, kickoff, punt, fieldGoal, extraPoint, twoPointConversion, touchdown (points 6), safety, goal (the score after a scoring play: homeScore / awayScore), interception, turnoverOnDowns, fumble, penalty, playStart, playOver, driveStart, driveOver, firstDown, kickoffWait / kickoffWaitOver (waiting for a kickoff; side = the kicking side), kickoffTeam, coinToss, timeout, timeoutOver, tvTimeoutStart / tvTimeoutStop, videoReview (name “Video review” / “Video review over”), challenge, periodStart, periodScore, matchStarted, matchEnded. Baseball (since 2026-11-27; see baseball): playStart, playOver (a plate appearance’s start and end), ball, strike, foulBall, ballInPlay, batterAdvance, runnerAdvance, batterOut, runnerOut, runScored, goal (the score after a run: homeScore / awayScore), runnerChecked, runnersInMotion, halfInningStart (once per half), halfInningBreak (the pause after a half; since 2026-12-04 — served as a second halfInningStart before), firstPitch (side = who pitches first), periodStart (period = the inning), periodScore (period = the inning; since 2026-12-04 — the provider’s code 101, 102, … before), matchAboutToStart, matchStarted, matchEnded. New types can appear.
 	Type string `json:"type"`
 	// The source’s English label of the event (“2 pt scored”, “Goalie save”, “1st period”).
 	Name *string `json:"name"`
@@ -7630,7 +7657,7 @@ type WsTimelineEvent struct {
 	Event *TimelineEvent `json:"event"`
 }
 
-// WsTrackingStatus: tracking:{fixtureId} (since 2026-11-12): the match ended (final), or its post-match data is in (complete).
+// WsTrackingStatus: tracking:{fixtureId} (since 2026-11-12): the match ended (final), or its post-match data is in (complete); since 2026-12-06 also final false when the match is interrupted or suspended and when it resumes.
 type WsTrackingStatus struct {
 	Type    string `json:"type"`
 	Channel string `json:"channel"`
@@ -7642,7 +7669,7 @@ type WsTrackingStatus struct {
 	ID int64 `json:"id"`
 	// Sport slug of the fixture.
 	Sport string `json:"sport"`
-	// The match is over: no more ball frames.
+	// The match is over (finished, canceled, abandoned or postponed): no more ball frames. False for an interrupted or suspended match, and sent false again when it resumes (since 2026-12-06).
 	Final bool `json:"final"`
 	// The post-match data was read: re-read the REST tracking endpoints for the final events, timeline and player names.
 	Complete bool `json:"complete"`

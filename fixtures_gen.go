@@ -463,7 +463,7 @@ type FixturesStandingsParams struct {
 	Type *string `json:"-"`
 }
 
-// Standings: The table of the fixture’s league season that the fixture belongs to: the group named like its group or stage, else the group holding both teams, else the source’s default table (meta.matchedBy says which: only, stage, teams, team, primary). Same rows as /v2/leagues/{id}/standings. Since 2026-12-01.
+// Standings: The table the fixture belongs to, from the competition it is played in as the source’s match page shows it (an NBA Cup group game: the regular season’s tables; since 2026-12-05), else its league season: the group named like its group or stage, else the group holding both teams, else the source’s default table (meta.matchedBy says which: only, stage, teams, team, primary). Same rows as /v2/leagues/{id}/standings. Since 2026-12-01.
 //
 // GET /v2/fixtures/{id}/standings (fixtures.standings).
 func (s *FixturesService) Standings(ctx context.Context, id int64, params *FixturesStandingsParams) (*Response[[]StandingsRow, FixturesStandingsMeta], error) {

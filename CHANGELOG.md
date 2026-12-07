@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 — 2026-12-07
+
+Regenerated from the API contract of 2026-12-07.
+
+- New fields: `OddsChoice.settlement`, `TrackedEvent.violation`.
+- New types: `OddsSettlement`, `TennisViolation`.
+- Documentation of 48 types and operations updated.
+
 ## 1.0.1 — 2026-12-04
 
 - The `sportsapi` CLI installed with `go install …@vX.Y.Z` reports its version (it said `dev`; the release
