@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0 — 2026-12-08
+
+Regenerated from the API contract of 2026-12-07.
+
+- New fields: `LiveWireEvent.correction`.
+- New types: `InjuryStatus: values questionable`.
+- Documentation of 7 types and operations updated.
+- The stream asks for permessage-deflate without context takeover, which the server supports: the first snapshot
+  of a channel arrives about ten times smaller. A server or proxy that declines it gets uncompressed frames as before.
+
 ## 1.1.0 — 2026-12-07
 
 Regenerated from the API contract of 2026-12-07.

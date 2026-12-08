@@ -25369,7 +25369,7 @@
           "notstarted": "Not started yet (scheduled, or its start is delayed).",
           "inprogress": "Being played — including breaks such as half-time and a fight awaiting its decision.",
           "interrupted": "Stopped mid-match (weather, crowd, …) and expected to resume.",
-          "willcontinue": "A multi-day match between days (cricket Tests: end of day N).",
+          "willcontinue": "Stopped until a later day: a multi-day match between days (cricket Tests: end of day N), or a match in any sport the source says will continue later. Not in the live lists.",
           "postponed": "Moved to a later date; the fixture keeps its id.",
           "canceled": "Will not be played (canceled, abandoned, removed).",
           "finished": "Over, with a result."
@@ -25400,7 +25400,7 @@
           "awaitingResult": "Play is over, the result is not announced yet (combat sports judges’ decision).",
           "interrupted": "Stopped unexpectedly, expected to resume.",
           "suspended": "Suspended by the organiser; may resume another day.",
-          "willcontinue": "A multi-day match between days.",
+          "willcontinue": "Stopped until a later day (a multi-day match between days, or a match the source says will continue later).",
           "postponed": "Moved to a later date.",
           "canceled": "Canceled before it started, or removed.",
           "abandoned": "Started and called off without a result.",
@@ -25849,7 +25849,7 @@
                 "type": "null"
               }
             ],
-            "description": "Stop clock: seconds played, as of `playedAt`.",
+            "description": "Stop clock: seconds played, as of `playedAt`. While `running`: elapsed = playedSeconds + (now − the later of `playedAt` and `runningUpdatedAt`).",
             "unit": "seconds"
           },
           "playedAt": {
@@ -25887,7 +25887,7 @@
                 "type": "null"
               }
             ],
-            "description": "When `running` was last updated."
+            "description": "When `running` was last updated. A clock started after `playedAt` starts from `playedSeconds` at this time (the source sends no new reading when the clock restarts)."
           },
           "periodLengthSeconds": {
             "anyOf": [
@@ -25956,7 +25956,7 @@
           "lastPeriodEndedAt"
         ],
         "additionalProperties": false,
-        "description": "The match clock. Running clock (football, rugby, …): elapsed = periodOffsetSeconds + (now − periodStartedAt); minute = floor(elapsed / 60) + 1; past periodEndSeconds show periodEndSeconds / 60 + \"+\" + the extra minutes. Only while status.phase is inprogress. Stop clock (basketball, handball, ice hockey, …): playedSeconds as of playedAt, ticking only while `running` is true. Set / map sports (tennis, table tennis, badminton, esports): only `periodStartedAt` (when the current set or map started), when the source sends it — often the whole clock is null. Every field is null when the source does not supply it for the sport, except where the rules fix the format (bandy: 2×45 → periodCount, periodLengthSeconds, periodOffsetSeconds and periodEndSeconds filled; since 2026-11-29); the whole clock is null when there is none and once the match is over. Lists other than /fixtures/{id} may carry fewer clock fields (the static ones such as periodLengthSeconds can be null there). When a new period starts, playedSeconds / playedAt can keep the previous period’s reading until the source sends its first reading of the new one (rugby: about 30 s, 2026-11-29): in that window count from periodStartedAt — elapsed = periodOffsetSeconds (or, when null, (period − 1) × periodLengthSeconds) + (now − periodStartedAt)."
+        "description": "The match clock. Running clock (football, rugby, …): elapsed = periodOffsetSeconds + (now − periodStartedAt); minute = floor(elapsed / 60) + 1; past periodEndSeconds show periodEndSeconds / 60 + \"+\" + the extra minutes. Only while status.phase is inprogress. Stop clock (basketball, handball, ice hockey, …): playedSeconds as of playedAt, ticking only while `running` is true, from the later of playedAt and runningUpdatedAt (a restart carries no new reading). Set / map sports (tennis, table tennis, badminton, esports): only `periodStartedAt` (when the current set or map started), when the source sends it — often the whole clock is null. Every field is null when the source does not supply it for the sport, except where the rules fix the format (bandy: 2×45 → periodCount, periodLengthSeconds, periodOffsetSeconds and periodEndSeconds filled; since 2026-11-29); the whole clock is null when there is none and once the match is over. Lists other than /fixtures/{id} may carry fewer clock fields (the static ones such as periodLengthSeconds can be null there). When a new period starts, playedSeconds / playedAt can keep the previous period’s reading until the source sends its first reading of the new one (rugby: about 30 s, 2026-11-29): in that window count from periodStartedAt — elapsed = periodOffsetSeconds (or, when null, (period − 1) × periodLengthSeconds) + (now − periodStartedAt)."
       },
       "Durations": {
         "type": "object",
@@ -28080,7 +28080,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Stop clock: seconds played, as of `playedAt`.",
+                    "description": "Stop clock: seconds played, as of `playedAt`. While `running`: elapsed = playedSeconds + (now − the later of `playedAt` and `runningUpdatedAt`).",
                     "unit": "seconds"
                   },
                   "playedAt": {
@@ -28118,7 +28118,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "When `running` was last updated."
+                    "description": "When `running` was last updated. A clock started after `playedAt` starts from `playedSeconds` at this time (the source sends no new reading when the clock restarts)."
                   },
                   "periodLengthSeconds": {
                     "anyOf": [
@@ -28762,6 +28762,10 @@
               }
             ],
             "description": "Away side; null while not decided."
+          },
+          "correction": {
+            "type": "boolean",
+            "description": "true on a `score` moment where a side’s score went DOWN against the fixture’s previous moment: the source took a score back (a disallowed goal, a corrected point). Show it as a correction, not as a score by `side`. false on every other moment and on moments recorded before 2026-12-07."
           }
         },
         "required": [
@@ -28775,7 +28779,8 @@
           "awayScore",
           "status",
           "home",
-          "away"
+          "away",
+          "correction"
         ],
         "additionalProperties": false,
         "description": "One moment of the `livescores` channel kept for 7 days: a score, a red card, a kick-off, a new period, a break or the full time, with the score and status right after it and the sides’ names — what a live ticker shows before its WebSocket has sent anything. A moment appears once: one identical to the fixture’s previous moment is not recorded (a red card always is; since 2026-11-29)."
@@ -35883,6 +35888,7 @@
           "injuredReserve",
           "dayToDay",
           "doubtful",
+          "questionable",
           "other"
         ],
         "description": "How a current injury affects selection.",
@@ -35892,6 +35898,7 @@
           "injuredReserve": "On the league’s injured reserve list (NHL, NFL; the source flags it in the injury’s status or in the player’s own roster status, seen on NHL squads 2026-11-22 and 2026-11-24): out, and not eligible to return before the list’s minimum stay. Since 2026-11-23.",
           "dayToDay": "Day to day: may play the next match.",
           "doubtful": "Doubtful for the next match.",
+          "questionable": "Questionable for the next match: less likely to miss it than doubtful (the NFL’s injury report). Since 2026-12-07.",
           "other": "A status not classified yet (the source’s value is logged)."
         }
       },
@@ -38805,7 +38812,7 @@
           },
           "primary": {
             "type": "boolean",
-            "description": "True for the table /standings returns by default — exactly one per season: the overall table when there is one, else the largest (the first group of a group stage)."
+            "description": "True for the table /standings returns by default — exactly one per season: the overall table when there is one, else the source’s first table (the first group of a group stage, the first conference)."
           },
           "overall": {
             "type": "boolean",
@@ -42827,7 +42834,7 @@
                 "type": "null"
               }
             ],
-            "description": "Championship points scored in the race; null for none."
+            "description": "Championship points scored in the race: 0 for a competitor the source lists without points in a race that awards them (since 2026-12-07); null when the race has no points at all."
           },
           "gapMs": {
             "anyOf": [
@@ -49363,7 +49370,7 @@
                 "type": "null"
               }
             ],
-            "description": "Laps led."
+            "description": "Laps led. 0 for a row the source lists without a count in a table that reports them (since 2026-12-07); null where the table reports none."
           },
           "pitStops": {
             "anyOf": [
@@ -49480,7 +49487,7 @@
                 "type": "null"
               }
             ],
-            "description": "Championship points scored here."
+            "description": "Championship points scored here. 0 for a row the source lists without points in a table that awards them (since 2026-12-07); null where the table has no points at all."
           },
           "bonusPoints": {
             "anyOf": [
@@ -49491,7 +49498,7 @@
                 "type": "null"
               }
             ],
-            "description": "NASCAR: the stage and bonus points within `points`, as the source lists them; null elsewhere. Since 2026-11-19."
+            "description": "NASCAR: the stage and bonus points within `points`, as the source lists them (0 for a row without them in a table that reports them, since 2026-12-07); null elsewhere. Since 2026-11-19."
           },
           "tyreStints": {
             "type": "array",

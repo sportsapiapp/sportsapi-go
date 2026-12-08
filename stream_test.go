@@ -252,6 +252,52 @@ func TestStreamProtocolMismatch(t *testing.T) {
 	}
 }
 
+func TestStreamNegotiatesDeflate(t *testing.T) {
+	offers := make(chan string, 1)
+	var sent []string
+	for id := 1; id <= 40; id++ {
+		sent = append(sent, fixtureJSON(id, id%5))
+	}
+	snapshot := `{"type":"snapshot","channel":"livescores","seq":1,"ts":1,"data":[` + strings.Join(sent, ",") + `]}`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v2/stream/ticket" {
+			writeJSON(w, 200, `{"data":{"url":"ws://`+r.Host+`/?ticket=t"}}`)
+			return
+		}
+		offers <- r.Header.Get("Sec-WebSocket-Extensions")
+		conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{CompressionMode: websocket.CompressionNoContextTakeover})
+		if err != nil {
+			return
+		}
+		ctx := context.Background()
+		_ = conn.Write(ctx, websocket.MessageText, []byte(`{"type":"welcome","protocol":5,"heartbeatMs":30000,"maxChannels":50,"replay":true}`))
+		_, _, _ = conn.Read(ctx) // subscribe
+		_ = conn.Write(ctx, websocket.MessageText, []byte(snapshot))
+		_, _, _ = conn.Read(ctx) // until the client closes
+	}))
+	defer srv.Close()
+	s, err := NewClient(WithAPIKey("k"), WithBaseURL(srv.URL), withBackoff(noWait)).Stream(context.Background(), []string{"livescores"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+	offer := <-offers
+	if !strings.Contains(offer, "permessage-deflate") || !strings.Contains(offer, "client_no_context_takeover") || !strings.Contains(offer, "server_no_context_takeover") {
+		t.Errorf("offer = %q", offer)
+	}
+	if len(snapshot) <= 512 {
+		t.Fatalf("snapshot of %d bytes is below the compression threshold", len(snapshot))
+	}
+	waitFor(t, s, "snapshot")
+	fx, err := s.Fixtures("livescores")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(fx) != 40 {
+		t.Errorf("held %d fixtures from the compressed snapshot", len(fx))
+	}
+}
+
 func TestStreamRaceState(t *testing.T) {
 	ws := newWSServer(t, 200, func(n int, conn *websocket.Conn, ws *wsServer) {
 		ws.recv(conn)

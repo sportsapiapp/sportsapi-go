@@ -334,7 +334,13 @@ func (s *Stream) open() (*websocket.Conn, error) {
 	}
 	header := http.Header{}
 	header.Set("User-Agent", s.c.userAgent)
-	conn, resp, err := websocket.Dial(s.ctx, ticket.Data.URL, &websocket.DialOptions{HTTPClient: s.c.httpClient, HTTPHeader: header})
+	// permessage-deflate without context takeover, as the server offers it: the first snapshot shrinks
+	// about tenfold and neither side keeps a window per connection. A server that declines it gets plain frames.
+	conn, resp, err := websocket.Dial(s.ctx, ticket.Data.URL, &websocket.DialOptions{
+		HTTPClient:      s.c.httpClient,
+		HTTPHeader:      header,
+		CompressionMode: websocket.CompressionNoContextTakeover,
+	})
 	if resp != nil && resp.Body != nil {
 		_ = resp.Body.Close()
 	}

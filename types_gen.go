@@ -264,7 +264,7 @@ type ScoreSide struct {
 	Errors *int64 `json:"errors"`
 }
 
-// Clock: The match clock. Running clock (football, rugby, …): elapsed = periodOffsetSeconds + (now − periodStartedAt); minute = floor(elapsed / 60) + 1; past periodEndSeconds show periodEndSeconds / 60 + "+" + the extra minutes. Only while status.phase is inprogress. Stop clock (basketball, handball, ice hockey, …): playedSeconds as of playedAt, ticking only while `running` is true. Set / map sports (tennis, table tennis, badminton, esports): only `periodStartedAt` (when the current set or map started), when the source sends it — often the whole clock is null. Every field is null when the source does not supply it for the sport, except where the rules fix the format (bandy: 2×45 → periodCount, periodLengthSeconds, periodOffsetSeconds and periodEndSeconds filled; since 2026-11-29); the whole clock is null when there is none and once the match is over. Lists other than /fixtures/{id} may carry fewer clock fields (the static ones such as periodLengthSeconds can be null there). When a new period starts, playedSeconds / playedAt can keep the previous period’s reading until the source sends its first reading of the new one (rugby: about 30 s, 2026-11-29): in that window count from periodStartedAt — elapsed = periodOffsetSeconds (or, when null, (period − 1) × periodLengthSeconds) + (now − periodStartedAt).
+// Clock: The match clock. Running clock (football, rugby, …): elapsed = periodOffsetSeconds + (now − periodStartedAt); minute = floor(elapsed / 60) + 1; past periodEndSeconds show periodEndSeconds / 60 + "+" + the extra minutes. Only while status.phase is inprogress. Stop clock (basketball, handball, ice hockey, …): playedSeconds as of playedAt, ticking only while `running` is true, from the later of playedAt and runningUpdatedAt (a restart carries no new reading). Set / map sports (tennis, table tennis, badminton, esports): only `periodStartedAt` (when the current set or map started), when the source sends it — often the whole clock is null. Every field is null when the source does not supply it for the sport, except where the rules fix the format (bandy: 2×45 → periodCount, periodLengthSeconds, periodOffsetSeconds and periodEndSeconds filled; since 2026-11-29); the whole clock is null when there is none and once the match is over. Lists other than /fixtures/{id} may carry fewer clock fields (the static ones such as periodLengthSeconds can be null there). When a new period starts, playedSeconds / playedAt can keep the previous period’s reading until the source sends its first reading of the new one (rugby: about 30 s, 2026-11-29): in that window count from periodStartedAt — elapsed = periodOffsetSeconds (or, when null, (period − 1) × periodLengthSeconds) + (now − periodStartedAt).
 type Clock struct {
 	// When the current period’s clock started.
 	PeriodStartedAt *string `json:"periodStartedAt"`
@@ -276,13 +276,13 @@ type Clock struct {
 	MaxExtraSeconds *float64 `json:"maxExtraSeconds"`
 	// Added time announced for the period in play; null in a break.
 	InjuryTimeMinutes *float64 `json:"injuryTimeMinutes"`
-	// Stop clock: seconds played, as of `playedAt`.
+	// Stop clock: seconds played, as of `playedAt`. While `running`: elapsed = playedSeconds + (now − the later of `playedAt` and `runningUpdatedAt`).
 	PlayedSeconds *float64 `json:"playedSeconds"`
 	// When `playedSeconds` was read.
 	PlayedAt *string `json:"playedAt"`
 	// Stop clock: whether the game clock is running. Served false when the source stopped updating a running clock: counting from its last reading would pass the end of the current period by more than max(2 min, a quarter of the period).
 	Running *bool `json:"running"`
-	// When `running` was last updated.
+	// When `running` was last updated. A clock started after `playedAt` starts from `playedSeconds` at this time (the source sends no new reading when the clock restarts).
 	RunningUpdatedAt *string `json:"runningUpdatedAt"`
 	// Stop clock: regulation length of one period.
 	PeriodLengthSeconds *float64 `json:"periodLengthSeconds"`
@@ -777,13 +777,13 @@ type FixturePatchClock struct {
 	MaxExtraSeconds *float64 `json:"maxExtraSeconds,omitempty"`
 	// Added time announced for the period in play; null in a break.
 	InjuryTimeMinutes *float64 `json:"injuryTimeMinutes,omitempty"`
-	// Stop clock: seconds played, as of `playedAt`.
+	// Stop clock: seconds played, as of `playedAt`. While `running`: elapsed = playedSeconds + (now − the later of `playedAt` and `runningUpdatedAt`).
 	PlayedSeconds *float64 `json:"playedSeconds,omitempty"`
 	// When `playedSeconds` was read.
 	PlayedAt *string `json:"playedAt,omitempty"`
 	// Stop clock: whether the game clock is running. Served false when the source stopped updating a running clock: counting from its last reading would pass the end of the current period by more than max(2 min, a quarter of the period).
 	Running *bool `json:"running,omitempty"`
-	// When `running` was last updated.
+	// When `running` was last updated. A clock started after `playedAt` starts from `playedSeconds` at this time (the source sends no new reading when the clock restarts).
 	RunningUpdatedAt *string `json:"runningUpdatedAt,omitempty"`
 	// Stop clock: regulation length of one period.
 	PeriodLengthSeconds *float64 `json:"periodLengthSeconds,omitempty"`
@@ -943,6 +943,8 @@ type LiveWireEvent struct {
 	Home *LiveWireTeam `json:"home"`
 	// Away side; null while not decided.
 	Away *LiveWireTeam `json:"away"`
+	// true on a `score` moment where a side’s score went DOWN against the fixture’s previous moment: the source took a score back (a disallowed goal, a corrected point). Show it as a correction, not as a score by `side`. false on every other moment and on moments recorded before 2026-12-07.
+	Correction bool `json:"correction"`
 }
 
 // Position: Playing position, per sport (the source’s letter code is in `positionCode`).
@@ -2885,6 +2887,7 @@ const (
 	InjuryStatusInjuredReserve InjuryStatus = "injuredReserve"
 	InjuryStatusDayToDay       InjuryStatus = "dayToDay"
 	InjuryStatusDoubtful       InjuryStatus = "doubtful"
+	InjuryStatusQuestionable   InjuryStatus = "questionable"
 	InjuryStatusOther          InjuryStatus = "other"
 )
 
@@ -3520,7 +3523,7 @@ const (
 type StandingsGroup struct {
 	// Table name, e.g. "Eastern Conference", "Group A", "NHL".
 	Name *string `json:"name"`
-	// True for the table /standings returns by default — exactly one per season: the overall table when there is one, else the largest (the first group of a group stage).
+	// True for the table /standings returns by default — exactly one per season: the overall table when there is one, else the source’s first table (the first group of a group stage, the first conference).
 	Primary bool `json:"primary"`
 	// True when the table holds every team of the season (a league table); false for a conference, a division or one group of a group stage.
 	Overall bool `json:"overall"`
@@ -4388,7 +4391,7 @@ type SeriesRaceResult struct {
 	CompetitorID int64 `json:"competitorId"`
 	// Finishing place; null when out (see `state`).
 	Position *int64 `json:"position"`
-	// Championship points scored in the race; null for none.
+	// Championship points scored in the race: 0 for a competitor the source lists without points in a race that awards them (since 2026-12-07); null when the race has no points at all.
 	Points *float64 `json:"points"`
 	// Behind the winner at the flag, in milliseconds; null for the winner, a lapped car or one out.
 	GapMs *int64 `json:"gapMs"`
@@ -6040,7 +6043,7 @@ type RaceResult struct {
 	Laps *int64 `json:"laps"`
 	// Laps behind the winner (lapped cars); null when on the lead lap.
 	LapsBehind *int64 `json:"lapsBehind"`
-	// Laps led.
+	// Laps led. 0 for a row the source lists without a count in a table that reports them (since 2026-12-07); null where the table reports none.
 	LapsLed *int64 `json:"lapsLed"`
 	// Pit stops. 0 for a starter the source lists without a count in a table that reports them (since 2026-12-06); null where the table reports none, and for a non-starter.
 	PitStops *int64 `json:"pitStops"`
@@ -6058,9 +6061,9 @@ type RaceResult struct {
 	FastestLap *bool `json:"fastestLap"`
 	// NASCAR: laps on which the driver set the fastest time of that lap (the winner of a 267-lap race: 41). Null for series that mark one fastest lap of the session (`fastestLap`). Since 2026-11-19.
 	FastestLaps *int64 `json:"fastestLaps"`
-	// Championship points scored here.
+	// Championship points scored here. 0 for a row the source lists without points in a table that awards them (since 2026-12-07); null where the table has no points at all.
 	Points *float64 `json:"points"`
-	// NASCAR: the stage and bonus points within `points`, as the source lists them; null elsewhere. Since 2026-11-19.
+	// NASCAR: the stage and bonus points within `points`, as the source lists them (0 for a row without them in a table that reports them, since 2026-12-07); null elsewhere. Since 2026-11-19.
 	BonusPoints *float64 `json:"bonusPoints"`
 	// Tyre stints in order (Formula 1 races; empty otherwise).
 	TyreStints []TyreStint `json:"tyreStints"`
