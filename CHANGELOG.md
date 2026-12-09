@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0 — 2026-12-09
+
+Regenerated from the API contract of 2026-12-09.
+
+- New fields: `Incident.key`, `TeamDetail.relatedTeams`, `AgencyDetail.image`.
+- Documentation of 1 type or operation updated.
+- `StreamOptions.NoCompression` turns off the stream's permessage-deflate (it stays on by default); the CLI's
+  `watch` has `--no-compression` for the same.
+
 ## 1.2.0 — 2026-12-08
 
 Regenerated from the API contract of 2026-12-07.

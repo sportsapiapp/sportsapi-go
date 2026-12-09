@@ -15,7 +15,7 @@ import (
 )
 
 // Version is the SDK's version, sent in the User-Agent header.
-const Version = "1.2.0"
+const Version = "1.3.0"
 
 // DefaultBaseURL is the API's base URL when neither WithBaseURL nor SPORTSAPI_BASE_URL is set.
 const DefaultBaseURL = "https://api.sportsapi.app"

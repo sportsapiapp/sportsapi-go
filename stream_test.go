@@ -253,6 +253,22 @@ func TestStreamProtocolMismatch(t *testing.T) {
 }
 
 func TestStreamNegotiatesDeflate(t *testing.T) {
+	offer := streamOffer(t, nil)
+	if !strings.Contains(offer, "permessage-deflate") || !strings.Contains(offer, "client_no_context_takeover") || !strings.Contains(offer, "server_no_context_takeover") {
+		t.Errorf("offer = %q", offer)
+	}
+}
+
+func TestStreamNoCompressionOffersNoExtension(t *testing.T) {
+	if offer := streamOffer(t, &StreamOptions{NoCompression: true}); offer != "" {
+		t.Errorf("offer = %q, want none", offer)
+	}
+}
+
+// streamOffer opens a stream against a server that accepts deflate, checks that a snapshot above the
+// compression threshold arrives and parses, and returns the client's Sec-WebSocket-Extensions offer.
+func streamOffer(t *testing.T, opts *StreamOptions) string {
+	t.Helper()
 	offers := make(chan string, 1)
 	var sent []string
 	for id := 1; id <= 40; id++ {
@@ -276,15 +292,12 @@ func TestStreamNegotiatesDeflate(t *testing.T) {
 		_, _, _ = conn.Read(ctx) // until the client closes
 	}))
 	defer srv.Close()
-	s, err := NewClient(WithAPIKey("k"), WithBaseURL(srv.URL), withBackoff(noWait)).Stream(context.Background(), []string{"livescores"}, nil)
+	s, err := NewClient(WithAPIKey("k"), WithBaseURL(srv.URL), withBackoff(noWait)).Stream(context.Background(), []string{"livescores"}, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = s.Close() }()
 	offer := <-offers
-	if !strings.Contains(offer, "permessage-deflate") || !strings.Contains(offer, "client_no_context_takeover") || !strings.Contains(offer, "server_no_context_takeover") {
-		t.Errorf("offer = %q", offer)
-	}
 	if len(snapshot) <= 512 {
 		t.Fatalf("snapshot of %d bytes is below the compression threshold", len(snapshot))
 	}
@@ -294,8 +307,9 @@ func TestStreamNegotiatesDeflate(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(fx) != 40 {
-		t.Errorf("held %d fixtures from the compressed snapshot", len(fx))
+		t.Errorf("held %d fixtures from the snapshot", len(fx))
 	}
+	return offer
 }
 
 func TestStreamRaceState(t *testing.T) {

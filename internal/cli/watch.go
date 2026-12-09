@@ -6,13 +6,15 @@ import (
 	"slices"
 
 	"github.com/spf13/cobra"
+
+	sportsapi "github.com/sportsapiapp/sportsapi-go"
 )
 
 // stateFrames change a channel's state (watch --state prints it after each).
 var stateFrames = []string{"snapshot", "fixture", "delta", "race", "raceSessions", "raceResults", "subscribed"}
 
 func (a *App) watchCommand() *cobra.Command {
-	var state, pings bool
+	var state, pings, noCompression bool
 	cmd := &cobra.Command{
 		Use:   "watch <channel>...",
 		Short: "Follow the WebSocket stream (Business, Enterprise): livescores, sport:{slug}, fixture:{id}, league:{id}, race:{id}",
@@ -27,7 +29,7 @@ itself and replays what it missed.`,
 			if err != nil {
 				return err
 			}
-			s, err := client.Stream(cmd.Context(), args, nil)
+			s, err := client.Stream(cmd.Context(), args, &sportsapi.StreamOptions{NoCompression: noCompression})
 			if err != nil {
 				return err
 			}
@@ -66,6 +68,7 @@ itself and replays what it missed.`,
 	}
 	cmd.Flags().BoolVar(&state, "state", false, "print each channel's merged state instead of the frames")
 	cmd.Flags().BoolVar(&pings, "pings", false, "print ping frames too")
+	cmd.Flags().BoolVar(&noCompression, "no-compression", false, "ask for plain WebSocket frames instead of permessage-deflate")
 	return cmd
 }
 

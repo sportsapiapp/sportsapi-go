@@ -115,6 +115,9 @@ A connection that brings nothing — not even the server's `ping` — for 2.5 he
 without a close (a sleep, another network): it is dropped and opened again at once. Set
 `StreamOptions.OnReconnected` to read REST again after a reconnect — frames sent while it was
 down are replayed only on plans with replay.
+The stream asks for permessage-deflate without context takeover, so the first snapshot of a channel
+arrives about ten times smaller; a server or proxy that declines it gets plain frames. Set
+`StreamOptions.NoCompression` (CLI: `sportsapi watch --no-compression`) to ask for plain frames.
 
 ## CLI
 

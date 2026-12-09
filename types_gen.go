@@ -1403,6 +1403,8 @@ type BuildUpStep struct {
 
 // Incident: A match event. Lists are oldest first (chronological), like every timeline list.
 type Incident struct {
+	// The event’s key within its fixture: opaque, do not rely on its form. The same in REST and in the WebSocket events frames (KeyedIncident.key), and it stays the same when the source corrects the event’s minute, player or detail (an update, not a new event). Since 2026-12-09; events stored before keep an older form until read again.
+	Key  string       `json:"key"`
 	Type IncidentType `json:"type"`
 	// Kind within the type; null for period and injuryTime rows.
 	Detail *IncidentDetail `json:"detail"`
@@ -2829,6 +2831,8 @@ type TeamDetail struct {
 	Motorsport *MotorsportInfo `json:"motorsport"`
 	// The years the team has been active in, as the source lists them (a Formula 1 constructor: from 2010, still active); [] when the source has none (most teams). Since 2026-11-21.
 	ActivePeriods []ActivePeriod `json:"activePeriods"`
+	// The team’s history as the source lists it: its earlier or related identities, each a team of its own (/v2/teams/{id}) — a Formula 1 constructor’s predecessors (Red Bull Racing: Jaguar, Stewart); [] when the source lists none (most teams). Since 2026-12-09.
+	RelatedTeams []TeamRef `json:"relatedTeams"`
 	// An individual competitor’s team now, as the source names it: a cyclist’s trade team (Lotto Intermarché), a motorsport driver’s constructor (also in motorsport.constructor); null for teams and for a competitor without one. Since 2026-11-24.
 	CurrentTeam *TeamRef `json:"currentTeam"`
 }
@@ -3401,6 +3405,8 @@ type AgencyDetail struct {
 	ID   int64   `json:"id"`
 	Name string  `json:"name"`
 	Slug *string `json:"slug"`
+	// Logo on our CDN; null when the agency has no image (or it is not uploaded yet). Since 2026-12-09.
+	Image *string `json:"image"`
 	// The agency’s country; null when the source gives none.
 	Country *Country `json:"country"`
 	// Its website.
@@ -6907,7 +6913,7 @@ const (
 
 // KeyedIncident: An incident with its stable key (events frames).
 type KeyedIncident struct {
-	// Stable key of the incident within its fixture: `type:side:minute:addedMinute` ("goal:home:34:0", "-" for a null side or minute), with `#2`, `#3` for further incidents in the same slot, in list order. Not the player: a corrected scorer or goal type keeps the key (an update). A corrected minute is a new key (the old one is removed).
+	// The incident’s key within its fixture (the same as incident.key): opaque, do not rely on its form. A correction of the minute, player or detail keeps the key (in changes.updated); an event the source takes back is in changes.removed. Since 2026-12-09 (before: a key made of type, side and minute, so a corrected minute was a new key).
 	Key      string   `json:"key"`
 	Incident Incident `json:"incident"`
 }

@@ -78,8 +78,20 @@ type StreamOptions struct {
 	// was down. Frames sent meanwhile are replayed only on plans with replay: read REST again for what you
 	// show. It runs on the stream's goroutine — return quickly.
 	OnReconnected func(down time.Duration)
+	// NoCompression turns off permessage-deflate: the stream then asks for plain frames (for a proxy
+	// that breaks compressed WebSocket frames, or to save CPU on a fast link).
+	NoCompression bool
 	// backoff replaces the reconnect delay (tests).
 	backoff func(attempt int) time.Duration
+}
+
+// compressionMode is the dial's permessage-deflate mode: without context takeover, as the server
+// offers it, unless the caller turned compression off.
+func compressionMode(off bool) websocket.CompressionMode {
+	if off {
+		return websocket.CompressionDisabled
+	}
+	return websocket.CompressionNoContextTakeover
 }
 
 // Stream is an open WebSocket stream (Client.Stream). It reconnects by itself, replays what
@@ -93,6 +105,8 @@ type Stream struct {
 	frames  chan Frame
 	backoff func(int) time.Duration
 	onBack  func(time.Duration)
+	// compress is the dial's permessage-deflate mode (StreamOptions.NoCompression).
+	compress websocket.CompressionMode
 	// heartbeat is the current connection's (its welcome's heartbeatMs); only the run goroutine uses it.
 	heartbeat time.Duration
 
@@ -126,6 +140,7 @@ func (c *Client) Stream(ctx context.Context, channels []string, opts *StreamOpti
 		frames:   make(chan Frame, buf),
 		backoff:  opts.backoff,
 		onBack:   opts.OnReconnected,
+		compress: compressionMode(opts.NoCompression),
 		channels: slices.Clone(channels),
 		lastSeq:  map[string]int64{},
 		lists:    map[string]map[int64]map[string]any{},
@@ -334,12 +349,13 @@ func (s *Stream) open() (*websocket.Conn, error) {
 	}
 	header := http.Header{}
 	header.Set("User-Agent", s.c.userAgent)
-	// permessage-deflate without context takeover, as the server offers it: the first snapshot shrinks
-	// about tenfold and neither side keeps a window per connection. A server that declines it gets plain frames.
+	// permessage-deflate without context takeover, as the server offers it (unless NoCompression): the first
+	// snapshot shrinks about tenfold and neither side keeps a window per connection. A server that declines it
+	// gets plain frames.
 	conn, resp, err := websocket.Dial(s.ctx, ticket.Data.URL, &websocket.DialOptions{
 		HTTPClient:      s.c.httpClient,
 		HTTPHeader:      header,
-		CompressionMode: websocket.CompressionNoContextTakeover,
+		CompressionMode: s.compress,
 	})
 	if resp != nil && resp.Body != nil {
 		_ = resp.Body.Close()

@@ -3,7 +3,7 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "SportsAPI",
-    "version": "2026-12-07",
+    "version": "2026-12-09",
     "description": "Sports data REST API. Every response is `{ data, meta }`; errors are `{ error: { code, message } }`. Ids are SportsAPI ids. Field meanings, units and every enum value are in the component schemas (and the data dictionary at https://sportsapi.app/docs). The WebSocket stream is documented there too."
   },
   "servers": [
@@ -30071,6 +30071,10 @@
       "Incident": {
         "type": "object",
         "properties": {
+          "key": {
+            "type": "string",
+            "description": "The event’s key within its fixture: opaque, do not rely on its form. The same in REST and in the WebSocket events frames (KeyedIncident.key), and it stays the same when the source corrects the event’s minute, player or detail (an update, not a new event). Since 2026-12-09; events stored before keep an older form until read again."
+          },
           "type": {
             "$ref": "#/components/schemas/IncidentType"
           },
@@ -30447,6 +30451,7 @@
           }
         },
         "required": [
+          "key",
           "type",
           "detail",
           "side",
@@ -35771,6 +35776,13 @@
             },
             "description": "The years the team has been active in, as the source lists them (a Formula 1 constructor: from 2010, still active); [] when the source has none (most teams). Since 2026-11-21."
           },
+          "relatedTeams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamRef"
+            },
+            "description": "The team’s history as the source lists it: its earlier or related identities, each a team of its own (/v2/teams/{id}) — a Formula 1 constructor’s predecessors (Red Bull Racing: Jaguar, Stewart); [] when the source lists none (most teams). Since 2026-12-09."
+          },
           "currentTeam": {
             "anyOf": [
               {
@@ -35805,6 +35817,7 @@
           "foundedOn",
           "motorsport",
           "activePeriods",
+          "relatedTeams",
           "currentTeam"
         ],
         "additionalProperties": false,
@@ -37948,6 +37961,18 @@
               }
             ]
           },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Logo on our CDN; null when the agency has no image (or it is not uploaded yet). Since 2026-12-09."
+          },
           "country": {
             "anyOf": [
               {
@@ -38300,6 +38325,7 @@
           "id",
           "name",
           "slug",
+          "image",
           "country",
           "website",
           "email",
@@ -52706,7 +52732,7 @@
         "properties": {
           "key": {
             "type": "string",
-            "description": "Stable key of the incident within its fixture: `type:side:minute:addedMinute` (\"goal:home:34:0\", \"-\" for a null side or minute), with `#2`, `#3` for further incidents in the same slot, in list order. Not the player: a corrected scorer or goal type keeps the key (an update). A corrected minute is a new key (the old one is removed)."
+            "description": "The incident’s key within its fixture (the same as incident.key): opaque, do not rely on its form. A correction of the minute, player or detail keeps the key (in changes.updated); an event the source takes back is in changes.removed. Since 2026-12-09 (before: a key made of type, side and minute, so a corrected minute was a new key)."
           },
           "incident": {
             "$ref": "#/components/schemas/Incident"
