@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.1 — 2026-12-12
+
+- The module path is now `github.com/sportsapiapp/sportsapi-go/v2`, as Go requires from v2 on: v2.0.0 cannot be
+  installed (`go` refuses its path). Use v2.0.1 with the `/v2` path: `go get github.com/sportsapiapp/sportsapi-go/v2`
+  and `import sportsapi "github.com/sportsapiapp/sportsapi-go/v2"`; the CLI is
+  `go install github.com/sportsapiapp/sportsapi-go/v2/cmd/sportsapi@latest`. No other change from 2.0.0.
+
 ## 2.0.0 — 2026-12-12
 
 Regenerated from the API contract of 2026-12-12.

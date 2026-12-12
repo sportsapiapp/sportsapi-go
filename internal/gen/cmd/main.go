@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/sportsapiapp/sportsapi-go/internal/gen"
+	"github.com/sportsapiapp/sportsapi-go/v2/internal/gen"
 )
 
 func main() {

@@ -1,4 +1,4 @@
-module github.com/sportsapiapp/sportsapi-go
+module github.com/sportsapiapp/sportsapi-go/v2
 
 go 1.26.0
 

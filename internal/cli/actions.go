@@ -9,7 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	sportsapi "github.com/sportsapiapp/sportsapi-go"
+	sportsapi "github.com/sportsapiapp/sportsapi-go/v2"
 )
 
 // ownFlags are the CLI's flag names; a parameter named like one gets a param- prefix.

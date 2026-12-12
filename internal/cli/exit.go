@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strings"
 
-	sportsapi "github.com/sportsapiapp/sportsapi-go"
+	sportsapi "github.com/sportsapiapp/sportsapi-go/v2"
 )
 
 // Exit codes, by error class (documented in the root command's help, exitCodesHelp).

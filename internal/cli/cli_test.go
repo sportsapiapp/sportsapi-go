@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	sportsapi "github.com/sportsapiapp/sportsapi-go"
+	sportsapi "github.com/sportsapiapp/sportsapi-go/v2"
 )
 
 type fakeKeyring struct {

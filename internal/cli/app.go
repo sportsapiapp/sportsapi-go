@@ -17,7 +17,7 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
-	sportsapi "github.com/sportsapiapp/sportsapi-go"
+	sportsapi "github.com/sportsapiapp/sportsapi-go/v2"
 )
 
 // version is set at release time (-ldflags "-X …/internal/cli.version=1.2.3"); a binary built by

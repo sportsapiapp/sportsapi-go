@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"time"
 
-	sportsapi "github.com/sportsapiapp/sportsapi-go"
+	sportsapi "github.com/sportsapiapp/sportsapi-go/v2"
 )
 
 // The ids below are SportsAPI's own: the Premier League (195828), its 2026/27 season (200386),

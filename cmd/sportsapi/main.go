@@ -8,7 +8,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/sportsapiapp/sportsapi-go/internal/cli"
+	"github.com/sportsapiapp/sportsapi-go/v2/internal/cli"
 )
 
 func main() {

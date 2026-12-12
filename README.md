@@ -7,8 +7,8 @@ WebSocket stream. API reference: <https://sportsapi.app/docs>.
 ## Install
 
 ```bash
-go get github.com/sportsapiapp/sportsapi-go          # the SDK
-go install github.com/sportsapiapp/sportsapi-go/cmd/sportsapi@latest   # the CLI
+go get github.com/sportsapiapp/sportsapi-go/v2        # the SDK
+go install github.com/sportsapiapp/sportsapi-go/v2/cmd/sportsapi@latest   # the CLI
 ```
 
 Requires Go 1.26 or newer.
@@ -48,7 +48,7 @@ lineups, err := client.Fixtures.Lineups(ctx, 201331)
 table, err := client.Leagues.Standings(ctx, 195828, &sportsapi.LeaguesStandingsParams{Season: 200386})
 ```
 
-The package's `Example` functions (on [pkg.go.dev](https://pkg.go.dev/github.com/sportsapiapp/sportsapi-go))
+The package's `Example` functions (on [pkg.go.dev](https://pkg.go.dev/github.com/sportsapiapp/sportsapi-go/v2))
 show each of these in full.
 
 - One field per API tag (`Fixtures`, `Teams`, `Players`, `Leagues`, `Livescores`, `Search`, …),

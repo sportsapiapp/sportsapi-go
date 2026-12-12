@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	sportsapi "github.com/sportsapiapp/sportsapi-go"
+	sportsapi "github.com/sportsapiapp/sportsapi-go/v2"
 )
 
 // stateFrames change a channel's state (watch --state prints it after each).
