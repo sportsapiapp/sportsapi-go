@@ -10,8 +10,11 @@ import (
 // AgenciesService holds the agencies operations (client.Agencies).
 type AgenciesService struct{ c *Client }
 
-// AgenciesGetMeta is the meta of agencies.get (no documented keys).
-type AgenciesGetMeta struct{}
+// AgenciesGetMeta is the meta of agencies.get.
+type AgenciesGetMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // Get: A player agency (football): contacts, players represented, their total market value, awards, its featured and in-form players, the contracts ending soonest and the latest moves. Agency ids come from /v2/search?type=agency. Since 2026-11-23.
 //
@@ -23,6 +26,8 @@ func (s *AgenciesService) Get(ctx context.Context, id int64) (*Response[AgencyDe
 // AgenciesPlayersMeta is the meta of agencies.players.
 type AgenciesPlayersMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Players: The players an agency represents, with their teams and market values, most valuable first. Since 2026-11-23.
@@ -36,6 +41,8 @@ func (s *AgenciesService) Players(ctx context.Context, id int64) (*Response[[]Ag
 type AgenciesTransfersMeta struct {
 	Count       *int64  `json:"count,omitempty"`
 	HistoryFrom *string `json:"historyFrom,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Transfers: The newest moves of an agency’s players, newest first, each with the list’s tag (fee, free transfer, loan, end of loan, free agent, undisclosed) and transfer window. Since 2026-11-23. Moves before the plan’s history are left out (meta.historyFrom).
@@ -48,6 +55,8 @@ func (s *AgenciesService) Transfers(ctx context.Context, id int64) (*Response[[]
 // AgenciesContractsMeta is the meta of agencies.contracts.
 type AgenciesContractsMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Contracts: Every player an agency represents with his contract: its kind (dated, loan, free agent) and the day it ends, soonest first, the undated last. Since 2026-11-24.
@@ -60,6 +69,8 @@ func (s *AgenciesService) Contracts(ctx context.Context, id int64) (*Response[[]
 // AgenciesSeasonStatsMeta is the meta of agencies.seasonStats.
 type AgenciesSeasonStatsMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // AgenciesSeasonStatsParams are the parameters of Agencies.SeasonStats(): required ones are plain fields, optional ones pointers (Ptr).

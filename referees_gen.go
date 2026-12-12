@@ -14,6 +14,8 @@ type RefereesService struct{ c *Client }
 // RefereesGetMeta is the meta of referees.get.
 type RefereesGetMeta struct {
 	CompetitionCount *int64 `json:"competitionCount,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Get: A referee: career totals (matches, cards) and the figures per competition (appearances, cards, penalties). Referee ids are on fixtures (Fixture.referee) and in search.
@@ -30,6 +32,8 @@ type RefereesFixturesMeta struct {
 	Count       *int64  `json:"count,omitempty"`
 	HasNextPage *bool   `json:"hasNextPage,omitempty"`
 	HistoryFrom *string `json:"historyFrom,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // RefereesFixturesParams are the parameters of Referees.Fixtures(): required ones are plain fields, optional ones pointers (Ptr).

@@ -23,6 +23,8 @@ type TransfersListMeta struct {
 	Count       *int64  `json:"count,omitempty"`
 	HasNextPage *bool   `json:"hasNextPage,omitempty"`
 	HistoryFrom *string `json:"historyFrom,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // TransfersListParams are the parameters of Transfers.List(): required ones are plain fields, optional ones pointers (Ptr).

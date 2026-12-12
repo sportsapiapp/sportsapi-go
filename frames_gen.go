@@ -7,7 +7,7 @@ import (
 )
 
 // FrameTypes lists every frame type the server sends.
-var FrameTypes = []string{"welcome", "snapshot", "delta", "fixture", "subscribed", "events", "statistics", "lineups", "playByPlay", "points", "momentum", "shotmap", "race", "raceSessions", "raceResults", "odds", "ball", "trackedEvent", "timelineEvent", "trackingStatus", "unsubscribed", "ping", "pong", "error"}
+var FrameTypes = []string{"welcome", "snapshot", "delta", "fixture", "subscribed", "events", "statistics", "lineups", "playByPlay", "points", "games", "momentum", "shotmap", "race", "raceSessions", "raceResults", "odds", "ball", "trackedEvent", "timelineEvent", "scoutSpots", "rallyEvent", "trackingStatus", "unsubscribed", "ping", "pong", "error"}
 
 // decodeFrame decodes a server frame into its generated type (*WsDelta, …); nil for an unknown type.
 func decodeFrame(frameType string, raw []byte) (any, error) {
@@ -52,6 +52,10 @@ func decodeFrame(frameType string, raw []byte) (any, error) {
 		var v WsPoints
 		err := json.Unmarshal(raw, &v)
 		return &v, err
+	case "games":
+		var v WsGames
+		err := json.Unmarshal(raw, &v)
+		return &v, err
 	case "momentum":
 		var v WsMomentum
 		err := json.Unmarshal(raw, &v)
@@ -86,6 +90,14 @@ func decodeFrame(frameType string, raw []byte) (any, error) {
 		return &v, err
 	case "timelineEvent":
 		var v WsTimelineEvent
+		err := json.Unmarshal(raw, &v)
+		return &v, err
+	case "scoutSpots":
+		var v WsScoutSpots
+		err := json.Unmarshal(raw, &v)
+		return &v, err
+	case "rallyEvent":
+		var v WsRallyEvent
 		err := json.Unmarshal(raw, &v)
 		return &v, err
 	case "trackingStatus":

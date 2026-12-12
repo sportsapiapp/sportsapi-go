@@ -16,6 +16,8 @@ type LivescoresListMeta struct {
 	Sport         *string `json:"sport,omitempty"`
 	Finished      *int64  `json:"finished,omitempty"`
 	FinishedCount *int64  `json:"finishedCount,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LivescoresListParams are the parameters of Livescores.List(): required ones are plain fields, optional ones pointers (Ptr).
@@ -48,6 +50,8 @@ type LivescoresWireMeta struct {
 	Count *int64  `json:"count,omitempty"`
 	Sport *string `json:"sport,omitempty"`
 	Limit *int64  `json:"limit,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LivescoresWireParams are the parameters of Livescores.Wire(): required ones are plain fields, optional ones pointers (Ptr).

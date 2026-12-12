@@ -17,6 +17,8 @@ type PlayersShotChartMeta struct {
 	Season *int64  `json:"season,omitempty"`
 	Type   *string `json:"type,omitempty"`
 	Count  *int64  `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // PlayersShotChartParams are the parameters of Players.ShotChart(): required ones are plain fields, optional ones pointers (Ptr).
@@ -45,8 +47,51 @@ func (s *PlayersService) ShotChart(ctx context.Context, id int64, params *Player
 	return call[SeasonShotChart, PlayersShotChartMeta](ctx, s.c, request{method: "GET", path: "/v2/players/" + pInt(id) + "/shot-chart", query: q})
 }
 
-// PlayersGetMeta is the meta of players.get (no documented keys).
-type PlayersGetMeta struct{}
+// PlayersPitchesMeta is the meta of players.pitches.
+type PlayersPitchesMeta struct {
+	League *int64  `json:"league,omitempty"`
+	Season *int64  `json:"season,omitempty"`
+	Role   *string `json:"role,omitempty"`
+	Type   *string `json:"type,omitempty"`
+	Count  *int64  `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
+
+// PlayersPitchesParams are the parameters of Players.Pitches(): required ones are plain fields, optional ones pointers (Ptr).
+type PlayersPitchesParams struct {
+	// A league id. Required.
+	League int64 `json:"-"`
+	// A season id from /v2/leagues/{id}/seasons. Required.
+	Season int64 `json:"-"`
+	// batter (the pitches he saw at bat) or pitcher (the pitches he threw). One of: batter, pitcher. Required.
+	Role string `json:"-"`
+	// Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …); the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying. One of: overall, home, away, regularSeason, playoffs, mainDraw.
+	Type *string `json:"-"`
+}
+
+// Pitches: Every pitch a baseball player saw at bat (role batter) or threw (role pitcher) in one league season: type, speed, where it crossed the plate, its result and the count, and where a ball in play went — a season pitch plot and spray chart. One game’s pitches by at-bat: /v2/fixtures/{id}/at-bats/{atBatId}/pitches. Since 2026-12-11.
+//
+// GET /v2/players/{id}/pitches (players.pitches).
+func (s *PlayersService) Pitches(ctx context.Context, id int64, params *PlayersPitchesParams) (*Response[SeasonPitches, PlayersPitchesMeta], error) {
+	if params == nil {
+		return nil, missing("players.pitches", "league")
+	}
+	q := url.Values{}
+	qSet(q, "league", params.League)
+	qSet(q, "season", params.Season)
+	qSet(q, "role", params.Role)
+	if params.Type != nil {
+		qSet(q, "type", *params.Type)
+	}
+	return call[SeasonPitches, PlayersPitchesMeta](ctx, s.c, request{method: "GET", path: "/v2/players/" + pInt(id) + "/pitches", query: q})
+}
+
+// PlayersGetMeta is the meta of players.get.
+type PlayersGetMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // Get: Player profile.
 //
@@ -59,6 +104,8 @@ func (s *PlayersService) Get(ctx context.Context, id int64) (*Response[Player, P
 type PlayersTransfersMeta struct {
 	Count       *int64  `json:"count,omitempty"`
 	HistoryFrom *string `json:"historyFrom,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Transfers: The player’s career moves, newest first. Moves before the plan’s history are left out (meta.historyFrom).
@@ -71,6 +118,8 @@ func (s *PlayersService) Transfers(ctx context.Context, id int64) (*Response[[]T
 // PlayersSeasonsMeta is the meta of players.seasons.
 type PlayersSeasonsMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Seasons: Leagues and seasons with statistics.
@@ -85,6 +134,8 @@ type PlayersFixturesMeta struct {
 	Page        *int64 `json:"page,omitempty"`
 	Count       *int64 `json:"count,omitempty"`
 	HasNextPage *bool  `json:"hasNextPage,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // PlayersFixturesParams are the parameters of Players.Fixtures(): required ones are plain fields, optional ones pointers (Ptr).
@@ -129,6 +180,8 @@ type PlayersStatisticsMeta struct {
 	League *int64  `json:"league,omitempty"`
 	Season *int64  `json:"season,omitempty"`
 	Type   *string `json:"type,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // PlayersStatisticsParams are the parameters of Players.Statistics(): required ones are plain fields, optional ones pointers (Ptr).
@@ -157,8 +210,11 @@ func (s *PlayersService) Statistics(ctx context.Context, id int64, params *Playe
 	return call[PlayerStatistics, PlayersStatisticsMeta](ctx, s.c, request{method: "GET", path: "/v2/players/" + pInt(id) + "/statistics", query: q})
 }
 
-// PlayersAttributesMeta is the meta of players.attributes (no documented keys).
-type PlayersAttributesMeta struct{}
+// PlayersAttributesMeta is the meta of players.attributes.
+type PlayersAttributesMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // Attributes: A football player’s attribute ratings (0–100: attacking, technical, tactical, defending, creativity — goalkeepers saves, anticipation, ball distribution, aerial), the years before and the average of his position. 404 no_data for players the source does not rate. Pro, Business and Enterprise plans only.
 //
@@ -167,8 +223,11 @@ func (s *PlayersService) Attributes(ctx context.Context, id int64) (*Response[Pl
 	return call[PlayerAttributes, PlayersAttributesMeta](ctx, s.c, request{method: "GET", path: "/v2/players/" + pInt(id) + "/attributes"})
 }
 
-// PlayersCharacteristicsMeta is the meta of players.characteristics (no documented keys).
-type PlayersCharacteristicsMeta struct{}
+// PlayersCharacteristicsMeta is the meta of players.characteristics.
+type PlayersCharacteristicsMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // Characteristics: A football player’s strengths, weaknesses and detailed positions, as the source’s scouting model lists them. 404 no_data for players it lists none for. Pro, Business and Enterprise plans only.
 //
@@ -180,6 +239,8 @@ func (s *PlayersService) Characteristics(ctx context.Context, id int64) (*Respon
 // PlayersNationalTeamMeta is the meta of players.nationalTeam.
 type PlayersNationalTeamMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // NationalTeam: A player’s record for each national team he has played for (senior and youth): caps, goals, debut. Empty when he has none.
@@ -195,6 +256,8 @@ type PlayersStatisticsRankingsMeta struct {
 	Season *int64  `json:"season,omitempty"`
 	Type   *string `json:"type,omitempty"`
 	Count  *int64  `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // PlayersStatisticsRankingsParams are the parameters of Players.StatisticsRankings(): required ones are plain fields, optional ones pointers (Ptr).
@@ -228,6 +291,8 @@ type PlayersPenaltiesMeta struct {
 	League *int64 `json:"league,omitempty"`
 	Season *int64 `json:"season,omitempty"`
 	Count  *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // PlayersPenaltiesParams are the parameters of Players.Penalties(): required ones are plain fields, optional ones pointers (Ptr).
@@ -256,6 +321,8 @@ type PlayersHeatmapMeta struct {
 	League *int64 `json:"league,omitempty"`
 	Season *int64 `json:"season,omitempty"`
 	Count  *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // PlayersHeatmapParams are the parameters of Players.Heatmap(): required ones are plain fields, optional ones pointers (Ptr).
@@ -284,6 +351,8 @@ type PlayersRatingsMeta struct {
 	League *int64 `json:"league,omitempty"`
 	Season *int64 `json:"season,omitempty"`
 	Count  *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // PlayersRatingsParams are the parameters of Players.Ratings(): required ones are plain fields, optional ones pointers (Ptr).
@@ -311,6 +380,8 @@ func (s *PlayersService) Ratings(ctx context.Context, id int64, params *PlayersR
 type PlayersCareerMeta struct {
 	Count       *int64  `json:"count,omitempty"`
 	HistoryFrom *string `json:"historyFrom,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Career: A player’s career table: his statistics per competition, season and type (club and international), newest season first. Seasons that ended before the plan’s history are left out (meta.historyFrom).
@@ -324,6 +395,8 @@ func (s *PlayersService) Career(ctx context.Context, id int64) (*Response[[]Play
 type PlayersLastYearMeta struct {
 	Count       *int64  `json:"count,omitempty"`
 	HistoryFrom *string `json:"historyFrom,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LastYear: A player’s last 12 months, oldest first: each match with his rating, minutes, goals, assists and xG, the matches on the bench or missed (and why), injuries and transfers; with the leagues they name. Entries before the plan’s history are left out (meta.historyFrom). Pro, Business and Enterprise plans only.
@@ -336,6 +409,8 @@ func (s *PlayersService) LastYear(ctx context.Context, id int64) (*Response[Play
 // PlayersVideosMeta is the meta of players.videos.
 type PlayersVideosMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Videos: A player’s videos from official channels, hosted by third parties (YouTube): link, title, host and thumbnail — we host no video. Empty when there is none.

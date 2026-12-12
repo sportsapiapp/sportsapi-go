@@ -35,6 +35,8 @@ type ExportsListDataItem struct {
 // ExportsListMeta is the meta of exports.list.
 type ExportsListMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // List: Your last 20 bulk season exports, newest first (start one with POST /v2/exports { league, season, format: json | csv | parquet }). Business and Enterprise plans only.
@@ -67,8 +69,11 @@ type ExportsCreateData struct {
 	LinksExpireAt *string                      `json:"linksExpireAt,omitempty"`
 }
 
-// ExportsCreateMeta is the meta of exports.create (no documented keys).
-type ExportsCreateMeta struct{}
+// ExportsCreateMeta is the meta of exports.create.
+type ExportsCreateMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // ExportsCreateParams are the parameters of Exports.Create(): required ones are plain fields, optional ones pointers (Ptr).
 type ExportsCreateParams struct {
@@ -113,8 +118,11 @@ type ExportsGetData struct {
 	LinksExpireAt *string                   `json:"linksExpireAt,omitempty"`
 }
 
-// ExportsGetMeta is the meta of exports.get (no documented keys).
-type ExportsGetMeta struct{}
+// ExportsGetMeta is the meta of exports.get.
+type ExportsGetMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // Get: One bulk season export: poll until status is ready, then download its files (presigned links valid one hour; ask again for fresh ones). Kept 7 days. Business and Enterprise plans only.
 //

@@ -20,6 +20,8 @@ type SportsListDataItem struct {
 // SportsListMeta is the meta of sports.list.
 type SportsListMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // List: Every sport with its display name, the endpoint family its data lives in (`kind`: fixtures, or races for motorsport and cycling) and its in-progress match count.
@@ -29,8 +31,11 @@ func (s *SportsService) List(ctx context.Context) (*Response[[]SportsListDataIte
 	return call[[]SportsListDataItem, SportsListMeta](ctx, s.c, request{method: "GET", path: "/v2/sports"})
 }
 
-// SportsCoverageMeta is the meta of sports.coverage (no documented keys).
-type SportsCoverageMeta struct{}
+// SportsCoverageMeta is the meta of sports.coverage.
+type SportsCoverageMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // Coverage: What the API covers, counted from our own data: entities with a SportsAPI id (leagues, teams, players, fixtures, …), each sport’s league directory (categories and leagues) and its headline competitions with how far back their seasons go. Totals are recounted hourly, the directories daily. Since 2026-11-12.
 //

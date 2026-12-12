@@ -28,6 +28,8 @@ type FixturesListMeta struct {
 	UtcFrom     *string `json:"utcFrom,omitempty"`
 	UtcTo       *string `json:"utcTo,omitempty"`
 	Complete    *bool   `json:"complete,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // FixturesListParams are the parameters of Fixtures.List(): required ones are plain fields, optional ones pointers (Ptr).
@@ -126,6 +128,8 @@ type FixturesSummaryMeta struct {
 	UtcFrom     *string `json:"utcFrom,omitempty"`
 	UtcTo       *string `json:"utcTo,omitempty"`
 	Complete    *bool   `json:"complete,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // FixturesSummaryParams are the parameters of Fixtures.Summary(): required ones are plain fields, optional ones pointers (Ptr).
@@ -212,6 +216,8 @@ type FixturesTrendingMeta struct {
 	Country *string `json:"country,omitempty"`
 	Sport   *string `json:"sport,omitempty"`
 	Count   *int64  `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // FixturesTrendingParams are the parameters of Fixtures.Trending(): required ones are plain fields, optional ones pointers (Ptr).
@@ -237,8 +243,57 @@ func (s *FixturesService) Trending(ctx context.Context, params *FixturesTrending
 	return call[[]Fixture, FixturesTrendingMeta](ctx, s.c, request{method: "GET", path: "/v2/fixtures/trending", query: q})
 }
 
-// FixturesCountsMeta is the meta of fixtures.counts (no documented keys).
-type FixturesCountsMeta struct{}
+// FixturesChangedMeta is the meta of fixtures.changed.
+type FixturesChangedMeta struct {
+	Since       *string `json:"since,omitempty"`
+	Sport       *string `json:"sport,omitempty"`
+	Limit       *int64  `json:"limit,omitempty"`
+	Count       *int64  `json:"count,omitempty"`
+	HasNextPage *bool   `json:"hasNextPage,omitempty"`
+	NextCursor  *string `json:"nextCursor,omitempty"`
+	HistoryFrom *string `json:"historyFrom,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
+
+// FixturesChangedParams are the parameters of Fixtures.Changed(): required ones are plain fields, optional ones pointers (Ptr).
+type FixturesChangedParams struct {
+	// Only fixtures changed after this instant (ISO 8601, exclusive), at most 7 days back (older: 400). Required.
+	Since string `json:"-"`
+	// Sport slug. One of: football, tennis, basketball, ice-hockey, esports, volleyball, handball, baseball, american-football, rugby, cricket, mma, table-tennis, darts, snooker, futsal, badminton, waterpolo, cycling, motorsport, minifootball, floorball, bandy, padel, aussie-rules.
+	Sport *string `json:"-"`
+	// The previous page’s meta.nextCursor, with the same since and sport.
+	Cursor *string `json:"-"`
+	// Fixtures per page. Default 50.
+	Limit *int64 `json:"-"`
+}
+
+// Changed: The fixtures whose result changed after `since` — score, status (type or code), winner or result note: goals, new periods, finals, postponements, and corrections made after the final at any time — oldest change first, each with its `updatedAt`. Poll it with the newest updatedAt you hold to keep stored results right without the WebSocket. A re-read with nothing changed lists nothing. Changes of the last 2 seconds wait for the next poll. Since 2026-12-10.
+//
+// GET /v2/fixtures/changed (fixtures.changed).
+func (s *FixturesService) Changed(ctx context.Context, params *FixturesChangedParams) (*Response[[]Fixture, FixturesChangedMeta], error) {
+	if params == nil {
+		return nil, missing("fixtures.changed", "since")
+	}
+	q := url.Values{}
+	qSet(q, "since", params.Since)
+	if params.Sport != nil {
+		qSet(q, "sport", *params.Sport)
+	}
+	if params.Cursor != nil {
+		qSet(q, "cursor", *params.Cursor)
+	}
+	if params.Limit != nil {
+		qSet(q, "limit", *params.Limit)
+	}
+	return call[[]Fixture, FixturesChangedMeta](ctx, s.c, request{method: "GET", path: "/v2/fixtures/changed", query: q})
+}
+
+// FixturesCountsMeta is the meta of fixtures.counts.
+type FixturesCountsMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // FixturesCountsParams are the parameters of Fixtures.Counts(): required ones are plain fields, optional ones pointers (Ptr).
 type FixturesCountsParams struct {
@@ -270,8 +325,11 @@ func (s *FixturesService) Counts(ctx context.Context, params *FixturesCountsPara
 	return call[FixtureCounts, FixturesCountsMeta](ctx, s.c, request{method: "GET", path: "/v2/fixtures/counts", query: q})
 }
 
-// FixturesGetMeta is the meta of fixtures.get (no documented keys).
-type FixturesGetMeta struct{}
+// FixturesGetMeta is the meta of fixtures.get.
+type FixturesGetMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // Get: One fixture.
 //
@@ -280,8 +338,11 @@ func (s *FixturesService) Get(ctx context.Context, id int64) (*Response[Fixture,
 	return call[Fixture, FixturesGetMeta](ctx, s.c, request{method: "GET", path: "/v2/fixtures/" + pInt(id)})
 }
 
-// FixturesLineupsMeta is the meta of fixtures.lineups (no documented keys).
-type FixturesLineupsMeta struct{}
+// FixturesLineupsMeta is the meta of fixtures.lineups.
+type FixturesLineupsMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // Lineups: Lineups and missing players.
 //
@@ -290,8 +351,11 @@ func (s *FixturesService) Lineups(ctx context.Context, id int64) (*Response[Line
 	return call[Lineups, FixturesLineupsMeta](ctx, s.c, request{method: "GET", path: "/v2/fixtures/" + pInt(id) + "/lineups"})
 }
 
-// FixturesStatisticsMeta is the meta of fixtures.statistics (no documented keys).
-type FixturesStatisticsMeta struct{}
+// FixturesStatisticsMeta is the meta of fixtures.statistics.
+type FixturesStatisticsMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // Statistics: Match statistics per period.
 //
@@ -303,6 +367,8 @@ func (s *FixturesService) Statistics(ctx context.Context, id int64) (*Response[S
 // FixturesEventsMeta is the meta of fixtures.events.
 type FixturesEventsMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Events: Incidents, oldest first (chronological).
@@ -312,8 +378,11 @@ func (s *FixturesService) Events(ctx context.Context, id int64) (*Response[[]Inc
 	return call[[]Incident, FixturesEventsMeta](ctx, s.c, request{method: "GET", path: "/v2/fixtures/" + pInt(id) + "/events"})
 }
 
-// FixturesH2hMeta is the meta of fixtures.h2h (no documented keys).
-type FixturesH2hMeta struct{}
+// FixturesH2hMeta is the meta of fixtures.h2h.
+type FixturesH2hMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // H2h: Head-to-head record (null when none).
 //
@@ -322,10 +391,13 @@ func (s *FixturesService) H2h(ctx context.Context, id int64) (*Response[*H2H, Fi
 	return call[*H2H, FixturesH2hMeta](ctx, s.c, request{method: "GET", path: "/v2/fixtures/" + pInt(id) + "/h2h"})
 }
 
-// FixturesManagersMeta is the meta of fixtures.managers (no documented keys).
-type FixturesManagersMeta struct{}
+// FixturesManagersMeta is the meta of fixtures.managers.
+type FixturesManagersMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
-// Managers: The managers of the match itself (Fixture.homeManager / awayManager are each team’s current one). Both null when the source names none.
+// Managers: The managers of the match itself; Fixture.homeManager / awayManager serve the same pair. Both null when the source names none.
 //
 // GET /v2/fixtures/{id}/managers (fixtures.managers).
 func (s *FixturesService) Managers(ctx context.Context, id int64) (*Response[MatchManagers, FixturesManagersMeta], error) {
@@ -336,6 +408,8 @@ func (s *FixturesService) Managers(ctx context.Context, id int64) (*Response[Mat
 type FixturesH2hFixturesMeta struct {
 	Count       *int64  `json:"count,omitempty"`
 	HistoryFrom *string `json:"historyFrom,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // H2hFixtures: The two teams’ meetings as fixtures, oldest first, this fixture included as the source lists it (scheduled meetings included). Cut to the plan’s history (meta.historyFrom).
@@ -348,6 +422,8 @@ func (s *FixturesService) H2hFixtures(ctx context.Context, id int64) (*Response[
 // FixturesPlayByPlayMeta is the meta of fixtures.playByPlay.
 type FixturesPlayByPlayMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // PlayByPlay: The source’s text commentary, one entry per action, oldest first (football, basketball with court positions, …). Empty when the source has none. Pro, Business and Enterprise plans only.
@@ -360,6 +436,8 @@ func (s *FixturesService) PlayByPlay(ctx context.Context, id int64) (*Response[[
 // FixturesDrivesMeta is the meta of fixtures.drives.
 type FixturesDrivesMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Drives: American football: the drives (possessions) in game order; play-by-play entries point to them with `drive`. Empty in other sports. Pro, Business and Enterprise plans only.
@@ -369,8 +447,11 @@ func (s *FixturesService) Drives(ctx context.Context, id int64) (*Response[[]Pla
 	return call[[]PlayByPlayDrive, FixturesDrivesMeta](ctx, s.c, request{method: "GET", path: "/v2/fixtures/" + pInt(id) + "/drives"})
 }
 
-// FixturesBestPlayersMeta is the meta of fixtures.bestPlayers (no documented keys).
-type FixturesBestPlayersMeta struct{}
+// FixturesBestPlayersMeta is the meta of fixtures.bestPlayers.
+type FixturesBestPlayersMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // BestPlayers: Best performers. Pro, Business and Enterprise plans only.
 //
@@ -379,8 +460,11 @@ func (s *FixturesService) BestPlayers(ctx context.Context, id int64) (*Response[
 	return call[BestPlayers, FixturesBestPlayersMeta](ctx, s.c, request{method: "GET", path: "/v2/fixtures/" + pInt(id) + "/best-players"})
 }
 
-// FixturesMomentumMeta is the meta of fixtures.momentum (no documented keys).
-type FixturesMomentumMeta struct{}
+// FixturesMomentumMeta is the meta of fixtures.momentum.
+type FixturesMomentumMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // Momentum: Momentum graph: per minute, or per game in tennis; `kind` says what it measures (attack pressure, the score margin, per-game dominance). Pro, Business and Enterprise plans only.
 //
@@ -389,8 +473,11 @@ func (s *FixturesService) Momentum(ctx context.Context, id int64) (*Response[Mom
 	return call[Momentum, FixturesMomentumMeta](ctx, s.c, request{method: "GET", path: "/v2/fixtures/" + pInt(id) + "/momentum"})
 }
 
-// FixturesWinProbabilityMeta is the meta of fixtures.winProbability (no documented keys).
-type FixturesWinProbabilityMeta struct{}
+// FixturesWinProbabilityMeta is the meta of fixtures.winProbability.
+type FixturesWinProbabilityMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // WinProbability: The home side’s win probability per game minute (0–100 %), computed by the data source. American football (NFL); asked for every sport with a game clock, empty where the source has none. Pro, Business and Enterprise plans only.
 //
@@ -399,8 +486,11 @@ func (s *FixturesService) WinProbability(ctx context.Context, id int64) (*Respon
 	return call[WinProbability, FixturesWinProbabilityMeta](ctx, s.c, request{method: "GET", path: "/v2/fixtures/" + pInt(id) + "/win-probability"})
 }
 
-// FixturesWinProbabilitySourceMeta is the meta of fixtures.winProbabilitySource (no documented keys).
-type FixturesWinProbabilitySourceMeta struct{}
+// FixturesWinProbabilitySourceMeta is the meta of fixtures.winProbabilitySource.
+type FixturesWinProbabilitySourceMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // WinProbabilitySource: The same as /v2/fixtures/{id}/win-probability (this path served the source’s NFL curve until 2026-11-21 and answers again). Prefer /win-probability. Pro, Business and Enterprise plans only.
 //
@@ -414,6 +504,8 @@ type FixturesShotmapMeta struct {
 	Count  *int64  `json:"count,omitempty"`
 	Team   *string `json:"team,omitempty"`
 	Player *int64  `json:"player,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // FixturesShotmapParams are the parameters of Fixtures.Shotmap(): required ones are plain fields, optional ones pointers (Ptr).
@@ -455,6 +547,8 @@ type FixturesStandingsMeta struct {
 	Overall      *bool   `json:"overall,omitempty"`
 	TieBreakRule *string `json:"tieBreakRule,omitempty"`
 	ScoreUnit    *string `json:"scoreUnit,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // FixturesStandingsParams are the parameters of Fixtures.Standings(): required ones are plain fields, optional ones pointers (Ptr).
@@ -477,8 +571,11 @@ func (s *FixturesService) Standings(ctx context.Context, id int64, params *Fixtu
 	return call[[]StandingsRow, FixturesStandingsMeta](ctx, s.c, request{method: "GET", path: "/v2/fixtures/" + pInt(id) + "/standings", query: q})
 }
 
-// FixturesFormMeta is the meta of fixtures.form (no documented keys).
-type FixturesFormMeta struct{}
+// FixturesFormMeta is the meta of fixtures.form.
+type FixturesFormMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // Form: Both sides’ form going into the fixture in its competition: last results, table position and record. Each side’s last matches in all competitions: /v2/fixtures/{id}/team-form.
 //
@@ -487,8 +584,11 @@ func (s *FixturesService) Form(ctx context.Context, id int64) (*Response[Pregame
 	return call[PregameForm, FixturesFormMeta](ctx, s.c, request{method: "GET", path: "/v2/fixtures/" + pInt(id) + "/form"})
 }
 
-// FixturesTeamFormMeta is the meta of fixtures.teamForm (no documented keys).
-type FixturesTeamFormMeta struct{}
+// FixturesTeamFormMeta is the meta of fixtures.teamForm.
+type FixturesTeamFormMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // TeamForm: Each side’s last matches before the fixture in every competition, with opponent, score and result (tennis too).
 //
@@ -497,8 +597,11 @@ func (s *FixturesService) TeamForm(ctx context.Context, id int64) (*Response[Tea
 	return call[TeamFormFixtures, FixturesTeamFormMeta](ctx, s.c, request{method: "GET", path: "/v2/fixtures/" + pInt(id) + "/team-form"})
 }
 
-// FixturesStreaksMeta is the meta of fixtures.streaks (no documented keys).
-type FixturesStreaksMeta struct{}
+// FixturesStreaksMeta is the meta of fixtures.streaks.
+type FixturesStreaksMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // Streaks: Team streaks before the fixture.
 //
@@ -511,6 +614,8 @@ func (s *FixturesService) Streaks(ctx context.Context, id int64) (*Response[Stre
 type FixturesTeamHeatmapMeta struct {
 	Team  *string `json:"team,omitempty"`
 	Count *int64  `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // FixturesTeamHeatmapParams are the parameters of Fixtures.TeamHeatmap(): required ones are plain fields, optional ones pointers (Ptr).
@@ -535,6 +640,8 @@ func (s *FixturesService) TeamHeatmap(ctx context.Context, id int64, params *Fix
 type FixturesHeatmapMeta struct {
 	PlayerID *int64 `json:"playerId,omitempty"`
 	Count    *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Heatmap: One player’s heatmap in the fixture (football; 200 with no points when there is none). Pro, Business and Enterprise plans only.
@@ -548,6 +655,8 @@ func (s *FixturesService) Heatmap(ctx context.Context, id int64, playerID int64)
 type FixturesPlayerActionsMeta struct {
 	PlayerID *int64 `json:"playerId,omitempty"`
 	Count    *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // PlayerActions: One player’s on-ball actions in the fixture with pitch coordinates — passes and crosses (start → end, completed, key pass, long ball), take-ons, defensive actions, ball carries (football; 200 with empty lists when there are none). Pro, Business and Enterprise plans only.
@@ -560,6 +669,8 @@ func (s *FixturesService) PlayerActions(ctx context.Context, id int64, playerID 
 // FixturesSeriesMeta is the meta of fixtures.series.
 type FixturesSeriesMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Series: The fixture ids of the playoff series this fixture belongs to (NBA, NHL, MLB postseason …), the fixture itself included, in the source’s order; empty when it is not part of a series.
@@ -569,8 +680,11 @@ func (s *FixturesService) Series(ctx context.Context, id int64) (*Response[[]int
 	return call[[]int64, FixturesSeriesMeta](ctx, s.c, request{method: "GET", path: "/v2/fixtures/" + pInt(id) + "/series"})
 }
 
-// FixturesAveragePositionsMeta is the meta of fixtures.averagePositions (no documented keys).
-type FixturesAveragePositionsMeta struct{}
+// FixturesAveragePositionsMeta is the meta of fixtures.averagePositions.
+type FixturesAveragePositionsMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // AveragePositions: Average positions of each side’s players (football). Pro, Business and Enterprise plans only.
 //
@@ -582,6 +696,8 @@ func (s *FixturesService) AveragePositions(ctx context.Context, id int64) (*Resp
 // FixturesOddsMeta is the meta of fixtures.odds.
 type FixturesOddsMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Odds: Betting odds of a fixture: every market one bookmaker prices — result, double chance, totals, handicaps, … — with opening and current prices (decimal and fractional), suspension and, after the match, the winning choices. Empty when it prices none. Live prices: the odds:{id} WebSocket channel. Since 2026-11-04. Business and Enterprise plans only.
@@ -591,8 +707,11 @@ func (s *FixturesService) Odds(ctx context.Context, id int64) (*Response[Odds, F
 	return call[Odds, FixturesOddsMeta](ctx, s.c, request{method: "GET", path: "/v2/fixtures/" + pInt(id) + "/odds"})
 }
 
-// FixturesWinningOddsMeta is the meta of fixtures.winningOdds (no documented keys).
-type FixturesWinningOddsMeta struct{}
+// FixturesWinningOddsMeta is the meta of fixtures.winningOdds.
+type FixturesWinningOddsMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // WinningOdds: Winning odds of a fixture: each side’s win price (one bookmaker’s), the chance it implies and how often sides at that price actually won — the data source’s own figures. A side is null where the source has none; both null for most fixtures outside the bigger leagues. Since 2026-11-06. Business and Enterprise plans only.
 //
@@ -604,6 +723,8 @@ func (s *FixturesService) WinningOdds(ctx context.Context, id int64) (*Response[
 // FixturesStreakOddsMeta is the meta of fixtures.streakOdds.
 type FixturesStreakOddsMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // StreakOdds: Betting streaks of a fixture: the markets one bookmaker prices beside its team streaks (GET /v2/fixtures/{id}/streaks) — one list beside the recent-form streaks, one beside the head-to-head streaks, the first of each featured. Both empty where none are listed (mostly football of the bigger leagues has them). Since 2026-11-18. 18+ · Gamble responsibly. Business and Enterprise plans only.
@@ -613,8 +734,11 @@ func (s *FixturesService) StreakOdds(ctx context.Context, id int64) (*Response[S
 	return call[StreakOdds, FixturesStreakOddsMeta](ctx, s.c, request{method: "GET", path: "/v2/fixtures/" + pInt(id) + "/odds/streaks"})
 }
 
-// FixturesPointsMeta is the meta of fixtures.points (no documented keys).
-type FixturesPointsMeta struct{}
+// FixturesPointsMeta is the meta of fixtures.points.
+type FixturesPointsMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // Points: Point by point: tennis, volleyball, table tennis, badminton, cricket (ball by ball), baseball (at-bats), darts (sets → legs → visits), oldest first. Other sports: 200 with format null and empty lists. Pro, Business and Enterprise plans only.
 //
@@ -626,6 +750,8 @@ func (s *FixturesService) Points(ctx context.Context, id int64) (*Response[Point
 // FixturesUmpiresMeta is the meta of fixtures.umpires.
 type FixturesUmpiresMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Umpires: Baseball: the umpire crew with positions and experience. Other sports: 200 with an empty list.
@@ -638,6 +764,8 @@ func (s *FixturesService) Umpires(ctx context.Context, id int64) (*Response[[]Um
 // FixturesWeatherMeta is the meta of fixtures.weather.
 type FixturesWeatherMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Weather: Baseball: the weather at the ballpark (observation, then forecast), metric units. Other sports: 200 with an empty list.
@@ -650,6 +778,8 @@ func (s *FixturesService) Weather(ctx context.Context, id int64) (*Response[[]We
 // FixturesGamesMeta is the meta of fixtures.games.
 type FixturesGamesMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Games: Esports: the series game by game — our game id, map, status, winner, score. Each game’s lineups, bans, statistics and rounds: /v2/fixtures/{id}/games/{gameId}/…. Other sports: 200 with an empty list.
@@ -662,6 +792,8 @@ func (s *FixturesService) Games(ctx context.Context, id int64) (*Response[[]Espo
 // FixturesGameLineupsMeta is the meta of fixtures.gameLineups.
 type FixturesGameLineupsMeta struct {
 	GameID *int64 `json:"gameId,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // GameLineups: Esports: both sides’ player lines in one game — character, role, K/D/A and the title’s own figures. Empty lists until the source has them. 404 for a game id that is not a game of the fixture.
@@ -674,6 +806,8 @@ func (s *FixturesService) GameLineups(ctx context.Context, id int64, gameID int6
 // FixturesGameBansMeta is the meta of fixtures.gameBans.
 type FixturesGameBansMeta struct {
 	GameID *int64 `json:"gameId,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // GameBans: Esports: the characters each side banned in one game (League of Legends, Dota 2). Empty lists when none are listed. 404 for a game id that is not a game of the fixture.
@@ -686,6 +820,8 @@ func (s *FixturesService) GameBans(ctx context.Context, id int64, gameID int64) 
 // FixturesGameStatisticsMeta is the meta of fixtures.gameStatistics.
 type FixturesGameStatisticsMeta struct {
 	GameID *int64 `json:"gameId,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // GameStatistics: Esports: each side’s objectives in one game (League of Legends, Dota 2); null sides when the source has none. 404 for a game id that is not a game of the fixture.
@@ -698,6 +834,8 @@ func (s *FixturesService) GameStatistics(ctx context.Context, id int64, gameID i
 // FixturesGameRoundsMeta is the meta of fixtures.gameRounds.
 type FixturesGameRoundsMeta struct {
 	GameID *int64 `json:"gameId,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // GameRounds: Counter-Strike: one map round by round — winner, how it ended, the sides. Other titles: an empty list. 404 for a game id that is not a game of the fixture.
@@ -707,8 +845,11 @@ func (s *FixturesService) GameRounds(ctx context.Context, id int64, gameID int64
 	return call[EsportsGameRounds, FixturesGameRoundsMeta](ctx, s.c, request{method: "GET", path: "/v2/fixtures/" + pInt(id) + "/games/" + pInt(gameID) + "/rounds"})
 }
 
-// FixturesScorecardMeta is the meta of fixtures.scorecard (no documented keys).
-type FixturesScorecardMeta struct{}
+// FixturesScorecardMeta is the meta of fixtures.scorecard.
+type FixturesScorecardMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // Scorecard: Cricket scorecard: batting and bowling cards, extras, falls of wicket, partnerships per innings (ball by ball: /v2/fixtures/{id}/events). Other sports: 200 with empty innings.
 //
@@ -721,6 +862,8 @@ func (s *FixturesService) Scorecard(ctx context.Context, id int64) (*Response[Sc
 type FixturesPitchesMeta struct {
 	AtBatID *int64 `json:"atBatId,omitempty"`
 	Count   *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Pitches: Baseball: the pitches of one at-bat in order — type, speed, zone, result, the count after each, runners and fielders. Other sports: 200 with an empty list. Pro, Business and Enterprise plans only.
@@ -730,8 +873,11 @@ func (s *FixturesService) Pitches(ctx context.Context, id int64, atBatID int64) 
 	return call[[]Pitch, FixturesPitchesMeta](ctx, s.c, request{method: "GET", path: "/v2/fixtures/" + pInt(id) + "/at-bats/" + pInt(atBatID) + "/pitches"})
 }
 
-// FixturesPlayerOfTheMatchMeta is the meta of fixtures.playerOfTheMatch (no documented keys).
-type FixturesPlayerOfTheMatchMeta struct{}
+// FixturesPlayerOfTheMatchMeta is the meta of fixtures.playerOfTheMatch.
+type FixturesPlayerOfTheMatchMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // PlayerOfTheMatch: The fans’ player-of-the-match vote (football): each candidate’s votes and rating, most votes first, and the winner once it closes. 404 no_data when the source runs none.
 //
@@ -743,6 +889,8 @@ func (s *FixturesService) PlayerOfTheMatch(ctx context.Context, id int64) (*Resp
 // FixturesPointSequenceMeta is the meta of fixtures.pointSequence.
 type FixturesPointSequenceMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // PointSequence: Volleyball: every point in order, set by set, with the home lead after it — the momentum of a match. Empty when the source has none. Pro, Business and Enterprise plans only.
@@ -752,8 +900,11 @@ func (s *FixturesService) PointSequence(ctx context.Context, id int64) (*Respons
 	return call[[]PointSequenceEntry, FixturesPointSequenceMeta](ctx, s.c, request{method: "GET", path: "/v2/fixtures/" + pInt(id) + "/point-sequence"})
 }
 
-// FixturesCurrentMeetingMeta is the meta of fixtures.currentMeeting (no documented keys).
-type FixturesCurrentMeetingMeta struct{}
+// FixturesCurrentMeetingMeta is the meta of fixtures.currentMeeting.
+type FixturesCurrentMeetingMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // CurrentMeeting: The two sides’ meeting the source considers current: the one in play, else the next one (a finished match points to the rematch). 404 no_data when there is none.
 //
@@ -770,6 +921,8 @@ type FixturesMainEventsMeta struct {
 	Tz      *string `json:"tz,omitempty"`
 	UtcFrom *string `json:"utcFrom,omitempty"`
 	UtcTo   *string `json:"utcTo,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // FixturesMainEventsParams are the parameters of Fixtures.MainEvents(): required ones are plain fields, optional ones pointers (Ptr).
@@ -803,6 +956,8 @@ func (s *FixturesService) MainEvents(ctx context.Context, params *FixturesMainEv
 // FixturesHighlightsMeta is the meta of fixtures.highlights.
 type FixturesHighlightsMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Highlights: Video highlights of a match, hosted by third parties (YouTube, X): link, title, host and the host’s thumbnail — we host no video. The source’s main highlight first. Empty when there is none yet (they usually arrive hours after the whistle).

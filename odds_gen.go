@@ -18,6 +18,8 @@ type OddsListMeta struct {
 	Tz      *string `json:"tz,omitempty"`
 	UtcFrom *string `json:"utcFrom,omitempty"`
 	UtcTo   *string `json:"utcTo,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // OddsListParams are the parameters of Odds.List(): required ones are plain fields, optional ones pointers (Ptr).
@@ -30,7 +32,7 @@ type OddsListParams struct {
 	Tz *string `json:"-"`
 }
 
-// List: The main market (three-way result, else the winner) of every fixture of a sport the bookmaker prices on a day — its own day list, which can reach a few hours either side of the UTC day. Since 2026-11-04. Business and Enterprise plans only.
+// List: The main market (three-way result, else the winner) of every fixture of a sport the bookmaker prices that starts on the day (UTC, or the local day with tz). Since 2026-11-04. Business and Enterprise plans only.
 //
 // GET /v2/odds (odds.list).
 func (s *OddsService) List(ctx context.Context, params *OddsListParams) (*Response[[]FeaturedOdds, OddsListMeta], error) {

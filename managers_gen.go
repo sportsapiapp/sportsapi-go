@@ -14,6 +14,8 @@ type ManagersService struct{ c *Client }
 // ManagersGetMeta is the meta of managers.get.
 type ManagersGetMeta struct {
 	StintCount *int64 `json:"stintCount,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Get: A manager / head coach: profile, current team, career record and every job with its record (newest first). Manager ids are on teams (TeamDetail.manager), fixtures and in search.
@@ -30,6 +32,8 @@ type ManagersFixturesMeta struct {
 	Count       *int64  `json:"count,omitempty"`
 	HasNextPage *bool   `json:"hasNextPage,omitempty"`
 	HistoryFrom *string `json:"historyFrom,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // ManagersFixturesParams are the parameters of Managers.Fixtures(): required ones are plain fields, optional ones pointers (Ptr).

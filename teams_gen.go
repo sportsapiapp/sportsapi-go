@@ -11,8 +11,11 @@ import (
 // TeamsService holds the teams operations (client.Teams).
 type TeamsService struct{ c *Client }
 
-// TeamsGetMeta is the meta of teams.get (no documented keys).
-type TeamsGetMeta struct{}
+// TeamsGetMeta is the meta of teams.get.
+type TeamsGetMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // Get: Team profile.
 //
@@ -28,6 +31,8 @@ type TeamsFixturesMeta struct {
 	Page        *int64  `json:"page,omitempty"`
 	Count       *int64  `json:"count,omitempty"`
 	HasNextPage *bool   `json:"hasNextPage,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // TeamsFixturesParams are the parameters of Teams.Fixtures(): required ones are plain fields, optional ones pointers (Ptr).
@@ -80,6 +85,8 @@ func (s *TeamsService) FixturesPages(ctx context.Context, id int64, params *Team
 // TeamsSquadMeta is the meta of teams.squad.
 type TeamsSquadMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Squad: The current squad.
@@ -92,6 +99,8 @@ func (s *TeamsService) Squad(ctx context.Context, id int64) (*Response[[]SquadPl
 // TeamsDepthChartMeta is the meta of teams.depthChart.
 type TeamsDepthChartMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // DepthChart: The team’s depth chart as the source keeps it: ice hockey forward lines (left wing, centre, right wing 1–4), defence pairs, the goalies (1 = the starter) and the two power-play units; baseball’s rotation, bullpen, closer and fielding positions; basketball’s five positions (point guard … center, 1 = the starter). An empty list for teams it keeps none for. Since 2026-11-23 (basketball positions since 2026-12-03).
@@ -106,6 +115,8 @@ type TeamsTransfersMeta struct {
 	ArrivalCount   *int64  `json:"arrivalCount,omitempty"`
 	DepartureCount *int64  `json:"departureCount,omitempty"`
 	HistoryFrom    *string `json:"historyFrom,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Transfers: The team’s moves in and out (about the last year), newest first. Moves before the plan’s history are left out (meta.historyFrom).
@@ -120,6 +131,8 @@ type TeamsStatisticsMeta struct {
 	League *int64  `json:"league,omitempty"`
 	Season *int64  `json:"season,omitempty"`
 	Type   *string `json:"type,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // TeamsStatisticsParams are the parameters of Teams.Statistics(): required ones are plain fields, optional ones pointers (Ptr).
@@ -153,6 +166,8 @@ type TeamsStatisticRanksMeta struct {
 	League *int64  `json:"league,omitempty"`
 	Season *int64  `json:"season,omitempty"`
 	Type   *string `json:"type,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // TeamsStatisticRanksParams are the parameters of Teams.StatisticRanks(): required ones are plain fields, optional ones pointers (Ptr).
@@ -184,6 +199,8 @@ func (s *TeamsService) StatisticRanks(ctx context.Context, id int64, params *Tea
 // TeamsLeaguesMeta is the meta of teams.leagues.
 type TeamsLeaguesMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Leagues: Every competition the team has data in.
@@ -197,6 +214,8 @@ func (s *TeamsService) Leagues(ctx context.Context, id int64) (*Response[[]Leagu
 type TeamsTrophiesMeta struct {
 	Count      *int64 `json:"count,omitempty"`
 	TotalCount *int64 `json:"totalCount,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Trophies: The team’s trophy cabinet: every competition won, how often and in which seasons (newest first).
@@ -211,6 +230,8 @@ type TeamsPositionHistoryMeta struct {
 	League *int64 `json:"league,omitempty"`
 	Season *int64 `json:"season,omitempty"`
 	Count  *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // TeamsPositionHistoryParams are the parameters of Teams.PositionHistory(): required ones are plain fields, optional ones pointers (Ptr).
@@ -239,6 +260,8 @@ type TeamsGoalDistributionMeta struct {
 	League *int64 `json:"league,omitempty"`
 	Season *int64 `json:"season,omitempty"`
 	Count  *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // TeamsGoalDistributionParams are the parameters of Teams.GoalDistribution(): required ones are plain fields, optional ones pointers (Ptr).
@@ -266,6 +289,8 @@ func (s *TeamsService) GoalDistribution(ctx context.Context, id int64, params *T
 type TeamsYearStatisticsMeta struct {
 	Year  *int64 `json:"year,omitempty"`
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // TeamsYearStatisticsParams are the parameters of Teams.YearStatistics(): required ones are plain fields, optional ones pointers (Ptr).
@@ -289,6 +314,8 @@ func (s *TeamsService) YearStatistics(ctx context.Context, id int64, params *Tea
 // TeamsGrandSlamsMeta is the meta of teams.grandSlams.
 type TeamsGrandSlamsMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // GrandSlams: A tennis player’s best round at each Grand Slam, year by year (the years the source lists).
@@ -302,6 +329,8 @@ func (s *TeamsService) GrandSlams(ctx context.Context, id int64) (*Response[[]Gr
 type TeamsRaceCareerMeta struct {
 	Count       *int64  `json:"count,omitempty"`
 	HistoryFrom *string `json:"historyFrom,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // RaceCareer: Race sports: a driver’s or constructor’s career — totals (races, wins, podiums, poles, titles) and each series season with its championship place, points and figures, newest first. Seasons before the plan’s history are left out (meta.historyFrom).
@@ -314,6 +343,8 @@ func (s *TeamsService) RaceCareer(ctx context.Context, id int64) (*Response[Race
 // TeamsRaceSeasonsMeta is the meta of teams.raceSeasons.
 type TeamsRaceSeasonsMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // RaceSeasons: Race sports: every series season a driver or constructor raced in, newest first (constructors too, who have no /race-career). Pass a season id to /v2/teams/{id}/races.
@@ -328,6 +359,8 @@ type TeamsRacesMeta struct {
 	Season      *int64  `json:"season,omitempty"`
 	Count       *int64  `json:"count,omitempty"`
 	HistoryFrom *string `json:"historyFrom,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // TeamsRacesParams are the parameters of Teams.Races(): required ones are plain fields, optional ones pointers (Ptr).
@@ -351,6 +384,8 @@ func (s *TeamsService) Races(ctx context.Context, id int64, params *TeamsRacesPa
 // TeamsStatisticsSeasonsMeta is the meta of teams.statisticsSeasons.
 type TeamsStatisticsSeasonsMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // StatisticsSeasons: The leagues and seasons that have the team’s season statistics (/v2/teams/{id}/statistics), with the statistics types of each.
@@ -363,6 +398,8 @@ func (s *TeamsService) StatisticsSeasons(ctx context.Context, id int64) (*Respon
 // TeamsTopPlayersSeasonsMeta is the meta of teams.topPlayersSeasons.
 type TeamsTopPlayersSeasonsMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // TopPlayersSeasons: The leagues and seasons that have the team’s squad statistics (/v2/teams/{id}/top-players), with the statistics types of each.
@@ -375,6 +412,8 @@ func (s *TeamsService) TopPlayersSeasons(ctx context.Context, id int64) (*Respon
 // TeamsStandingsSeasonsMeta is the meta of teams.standingsSeasons.
 type TeamsStandingsSeasonsMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // StandingsSeasons: The leagues and seasons in which the team has a table (/v2/leagues/{id}/standings); types is empty here.
@@ -387,6 +426,8 @@ func (s *TeamsService) StandingsSeasons(ctx context.Context, id int64) (*Respons
 // TeamsRankingsMeta is the meta of teams.rankings.
 type TeamsRankingsMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Rankings: Where a team or competitor stands in the ranking tables we serve (tennis: ATP / WTA and the live rankings, with the career high, and the UTR rating — `points` of a utr-men / utr-women row; national teams: FIFA, World Rugby; clubs: UEFA; fighters: UFC divisions). Empty when it is in none.
@@ -405,6 +446,8 @@ type TeamsTopPlayersMeta struct {
 	Page        *int64  `json:"page,omitempty"`
 	Count       *int64  `json:"count,omitempty"`
 	HasNextPage *bool   `json:"hasNextPage,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // TeamsTopPlayersParams are the parameters of Teams.TopPlayers(): required ones are plain fields, optional ones pointers (Ptr).
@@ -465,8 +508,11 @@ func (s *TeamsService) TopPlayersPages(ctx context.Context, id int64, params *Te
 	}, func(m TeamsTopPlayersMeta) bool { return m.HasNextPage != nil && *m.HasNextPage })
 }
 
-// TeamsFeaturedFixtureMeta is the meta of teams.featuredFixture (no documented keys).
-type TeamsFeaturedFixtureMeta struct{}
+// TeamsFeaturedFixtureMeta is the meta of teams.featuredFixture.
+type TeamsFeaturedFixtureMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // FeaturedFixture: The match the source features for a team — usually its next one (or the one in play). 404 no_data when it features none.
 //
@@ -478,6 +524,8 @@ func (s *TeamsService) FeaturedFixture(ctx context.Context, id int64) (*Response
 // TeamsVideosMeta is the meta of teams.videos.
 type TeamsVideosMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Videos: A team’s videos from official channels (match recaps, interviews), hosted by third parties (YouTube): link, title, host and thumbnail. Empty when there is none.
@@ -491,6 +539,8 @@ func (s *TeamsService) Videos(ctx context.Context, id int64) (*Response[[]Video,
 type TeamsPerformanceMeta struct {
 	Count       *int64  `json:"count,omitempty"`
 	HistoryFrom *string `json:"historyFrom,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Performance: A team’s last matches (up to 10), oldest first, each with the source’s form score of the result — a form graph. Matches before the plan’s history are left out (meta.historyFrom).
@@ -503,6 +553,8 @@ func (s *TeamsService) Performance(ctx context.Context, id int64) (*Response[[]T
 // TeamsFeaturedPlayersMeta is the meta of teams.featuredPlayers.
 type TeamsFeaturedPlayersMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // FeaturedPlayers: The player the source features for each of a team’s coming matches, with the rating that earned it. Empty when there is none.
@@ -515,6 +567,8 @@ func (s *TeamsService) FeaturedPlayers(ctx context.Context, id int64) (*Response
 // TeamsRecentLeaguesMeta is the meta of teams.recentLeagues.
 type TeamsRecentLeaguesMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // RecentLeagues: Tennis: the tournaments a player played lately, latest first, with the round he reached and whether he won it.
@@ -524,8 +578,11 @@ func (s *TeamsService) RecentLeagues(ctx context.Context, id int64) (*Response[[
 	return call[[]RecentLeague, TeamsRecentLeaguesMeta](ctx, s.c, request{method: "GET", path: "/v2/teams/" + pInt(id) + "/recent-leagues"})
 }
 
-// TeamsCareerStatisticsMeta is the meta of teams.careerStatistics (no documented keys).
-type TeamsCareerStatisticsMeta struct{}
+// TeamsCareerStatisticsMeta is the meta of teams.careerStatistics.
+type TeamsCareerStatisticsMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // CareerStatistics: An MMA fighter’s career statistics: strikes per round by target and position, takedowns and submissions per 15 minutes, time in position (404 no_data for anyone else). The career win-draw-loss record is TeamDetail.record.
 //

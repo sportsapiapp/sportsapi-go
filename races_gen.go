@@ -15,6 +15,8 @@ type RacesCalendarMeta struct {
 	Sport *string `json:"sport,omitempty"`
 	Month *string `json:"month,omitempty"`
 	Count *int64  `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // RacesCalendarParams are the parameters of Races.Calendar(): required ones are plain fields, optional ones pointers (Ptr).
@@ -25,7 +27,7 @@ type RacesCalendarParams struct {
 	Sport string `json:"-"`
 }
 
-// Calendar: A race sport’s month: the UTC days with a session and the races on each (ids for /v2/races/{id}) — a month view in one call.
+// Calendar: A race sport’s month: every race the source lists, on its days (ids for /v2/races/{id}) — the UTC days with a session, and a race without sessions yet on each day from its startDate to its endDate — a month view in one call.
 //
 // GET /v2/races/calendar (races.calendar).
 func (s *RacesService) Calendar(ctx context.Context, params *RacesCalendarParams) (*Response[[]RaceCalendarDay, RacesCalendarMeta], error) {
@@ -47,6 +49,8 @@ type RacesListMeta struct {
 	Tz       *string `json:"tz,omitempty"`
 	UtcFrom  *string `json:"utcFrom,omitempty"`
 	UtcTo    *string `json:"utcTo,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // RacesListParams are the parameters of Races.List(): required ones are plain fields, optional ones pointers (Ptr).
@@ -75,8 +79,11 @@ func (s *RacesService) List(ctx context.Context, params *RacesListParams) (*Resp
 	return call[[]Race, RacesListMeta](ctx, s.c, request{method: "GET", path: "/v2/races", query: q})
 }
 
-// RacesGetMeta is the meta of races.get (no documented keys).
-type RacesGetMeta struct{}
+// RacesGetMeta is the meta of races.get.
+type RacesGetMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // Get: One race: series, season, round, circuit, dates, status, winner (its sessions: /v2/races/{id}/sessions).
 //
@@ -89,6 +96,8 @@ func (s *RacesService) Get(ctx context.Context, id int64) (*Response[Race, Races
 type RacesSessionsMeta struct {
 	Race  *int64 `json:"race,omitempty"`
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Sessions: The race’s sessions in start order (practice, qualifying with its parts, sprint, race; cycling stages).
@@ -103,6 +112,8 @@ type RacesResultsMeta struct {
 	Race    *int64 `json:"race,omitempty"`
 	Session *int64 `json:"session,omitempty"`
 	Count   *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // RacesResultsParams are the parameters of Races.Results(): required ones are plain fields, optional ones pointers (Ptr).
@@ -130,6 +141,8 @@ type RacesLapsMeta struct {
 	Race    *int64 `json:"race,omitempty"`
 	Session *int64 `json:"session,omitempty"`
 	Count   *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // RacesLapsParams are the parameters of Races.Laps(): required ones are plain fields, optional ones pointers (Ptr).
@@ -155,6 +168,8 @@ func (s *RacesService) Laps(ctx context.Context, id int64, params *RacesLapsPara
 // RacesOddsMeta is the meta of races.odds.
 type RacesOddsMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Odds: Betting odds of a race weekend (motorsport): every outright market one bookmaker prices — race winner, winning constructor, podium, points finish, pole, fastest lap, fastest in each practice … — with opening and current prices. Empty when it prices none (most series, a race too far ahead or finished). Business and up. 18+ · Gamble responsibly. Since 2026-11-20. Business and Enterprise plans only.

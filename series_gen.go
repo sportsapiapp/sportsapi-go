@@ -14,6 +14,8 @@ type SeriesService struct{ c *Client }
 type SeriesListMeta struct {
 	Category *int64 `json:"category,omitempty"`
 	Count    *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // SeriesListParams are the parameters of Series.List(): required ones are plain fields, optional ones pointers (Ptr).
@@ -34,8 +36,11 @@ func (s *SeriesService) List(ctx context.Context, params *SeriesListParams) (*Re
 	return call[[]SeriesRef, SeriesListMeta](ctx, s.c, request{method: "GET", path: "/v2/series", query: q})
 }
 
-// SeriesGetMeta is the meta of series.get (no documented keys).
-type SeriesGetMeta struct{}
+// SeriesGetMeta is the meta of series.get.
+type SeriesGetMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // Get: A racing series.
 //
@@ -47,6 +52,8 @@ func (s *SeriesService) Get(ctx context.Context, id int64) (*Response[SeriesRef,
 // SeriesSeasonsMeta is the meta of series.seasons.
 type SeriesSeasonsMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Seasons: The series’ seasons, newest first.
@@ -61,6 +68,8 @@ type SeriesRacesMeta struct {
 	Season      *int64  `json:"season,omitempty"`
 	Count       *int64  `json:"count,omitempty"`
 	HistoryFrom *string `json:"historyFrom,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // SeriesRacesParams are the parameters of Series.Races(): required ones are plain fields, optional ones pointers (Ptr).
@@ -88,6 +97,8 @@ type SeriesRaceStandingsMeta struct {
 	Season *int64  `json:"season,omitempty"`
 	Type   *string `json:"type,omitempty"`
 	Count  *int64  `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // SeriesRaceStandingsParams are the parameters of Series.RaceStandings(): required ones are plain fields, optional ones pointers (Ptr).
@@ -121,6 +132,8 @@ type SeriesStandingsMeta struct {
 	Type          *string `json:"type,omitempty"`
 	Count         *int64  `json:"count,omitempty"`
 	FiguresSource *string `json:"figuresSource,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // SeriesStandingsParams are the parameters of Series.Standings(): required ones are plain fields, optional ones pointers (Ptr).

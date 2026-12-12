@@ -182,6 +182,39 @@ func TestStreamGapResyncAndReconnectReplay(t *testing.T) {
 	}
 }
 
+// A connection cut without a close frame (the client sees 1006, as when a proxy or the network drops it)
+// reconnects with a fresh ticket and the last seq.
+func TestStreamCutWithoutCloseFrameReconnectsWithLastSeq(t *testing.T) {
+	second := make(chan map[string]any, 1)
+	ws := newWSServer(t, 200, func(n int, conn *websocket.Conn, ws *wsServer) {
+		sub := ws.recv(conn)
+		if n == 1 {
+			ws.send(conn, `{"type":"snapshot","channel":"fixture:7","seq":42,"ts":1,"data":`+fixtureJSON(7, 0)+`}`)
+			time.Sleep(50 * time.Millisecond)
+			_ = conn.CloseNow()
+			return
+		}
+		second <- sub
+		ws.send(conn, `{"type":"subscribed","channel":"fixture:7","seq":42,"ts":1,"replayed":0}`)
+		ws.recv(conn)
+	})
+	s, err := ws.client().Stream(context.Background(), []string{"fixture:7"}, &StreamOptions{backoff: noWait})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+	waitFor(t, s, "subscribed")
+	if sub := <-second; sub["lastSeq"] != float64(42) {
+		t.Errorf("resubscribe %v, want lastSeq 42", sub)
+	}
+	ws.mu.Lock()
+	tickets := ws.tickets
+	ws.mu.Unlock()
+	if tickets != 2 {
+		t.Errorf("tickets %d, want 2", tickets)
+	}
+}
+
 func TestStreamFatalClose(t *testing.T) {
 	ws := newWSServer(t, 200, func(n int, conn *websocket.Conn, ws *wsServer) {
 		ws.recv(conn)
@@ -336,6 +369,43 @@ func TestStreamRaceState(t *testing.T) {
 	}
 }
 
+// An esports games list on fixture:{id} (since 2026-12-12): decoded as a WsGames, its seq counted (no resync), the held
+// fixture left as it is.
+func TestStreamGamesFrame(t *testing.T) {
+	resynced := make(chan bool, 1)
+	ws := newWSServer(t, 200, func(n int, conn *websocket.Conn, ws *wsServer) {
+		ws.recv(conn)
+		ws.send(conn, `{"type":"snapshot","channel":"fixture:7","seq":1,"ts":1,"data":{"id":7,"sport":"esports","status":{"type":"inprogress"},"homeScore":{"current":0,"periods":{}}}}`)
+		ws.send(conn, `{"type":"games","channel":"fixture:7","seq":2,"ts":1,"id":7,"sport":"esports","games":[{"id":1,"number":1,"status":"finished","home":{"score":10,"periods":{"period1":7,"period2":3}},"away":{"score":13,"periods":{"period1":5,"period2":8}},"homeStartingSide":"ct"}]}`)
+		ws.send(conn, `{"type":"delta","channel":"fixture:7","seq":3,"ts":1,"id":7,"sport":"esports","changes":{"homeScore":{"current":1}}}`)
+		next := ws.recv(conn)
+		resynced <- next["type"] == "resync"
+	})
+	s, err := ws.client().Stream(context.Background(), []string{"fixture:7"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := waitFor(t, s, "games")
+	g, ok := f.Value.(*WsGames)
+	if !ok || len(g.Games) != 1 || g.Games[0].Home.Periods["period1"] != 7 {
+		t.Fatalf("games frame %#v", f.Value)
+	}
+	waitFor(t, s, "delta")
+	st, _ := s.State("fixture:7").(map[string]any)
+	home, _ := st["homeScore"].(map[string]any)
+	if home["current"] != float64(1) {
+		t.Errorf("state %v", st)
+	}
+	_ = s.Close()
+	select {
+	case r := <-resynced:
+		if r {
+			t.Error("a games frame made a seq gap")
+		}
+	case <-time.After(time.Second):
+	}
+}
+
 func TestTeamChannelIsAList(t *testing.T) {
 	// team:{id} (2026-11-04) holds fixtures like league:{id}.
 	for ch, want := range map[string]bool{"team:42": true, "league:17": true, "fixture:1": false, "race:3": false} {
@@ -447,6 +517,31 @@ func TestStreamTrackingTimeline(t *testing.T) {
 	}
 	if len(tr.Timeline) != 1 || tr.Timeline[0].Key != "t2" || tr.Timeline[0].Type != "visit" {
 		t.Errorf("timeline %+v", tr.Timeline)
+	}
+}
+
+func TestMergeTrackingScoutSpots(t *testing.T) {
+	// scoutSpots (2026-12-12, ice hockey): replaces the held set.
+	held := map[string]any{"tracking": nil, "ball": []any{}, "events": []any{}, "spots": nil}
+	set := map[string]any{"at": "2026-12-11T11:46:26.000Z", "spots": []any{map[string]any{"x": 85.0, "y": 27.0, "side": "away"}}}
+	MergeTracking(held, map[string]any{"type": "scoutSpots", "spots": set})
+	if got, ok := held["spots"].(map[string]any); !ok || got["at"] != set["at"] {
+		t.Errorf("spots %v", held["spots"])
+	}
+}
+
+func TestMergeTrackingRallyEvent(t *testing.T) {
+	// rallyEvent (2026-12-13, table tennis): upsert by key, remove by key; no rally held starts one.
+	held := map[string]any{"tracking": nil, "ball": []any{}, "events": []any{}}
+	MergeTracking(held, map[string]any{"type": "rallyEvent", "op": "upsert", "key": "r1", "event": map[string]any{"key": "r1", "type": "bounce"}})
+	MergeTracking(held, map[string]any{"type": "rallyEvent", "op": "upsert", "key": "r1", "event": map[string]any{"key": "r1", "type": "net"}})
+	rally, _ := held["rally"].([]any)
+	if len(rally) != 1 || rally[0].(map[string]any)["type"] != "net" {
+		t.Fatalf("rally %v", held["rally"])
+	}
+	MergeTracking(held, map[string]any{"type": "rallyEvent", "op": "remove", "key": "r1", "event": nil})
+	if rally, _ := held["rally"].([]any); len(rally) != 0 {
+		t.Errorf("rally after remove %v", held["rally"])
 	}
 }
 

@@ -684,7 +684,7 @@ func (s *Stream) handle(msg []byte) (Frame, string) {
 			_ = json.Unmarshal(e.Removed, &removed)
 			MergeOdds(cur, updatedAt, markets, removed)
 		}
-	case "ball", "trackedEvent", "timelineEvent", "trackingStatus":
+	case "ball", "trackedEvent", "timelineEvent", "trackingStatus", "scoutSpots", "rallyEvent":
 		// tracking:{id} (2026-11-12).
 		if cur := s.singles[ch]; cur != nil {
 			var frame map[string]any

@@ -11,8 +11,11 @@ import (
 // TrackingService holds the tracking operations (client.Tracking).
 type TrackingService struct{ c *Client }
 
-// TrackingGetMeta is the meta of tracking.get (no documented keys).
-type TrackingGetMeta struct{}
+// TrackingGetMeta is the meta of tracking.get.
+type TrackingGetMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // Get: What tracking data a fixture has — football (live ball track, post-match events with positions and passes), tennis (live ball track and tracked events, every serve and point), basketball (post-match events, shot locations), ice hockey (the match timeline) — with its coordinate frame, whether the match is over and its post-match data read, and the counts. 404 no_data for a fixture the source does not track or has recorded nothing of yet. startedAt is the fixture’s start. Live: the tracking:{id} WebSocket channel. History from 2026-11-07; since 2026-11-12. Enterprise plan only.
 //
@@ -26,6 +29,8 @@ type TrackingBallMeta struct {
 	Count       *int64  `json:"count,omitempty"`
 	HasNextPage *bool   `json:"hasNextPage,omitempty"`
 	Next        *string `json:"next,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // TrackingBallParams are the parameters of Tracking.Ball(): required ones are plain fields, optional ones pointers (Ptr).
@@ -36,7 +41,7 @@ type TrackingBallParams struct {
 	Limit *int64 `json:"-"`
 }
 
-// Ball: The live ball track (football, tennis), oldest first: a page of frames after `since`; the next page: since = meta.next. Empty for a fixture without one. Since 2026-11-12. Enterprise plan only.
+// Ball: The live ball track (football, tennis; basketball: the scout’s ball spots, since 2026-12-11), oldest first: a page of frames after `since`; the next page: since = meta.next. Empty for a fixture without one. Since 2026-11-12. Enterprise plan only.
 //
 // GET /v2/fixtures/{id}/tracking/ball (tracking.ball).
 func (s *TrackingService) Ball(ctx context.Context, id int64, params *TrackingBallParams) (*Response[[]BallFrame, TrackingBallMeta], error) {
@@ -53,12 +58,82 @@ func (s *TrackingService) Ball(ctx context.Context, id int64, params *TrackingBa
 	return call[[]BallFrame, TrackingBallMeta](ctx, s.c, request{method: "GET", path: "/v2/fixtures/" + pInt(id) + "/tracking/ball", query: q})
 }
 
+// TrackingSpotsMeta is the meta of tracking.spots.
+type TrackingSpotsMeta struct {
+	Count       *int64  `json:"count,omitempty"`
+	HasNextPage *bool   `json:"hasNextPage,omitempty"`
+	Next        *string `json:"next,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
+
+// TrackingSpotsParams are the parameters of Tracking.Spots(): required ones are plain fields, optional ones pointers (Ptr).
+type TrackingSpotsParams struct {
+	// Only sets after this instant (ISO-8601, any offset; exclusive).
+	Since *string `json:"-"`
+	// Sets per page. Default 5000.
+	Limit *int64 `json:"-"`
+}
+
+// Spots: Ice hockey: the scout’s last puck spots as sets (up to 4 spots each, newest first, with the side), oldest set first: a page of sets after `since`; the next page: since = meta.next. A set every second or two of play on the matches whose scout spots the puck; the spots carry no time of their own — not a track. Empty for a fixture without them. Since 2026-12-11. Enterprise plan only.
+//
+// GET /v2/fixtures/{id}/tracking/spots (tracking.spots).
+func (s *TrackingService) Spots(ctx context.Context, id int64, params *TrackingSpotsParams) (*Response[[]ScoutSpots, TrackingSpotsMeta], error) {
+	if params == nil {
+		params = &TrackingSpotsParams{}
+	}
+	q := url.Values{}
+	if params.Since != nil {
+		qSet(q, "since", *params.Since)
+	}
+	if params.Limit != nil {
+		qSet(q, "limit", *params.Limit)
+	}
+	return call[[]ScoutSpots, TrackingSpotsMeta](ctx, s.c, request{method: "GET", path: "/v2/fixtures/" + pInt(id) + "/tracking/spots", query: q})
+}
+
+// TrackingRallyMeta is the meta of tracking.rally.
+type TrackingRallyMeta struct {
+	Count       *int64  `json:"count,omitempty"`
+	HasNextPage *bool   `json:"hasNextPage,omitempty"`
+	Next        *string `json:"next,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
+
+// TrackingRallyParams are the parameters of Tracking.Rally(): required ones are plain fields, optional ones pointers (Ptr).
+type TrackingRallyParams struct {
+	// Only events after this instant (ISO-8601, any offset; exclusive).
+	Since *string `json:"-"`
+	// Events per page. Default 5000.
+	Limit *int64 `json:"-"`
+}
+
+// Rally: Table tennis: the rally events — each serve, bounce of the ball on the table, net, let and rally end, with both players’ positions — oldest first, on the table’s frame with home at x = 0 in every game: a page of events after `since`; the next page: since = meta.next. About one a second in play on the matches whose tracker draws the rally. Empty for a fixture without them. Since 2026-12-12. Enterprise plan only.
+//
+// GET /v2/fixtures/{id}/tracking/rally (tracking.rally).
+func (s *TrackingService) Rally(ctx context.Context, id int64, params *TrackingRallyParams) (*Response[[]RallyEvent, TrackingRallyMeta], error) {
+	if params == nil {
+		params = &TrackingRallyParams{}
+	}
+	q := url.Values{}
+	if params.Since != nil {
+		qSet(q, "since", *params.Since)
+	}
+	if params.Limit != nil {
+		qSet(q, "limit", *params.Limit)
+	}
+	return call[[]RallyEvent, TrackingRallyMeta](ctx, s.c, request{method: "GET", path: "/v2/fixtures/" + pInt(id) + "/tracking/rally", query: q})
+}
+
 // TrackingEventsMeta is the meta of tracking.events.
 type TrackingEventsMeta struct {
 	Page        *int64 `json:"page,omitempty"`
 	Count       *int64 `json:"count,omitempty"`
 	Total       *int64 `json:"total,omitempty"`
 	HasNextPage *bool  `json:"hasNextPage,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // TrackingEventsParams are the parameters of Tracking.Events(): required ones are plain fields, optional ones pointers (Ptr).
@@ -111,6 +186,8 @@ func (s *TrackingService) EventsPages(ctx context.Context, id int64, params *Tra
 // TrackingTimelineMeta is the meta of tracking.timeline.
 type TrackingTimelineMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Timeline: The match timeline (basketball, ice hockey, darts; football and tennis since 2026-11-23, recorded live only): shots with their location, saves, penalties, goals, set pieces and periods, oldest first; withdrawn events left out. Empty for a fixture without one. Since 2026-11-12. Enterprise plan only.

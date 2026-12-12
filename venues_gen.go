@@ -11,8 +11,11 @@ import (
 // VenuesService holds the venues operations (client.Venues).
 type VenuesService struct{ c *Client }
 
-// VenuesGetMeta is the meta of venues.get (no documented keys).
-type VenuesGetMeta struct{}
+// VenuesGetMeta is the meta of venues.get.
+type VenuesGetMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // Get: A stadium or arena: city, country, capacity, coordinates, photo, home teams and its record per sport. Venue ids are on fixtures (Fixture.venue), teams (TeamDetail.venue) and in search.
 //
@@ -29,6 +32,8 @@ type VenuesFixturesMeta struct {
 	Count       *int64  `json:"count,omitempty"`
 	HasNextPage *bool   `json:"hasNextPage,omitempty"`
 	HistoryFrom *string `json:"historyFrom,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // VenuesFixturesParams are the parameters of Venues.Fixtures(): required ones are plain fields, optional ones pointers (Ptr).

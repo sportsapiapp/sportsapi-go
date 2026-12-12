@@ -17,6 +17,8 @@ type LeaguesShootingZonesMeta struct {
 	Season *int64  `json:"season,omitempty"`
 	Per    *string `json:"per,omitempty"`
 	Type   *string `json:"type,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesShootingZonesParams are the parameters of Leagues.ShootingZones(): required ones are plain fields, optional ones pointers (Ptr).
@@ -47,8 +49,11 @@ func (s *LeaguesService) ShootingZones(ctx context.Context, id int64, params *Le
 	return call[[]ShootingZone, LeaguesShootingZonesMeta](ctx, s.c, request{method: "GET", path: "/v2/leagues/" + pInt(id) + "/shooting-zones", query: q})
 }
 
-// LeaguesGetMeta is the meta of leagues.get (no documented keys).
-type LeaguesGetMeta struct{}
+// LeaguesGetMeta is the meta of leagues.get.
+type LeaguesGetMeta struct {
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
 
 // Get: League profile: level (tier), title holder, record holders, divisions above and below, the current season’s dates.
 //
@@ -60,6 +65,8 @@ func (s *LeaguesService) Get(ctx context.Context, id int64) (*Response[LeagueDet
 // LeaguesSeasonsMeta is the meta of leagues.seasons.
 type LeaguesSeasonsMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Seasons: Seasons, newest first.
@@ -73,6 +80,8 @@ func (s *LeaguesService) Seasons(ctx context.Context, id int64) (*Response[[]Sea
 type LeaguesCupTreesMeta struct {
 	Season *int64 `json:"season,omitempty"`
 	Count  *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesCupTreesParams are the parameters of Leagues.CupTrees(): required ones are plain fields, optional ones pointers (Ptr).
@@ -96,6 +105,8 @@ func (s *LeaguesService) CupTrees(ctx context.Context, id int64, params *Leagues
 // LeaguesSeasonMeta is the meta of leagues.season.
 type LeaguesSeasonMeta struct {
 	Season *int64 `json:"season,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Season: Season facts: totals so far and the newcomers.
@@ -116,6 +127,8 @@ type LeaguesStandingsMeta struct {
 	Overall      *bool   `json:"overall,omitempty"`
 	TieBreakRule *string `json:"tieBreakRule,omitempty"`
 	ScoreUnit    *string `json:"scoreUnit,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesStandingsParams are the parameters of Leagues.Standings(): required ones are plain fields, optional ones pointers (Ptr).
@@ -149,6 +162,8 @@ func (s *LeaguesService) Standings(ctx context.Context, id int64, params *League
 // LeaguesRoundsMeta is the meta of leagues.rounds.
 type LeaguesRoundsMeta struct {
 	Season *int64 `json:"season,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesRoundsParams are the parameters of Leagues.Rounds(): required ones are plain fields, optional ones pointers (Ptr).
@@ -180,6 +195,8 @@ type LeaguesFixturesMeta struct {
 	Count       *int64  `json:"count,omitempty"`
 	HasNextPage *bool   `json:"hasNextPage,omitempty"`
 	HistoryFrom *string `json:"historyFrom,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesFixturesParams are the parameters of Leagues.Fixtures(): required ones are plain fields, optional ones pointers (Ptr).
@@ -251,6 +268,8 @@ type LeaguesTopPlayersMeta struct {
 	Page        *int64  `json:"page,omitempty"`
 	Count       *int64  `json:"count,omitempty"`
 	HasNextPage *bool   `json:"hasNextPage,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesTopPlayersParams are the parameters of Leagues.TopPlayers(): required ones are plain fields, optional ones pointers (Ptr).
@@ -314,6 +333,8 @@ type LeaguesTopPerformancesMeta struct {
 	Type     *string `json:"type,omitempty"`
 	Category *string `json:"category,omitempty"`
 	Count    *int64  `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesTopPerformancesParams are the parameters of Leagues.TopPerformances(): required ones are plain fields, optional ones pointers (Ptr).
@@ -349,6 +370,8 @@ type LeaguesDraftMeta struct {
 	Year  *int64 `json:"year,omitempty"`
 	Round *int64 `json:"round,omitempty"`
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesDraftParams are the parameters of Leagues.Draft(): required ones are plain fields, optional ones pointers (Ptr).
@@ -377,6 +400,8 @@ func (s *LeaguesService) Draft(ctx context.Context, id int64, params *LeaguesDra
 // LeaguesDraftInfoMeta is the meta of leagues.draftInfo.
 type LeaguesDraftInfoMeta struct {
 	Season *int64 `json:"season,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesDraftInfoParams are the parameters of Leagues.DraftInfo(): required ones are plain fields, optional ones pointers (Ptr).
@@ -404,6 +429,8 @@ type LeaguesTransfersMeta struct {
 	Count       *int64  `json:"count,omitempty"`
 	HasNextPage *bool   `json:"hasNextPage,omitempty"`
 	HistoryFrom *string `json:"historyFrom,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesTransfersParams are the parameters of Leagues.Transfers(): required ones are plain fields, optional ones pointers (Ptr).
@@ -447,6 +474,8 @@ func (s *LeaguesService) TransfersPages(ctx context.Context, id int64, params *L
 type LeaguesOddsMeta struct {
 	Season *int64 `json:"season,omitempty"`
 	Count  *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesOddsParams are the parameters of Leagues.Odds(): required ones are plain fields, optional ones pointers (Ptr).
@@ -470,6 +499,8 @@ func (s *LeaguesService) Odds(ctx context.Context, id int64, params *LeaguesOdds
 // LeaguesSeasonChampionsMeta is the meta of leagues.seasonChampions.
 type LeaguesSeasonChampionsMeta struct {
 	Season *int64 `json:"season,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesSeasonChampionsParams are the parameters of Leagues.SeasonChampions(): required ones are plain fields, optional ones pointers (Ptr).
@@ -494,6 +525,8 @@ func (s *LeaguesService) SeasonChampions(ctx context.Context, id int64, params *
 type LeaguesAwardsMeta struct {
 	Season *int64 `json:"season,omitempty"`
 	Count  *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesAwardsParams are the parameters of Leagues.Awards(): required ones are plain fields, optional ones pointers (Ptr).
@@ -518,6 +551,8 @@ func (s *LeaguesService) Awards(ctx context.Context, id int64, params *LeaguesAw
 type LeaguesAwardTeamsMeta struct {
 	Season *int64 `json:"season,omitempty"`
 	Count  *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesAwardTeamsParams are the parameters of Leagues.AwardTeams(): required ones are plain fields, optional ones pointers (Ptr).
@@ -541,6 +576,8 @@ func (s *LeaguesService) AwardTeams(ctx context.Context, id int64, params *Leagu
 // LeaguesAwardTeamMeta is the meta of leagues.awardTeam.
 type LeaguesAwardTeamMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // AwardTeam: One award team’s players, in order, with their team and season rating, and its formation.
@@ -554,6 +591,8 @@ func (s *LeaguesService) AwardTeam(ctx context.Context, id int64, teamID int64) 
 type LeaguesGroupsMeta struct {
 	Season *int64 `json:"season,omitempty"`
 	Count  *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesGroupsParams are the parameters of Leagues.Groups(): required ones are plain fields, optional ones pointers (Ptr).
@@ -579,6 +618,8 @@ type LeaguesGroupFixturesMeta struct {
 	Season *int64 `json:"season,omitempty"`
 	Group  *int64 `json:"group,omitempty"`
 	Count  *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesGroupFixturesParams are the parameters of Leagues.GroupFixtures(): required ones are plain fields, optional ones pointers (Ptr).
@@ -606,6 +647,8 @@ type LeaguesVenueFixturesMeta struct {
 	Page        *int64 `json:"page,omitempty"`
 	Count       *int64 `json:"count,omitempty"`
 	HasNextPage *bool  `json:"hasNextPage,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesVenueFixturesParams are the parameters of Leagues.VenueFixtures(): required ones are plain fields, optional ones pointers (Ptr).
@@ -652,6 +695,8 @@ func (s *LeaguesService) VenueFixturesPages(ctx context.Context, id int64, venue
 type LeaguesInjuriesMeta struct {
 	League *int64 `json:"league,omitempty"`
 	Count  *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Injuries: The league’s injury report, newest first: the player, his team, the injury, his availability and its dates (NBA, NFL, … where the source keeps one).
@@ -666,6 +711,8 @@ type LeaguesRecentPerformancesMeta struct {
 	League *int64  `json:"league,omitempty"`
 	Order  *string `json:"order,omitempty"`
 	Count  *int64  `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesRecentPerformancesParams are the parameters of Leagues.RecentPerformances(): required ones are plain fields, optional ones pointers (Ptr).
@@ -697,6 +744,8 @@ type LeaguesTopTeamsMeta struct {
 	Page        *int64  `json:"page,omitempty"`
 	Count       *int64  `json:"count,omitempty"`
 	HasNextPage *bool   `json:"hasNextPage,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesTopTeamsParams are the parameters of Leagues.TopTeams(): required ones are plain fields, optional ones pointers (Ptr).
@@ -762,6 +811,8 @@ type LeaguesListMeta struct {
 	CategoryIDs []int64 `json:"categoryIds,omitempty"`
 	Count       *int64  `json:"count,omitempty"`
 	Complete    *bool   `json:"complete,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesListParams are the parameters of Leagues.List(): required ones are plain fields, optional ones pointers (Ptr).
@@ -799,6 +850,8 @@ type LeaguesPopularMeta struct {
 	Sport   *string `json:"sport,omitempty"`
 	Country *string `json:"country,omitempty"`
 	Count   *int64  `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesPopularParams are the parameters of Leagues.Popular(): required ones are plain fields, optional ones pointers (Ptr).
@@ -828,6 +881,8 @@ func (s *LeaguesService) Popular(ctx context.Context, params *LeaguesPopularPara
 type LeaguesTeamOfTheWeekPeriodsMeta struct {
 	Season *int64 `json:"season,omitempty"`
 	Count  *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesTeamOfTheWeekPeriodsParams are the parameters of Leagues.TeamOfTheWeekPeriods(): required ones are plain fields, optional ones pointers (Ptr).
@@ -853,6 +908,8 @@ type LeaguesTeamOfTheWeekMeta struct {
 	Season *int64 `json:"season,omitempty"`
 	Period *int64 `json:"period,omitempty"`
 	Count  *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesTeamOfTheWeekParams are the parameters of Leagues.TeamOfTheWeek(): required ones are plain fields, optional ones pointers (Ptr).
@@ -882,6 +939,8 @@ func (s *LeaguesService) TeamOfTheWeek(ctx context.Context, id int64, params *Le
 type LeaguesVenuesMeta struct {
 	Season *int64 `json:"season,omitempty"`
 	Count  *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesVenuesParams are the parameters of Leagues.Venues(): required ones are plain fields, optional ones pointers (Ptr).
@@ -907,6 +966,8 @@ type LeaguesCalendarMeta struct {
 	Season       *int64 `json:"season,omitempty"`
 	Count        *int64 `json:"count,omitempty"`
 	FixtureCount *int64 `json:"fixtureCount,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesCalendarParams are the parameters of Leagues.Calendar(): required ones are plain fields, optional ones pointers (Ptr).
@@ -931,6 +992,8 @@ func (s *LeaguesService) Calendar(ctx context.Context, id int64, params *Leagues
 type LeaguesPlayerOfTheSeasonHistoryMeta struct {
 	Count       *int64  `json:"count,omitempty"`
 	HistoryFrom *string `json:"historyFrom,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // PlayerOfTheSeasonHistory: The league’s player of the season, season by season (newest first): the player, his team, average rating and appearances. Seasons before the plan’s history are left out. Pro, Business and Enterprise plans only.
@@ -943,6 +1006,8 @@ func (s *LeaguesService) PlayerOfTheSeasonHistory(ctx context.Context, id int64)
 // LeaguesChampionsMeta is the meta of leagues.champions.
 type LeaguesChampionsMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Champions: The league’s latest champions (the ten most recent seasons the source lists), newest first.
@@ -956,6 +1021,8 @@ func (s *LeaguesService) Champions(ctx context.Context, id int64) (*Response[[]L
 type LeaguesTeamsMeta struct {
 	Season *int64 `json:"season,omitempty"`
 	Count  *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesTeamsParams are the parameters of Leagues.Teams(): required ones are plain fields, optional ones pointers (Ptr).
@@ -979,6 +1046,8 @@ func (s *LeaguesService) Teams(ctx context.Context, id int64, params *LeaguesTea
 // LeaguesFeaturedFixturesMeta is the meta of leagues.featuredFixtures.
 type LeaguesFeaturedFixturesMeta struct {
 	Count *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // FeaturedFixtures: The matches the source features for a league (its headline match of the round). Empty when there is none.
@@ -991,6 +1060,8 @@ func (s *LeaguesService) FeaturedFixtures(ctx context.Context, id int64) (*Respo
 // LeaguesPlayerOfTheSeasonMeta is the meta of leagues.playerOfTheSeason.
 type LeaguesPlayerOfTheSeasonMeta struct {
 	Season *int64 `json:"season,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesPlayerOfTheSeasonParams are the parameters of Leagues.PlayerOfTheSeason(): required ones are plain fields, optional ones pointers (Ptr).
@@ -1015,6 +1086,8 @@ func (s *LeaguesService) PlayerOfTheSeason(ctx context.Context, id int64, params
 type LeaguesPlayerOfTheSeasonRaceMeta struct {
 	Season *int64 `json:"season,omitempty"`
 	Count  *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesPlayerOfTheSeasonRaceParams are the parameters of Leagues.PlayerOfTheSeasonRace(): required ones are plain fields, optional ones pointers (Ptr).
@@ -1047,6 +1120,8 @@ type LeaguesPlayerStatisticsMeta struct {
 	Count       *int64   `json:"count,omitempty"`
 	PageCount   *int64   `json:"pageCount,omitempty"`
 	HasNextPage *bool    `json:"hasNextPage,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // LeaguesPlayerStatisticsParams are the parameters of Leagues.PlayerStatistics(): required ones are plain fields, optional ones pointers (Ptr).

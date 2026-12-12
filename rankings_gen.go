@@ -14,6 +14,8 @@ type RankingsService struct{ c *Client }
 type RankingsListMeta struct {
 	Sport *string `json:"sport,omitempty"`
 	Count *int64  `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // RankingsListParams are the parameters of Rankings.List(): required ones are plain fields, optional ones pointers (Ptr).
@@ -41,6 +43,8 @@ type RankingsGetMeta struct {
 	Type      *string `json:"type,omitempty"`
 	UpdatedAt *string `json:"updatedAt,omitempty"`
 	Count     *int64  `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // Get: One ranking table, best first (refreshed daily). Unknown type → 404 not_found.

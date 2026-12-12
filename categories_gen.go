@@ -15,6 +15,8 @@ type CategoriesListMeta struct {
 	Sport *string    `json:"sport,omitempty"`
 	Kind  *SportKind `json:"kind,omitempty"`
 	Count *int64     `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // CategoriesListParams are the parameters of Categories.List(): required ones are plain fields, optional ones pointers (Ptr).
@@ -40,6 +42,8 @@ type CategoriesCalendarMeta struct {
 	Category *int64  `json:"category,omitempty"`
 	Month    *string `json:"month,omitempty"`
 	Count    *int64  `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
 }
 
 // CategoriesCalendarParams are the parameters of Categories.Calendar(): required ones are plain fields, optional ones pointers (Ptr).

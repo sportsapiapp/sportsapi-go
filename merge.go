@@ -77,7 +77,9 @@ func MergeOdds(held map[string]any, updatedAt any, markets []any, removed []stri
 // decoded JSON, in place: a ball frame appends its "frame" to "ball"; a trackedEvent replaces the held
 // event with the same "key" (in place) or is appended; a timelineEvent (since 2026-11-13) does the same in
 // "timeline" for op "upsert" and deletes the event with that "key" for op "remove"; a trackingStatus sets
-// "final" / "complete" of "tracking" (nothing while it is null). Other frames change nothing.
+// "final" / "complete" of "tracking" (nothing while it is null); a scoutSpots frame (since 2026-12-12, ice
+// hockey) replaces "spots"; a rallyEvent frame (since 2026-12-12, table tennis) upserts or deletes by
+// "key" in "rally" like a timelineEvent. Other frames change nothing.
 func MergeTracking(held map[string]any, frame map[string]any) {
 	switch frame["type"] {
 	case "ball":
@@ -90,19 +92,15 @@ func MergeTracking(held map[string]any, frame map[string]any) {
 			upsertByKey(held, "events", ev)
 		}
 	case "timelineEvent":
-		if frame["op"] == "remove" {
-			// A snapshot from a server before 2026-11-13 has no timeline: nothing to remove.
-			timeline, _ := held["timeline"].([]any)
-			kept := make([]any, 0, len(timeline))
-			for _, e := range timeline {
-				if em, ok := e.(map[string]any); ok && em["key"] == frame["key"] {
-					continue
-				}
-				kept = append(kept, e)
-			}
-			held["timeline"] = kept
-		} else if ev, ok := frame["event"].(map[string]any); ok {
-			upsertByKey(held, "timeline", ev)
+		// A snapshot from a server before 2026-11-13 has no timeline: nothing to remove.
+		applyByKey(held, "timeline", frame)
+	case "rallyEvent":
+		// Table tennis's rally events (since 2026-12-12); a snapshot without "rally" starts one.
+		applyByKey(held, "rally", frame)
+	case "scoutSpots":
+		// Ice hockey's newest scout spot set (since 2026-12-12) replaces the held one.
+		if spots, ok := frame["spots"].(map[string]any); ok {
+			held["spots"] = spots
 		}
 	case "trackingStatus":
 		if summary, ok := held["tracking"].(map[string]any); ok {
@@ -113,6 +111,24 @@ func MergeTracking(held map[string]any, frame map[string]any) {
 				summary["complete"] = v
 			}
 		}
+	}
+}
+
+// applyByKey applies an op "upsert" / "remove" frame to held[list]: the event replaces the one with its key or is
+// appended; a remove drops the entry with the frame's "key".
+func applyByKey(held map[string]any, list string, frame map[string]any) {
+	if frame["op"] == "remove" {
+		items, _ := held[list].([]any)
+		kept := make([]any, 0, len(items))
+		for _, e := range items {
+			if em, ok := e.(map[string]any); ok && em["key"] == frame["key"] {
+				continue
+			}
+			kept = append(kept, e)
+		}
+		held[list] = kept
+	} else if ev, ok := frame["event"].(map[string]any); ok {
+		upsertByKey(held, list, ev)
 	}
 }
 
