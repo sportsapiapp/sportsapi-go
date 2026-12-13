@@ -406,6 +406,42 @@ func TestStreamGamesFrame(t *testing.T) {
 	}
 }
 
+// A frame type this client does not know (an additive one, e.g. pointByPoint for an older SDK): delivered with a nil
+// Value, its seq counted (no resync), the stream kept open and the held fixture left as it is.
+func TestStreamUnknownFrameType(t *testing.T) {
+	resynced := make(chan bool, 1)
+	ws := newWSServer(t, 200, func(n int, conn *websocket.Conn, ws *wsServer) {
+		ws.recv(conn)
+		ws.send(conn, `{"type":"snapshot","channel":"fixture:7","seq":1,"ts":1,"data":{"id":7,"sport":"tennis","status":{"type":"inprogress"},"homeScore":{"current":0,"periods":{}}}}`)
+		ws.send(conn, `{"type":"someFutureFrame","channel":"fixture:7","seq":2,"ts":1,"id":7,"anything":{"nested":[1,2]}}`)
+		ws.send(conn, `{"type":"delta","channel":"fixture:7","seq":3,"ts":1,"id":7,"sport":"tennis","changes":{"homeScore":{"current":1}}}`)
+		next := ws.recv(conn)
+		resynced <- next["type"] == "resync"
+	})
+	s, err := ws.client().Stream(context.Background(), []string{"fixture:7"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := waitFor(t, s, "someFutureFrame")
+	if f.Value != nil {
+		t.Fatalf("unknown frame decoded as %#v", f.Value)
+	}
+	waitFor(t, s, "delta")
+	st, _ := s.State("fixture:7").(map[string]any)
+	home, _ := st["homeScore"].(map[string]any)
+	if home["current"] != float64(1) {
+		t.Errorf("state %v", st)
+	}
+	_ = s.Close()
+	select {
+	case r := <-resynced:
+		if r {
+			t.Error("an unknown frame made a seq gap")
+		}
+	case <-time.After(time.Second):
+	}
+}
+
 func TestTeamChannelIsAList(t *testing.T) {
 	// team:{id} (2026-11-04) holds fixtures like league:{id}.
 	for ch, want := range map[string]bool{"team:42": true, "league:17": true, "fixture:1": false, "race:3": false} {

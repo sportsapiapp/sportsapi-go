@@ -3,7 +3,7 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "SportsAPI",
-    "version": "2026-12-12",
+    "version": "2026-12-13",
     "description": "Sports data REST API. Every response is `{ data, meta }`; errors are `{ error: { code, message } }`. Ids are SportsAPI ids. Field meanings, units and every enum value are in the component schemas (and the data dictionary at https://sportsapi.app/docs). The WebSocket stream is documented there too."
   },
   "servers": [
@@ -30046,7 +30046,7 @@
                 "type": "null"
               }
             ],
-            "description": "The home team’s manager / head coach: the pair /fixtures/{id}/managers serves (who managed in this match) once that has been read; before that, the team’s CURRENT manager as the source’s fixture names it (a finished match read after a change of manager can name the new one). Filled on /fixtures/{id}; lists carry null."
+            "description": "The home team’s manager / head coach: the pair /fixtures/{id}/managers serves (who managed in this match) once that has been read; before that, the team’s CURRENT manager as the source’s fixture names it. A finished match first read after it ended reads its managers then, so it names who managed that match (since 2026-12-13). Filled on /fixtures/{id}; lists carry null."
           },
           "awayManager": {
             "anyOf": [
@@ -32533,6 +32533,7 @@
           "threePoints",
           "fourPoints",
           "try",
+          "penaltyTry",
           "touchdown",
           "extraPoint",
           "fieldGoal",
@@ -32575,6 +32576,7 @@
           "threePoints": "goal: basketball 3-pointer; rugby penalty goal or drop goal — the source’s incident does not say which; the scorer’s `penaltyGoals` / `dropGoals` in /lineups player statistics (and the team totals in /statistics) do.",
           "fourPoints": "goal (basketball): a four-point shot, from behind the four-point line some leagues draw (the PBA). Since 2026-12-12.",
           "try": "goal (rugby): a try.",
+          "penaltyTry": "goal (rugby): a penalty try, awarded to the team for foul play that stopped a probable try; no player scores it (`player` null). Since 2026-12-13.",
           "touchdown": "goal (American football): a touchdown.",
           "extraPoint": "goal (American football): an extra point.",
           "fieldGoal": "goal (American football): a field goal.",
@@ -45791,6 +45793,30 @@
               }
             ],
             "description": "Ranking points the winner earns, the tournament’s level (2000 a Grand Slam, 250 an ATP 250); null when the source lists none."
+          },
+          "hostCity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The city the tournament is played in (\"Reggio Calabria\"); null when the source does not say. Since 2026-12-13."
+          },
+          "drawSize": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Entrants in the main draw (8, 32, 128); null when the source does not say. Since 2026-12-13."
           }
         },
         "required": [
@@ -45799,7 +45825,9 @@
           "startDate",
           "endDate",
           "surface",
-          "tennisPoints"
+          "tennisPoints",
+          "hostCity",
+          "drawSize"
         ],
         "additionalProperties": false,
         "description": "One tournament of a tennis tour’s month calendar (since 2026-12-03)."
@@ -46974,7 +47002,7 @@
                 "type": "null"
               }
             ],
-            "description": "The home team’s manager / head coach: the pair /fixtures/{id}/managers serves (who managed in this match) once that has been read; before that, the team’s CURRENT manager as the source’s fixture names it (a finished match read after a change of manager can name the new one). Filled on /fixtures/{id}; lists carry null."
+            "description": "The home team’s manager / head coach: the pair /fixtures/{id}/managers serves (who managed in this match) once that has been read; before that, the team’s CURRENT manager as the source’s fixture names it. A finished match first read after it ended reads its managers then, so it names who managed that match (since 2026-12-13). Filled on /fixtures/{id}; lists carry null."
           },
           "awayManager": {
             "anyOf": [
@@ -47694,7 +47722,7 @@
                 "type": "null"
               }
             ],
-            "description": "The line of a total (over / under this figure) or of a handicap (the home side’s handicap); null for markets without one."
+            "description": "The line of a total (over / under this figure) or of a handicap (the home side’s handicap), or the number of the unit a market is split by (MMA \"To win in round\": the round, since 2026-12-13); null for markets without one."
           },
           "live": {
             "type": "boolean",
@@ -50666,7 +50694,7 @@
                 "type": "null"
               }
             ],
-            "description": "MMA: the fighter’s last fight — the newest of the source’s record, the league’s recent finished fights and, when both are older than those, the fighter’s own recent fights; null in other rankings. Since 2026-11-20."
+            "description": "The ranked team’s or competitor’s last match as the source lists it on the table (tennis players, fighters; since 2026-12-13 also the tables other than MMA); null when the source gives none. MMA: the newest of the source’s record, the league’s recent finished fights and, when both are older than those, the fighter’s own recent fights. Since 2026-11-20."
           },
           "pointsIfNextWin": {
             "anyOf": [
@@ -50724,6 +50752,32 @@
               }
             ],
             "description": "The class of ranking the source files the table under, as it names it: \"team\" (official rankings of teams and players), \"livetennis\" (live tennis rankings), \"utr\" (Universal Tennis Rating), …; null when the source does not say. Since 2026-11-27."
+          },
+          "totalTeams": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "UEFA country coefficients: how many of the country’s clubs entered this season’s UEFA club competitions; null in other rankings and when the source does not say. Since 2026-12-13."
+          },
+          "playingTeams": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "UEFA country coefficients: how many of those clubs are still playing in them (≤ totalTeams); null in other rankings and when the source does not say. Since 2026-12-13."
           }
         },
         "required": [
@@ -50741,7 +50795,9 @@
           "maxPoints",
           "bestPositionAt",
           "rowName",
-          "rankingClass"
+          "rankingClass",
+          "totalTeams",
+          "playingTeams"
         ],
         "additionalProperties": false,
         "description": "One row of a ranking table."
@@ -56753,6 +56809,28 @@
             "type": "string",
             "description": "Display name (first name first)."
           },
+          "firstName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The given name(s) as the source’s squad splits the name (\"Ruben da Rocha\" of \"Rodrigues, Ruben da Rocha\"); null when the source gives one name only. Since 2026-12-13."
+          },
+          "lastName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The surname as the source’s squad splits the name (\"Iling-Junior\" of \"Iling-Junior, Samuel\"); null when the source gives one name only. Since 2026-12-12."
+          },
           "shirtNumber": {
             "anyOf": [
               {
@@ -56780,6 +56858,8 @@
         },
         "required": [
           "name",
+          "firstName",
+          "lastName",
           "shirtNumber",
           "side"
         ],
@@ -56884,6 +56964,53 @@
         ],
         "additionalProperties": false,
         "description": "A tennis fault row’s serve and call (the tracked play-by-play; since 2026-12-12)."
+      },
+      "TennisChances": {
+        "type": "object",
+        "properties": {
+          "home": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What the home side holds on the next point: game, break, set, match (a game point that would also win the set is both game and set); [] for none."
+          },
+          "away": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What the away side holds on the next point, likewise."
+          }
+        },
+        "required": [
+          "home",
+          "away"
+        ],
+        "additionalProperties": false,
+        "description": "Who holds a game, break, set or match point on the next tennis point, as the source flags it."
+      },
+      "TennisPointFlags": {
+        "type": "object",
+        "properties": {
+          "won": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What this point won, in camelCase: game, break (the receiver won the game), set, match; [] for a point inside a game. The match format (sets to win, games per set) is the source’s, so a best-of-five or a short-set match is flagged right."
+          },
+          "chances": {
+            "description": "Who holds a game / break / set / match point on the next point, after this one.",
+            "$ref": "#/components/schemas/TennisChances"
+          }
+        },
+        "required": [
+          "won",
+          "chances"
+        ],
+        "additionalProperties": false,
+        "description": "What a tennis point decided and what the next point can decide, as the source flags them (the tracked play-by-play; since 2026-12-13)."
       },
       "TrackedEvent": {
         "type": "object",
@@ -57140,6 +57267,17 @@
               }
             ],
             "description": "Tennis fault rows: which serve it was and the call (net, footFault, other). Null for other events. Since 2026-12-12."
+          },
+          "pointFlags": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TennisPointFlags"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Tennis points: what the point won (game, break, set, match) and who holds a game / break / set / match point on the next one, as the source flags them. Null for other events and on points the source sent without flags (before mid-November 2026). Since 2026-12-13."
           }
         },
         "required": [
@@ -57165,7 +57303,8 @@
           "pointOutcome",
           "shots",
           "violation",
-          "fault"
+          "fault",
+          "pointFlags"
         ],
         "additionalProperties": false,
         "description": "One event of the tracked play-by-play with its position (football, tennis, basketball). Tennis and football arrive live (football about 9 seconds after they happen, up to about 15: the flow of play, set pieces, shots, goals, cards, substitutions; passes and most details with the post-match read); basketball mostly with the post-match read. An event appears once: a copy the source sends again with the same body and moment under another id is left out (since 2026-11-29)."
@@ -58957,6 +59096,55 @@
         ],
         "additionalProperties": false,
         "description": "fixture:{id} channels of cricket fixtures in play: new balls (ball by ball, as GET /v2/fixtures/{id}/points). Read as soon as the live feed moves an innings’ runs, wickets or overs (and once more 3 s later when the source’s list does not have the ball yet), plus every 10 s while someone is subscribed and once after the finish; sent only when an over changed, from that over on. The same plans as REST /points (Pro and above; the fixture channel is Business and Enterprise). Before the first frame, read GET /v2/fixtures/{id}/points. Since 2026-12-01."
+      },
+      "WsPointByPoint": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "pointByPoint"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Previous seq + 1 on this channel (shared with the channel’s deltas)."
+          },
+          "ts": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Server time, Unix milliseconds."
+          },
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Our fixture id."
+          },
+          "sport": {
+            "type": "string",
+            "description": "Sport slug of the fixture (tennis)."
+          },
+          "pointByPoint": {
+            "description": "The whole point by point, as GET /v2/fixtures/{id}/points returns it: replace yours.",
+            "$ref": "#/components/schemas/Points"
+          }
+        },
+        "required": [
+          "type",
+          "channel",
+          "seq",
+          "ts",
+          "id",
+          "sport",
+          "pointByPoint"
+        ],
+        "additionalProperties": false,
+        "description": "fixture:{id} channels of tennis fixtures in play: the point by point changed — a point was played, a game or a set ended. The whole object, as GET /v2/fixtures/{id}/points (format `tennis`: sets → games → points). Read every 10 s while someone is subscribed (backed off while the source has none), plus once after the finish; sent only when it changed. Cricket keeps its own `points` frames. The same plans as REST /points (Pro and above; the fixture channel is Business and Enterprise). Before the first frame, read GET /v2/fixtures/{id}/points. Since 2026-12-13."
       },
       "WsGames": {
         "type": "object",

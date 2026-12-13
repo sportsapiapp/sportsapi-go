@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.0 — 2026-12-13
+
+Regenerated from the API contract of 2026-12-13.
+
+- New fields: `CalendarTournament.hostCity`, `CalendarTournament.drawSize`, `RankingRow.totalTeams`, `RankingRow.playingTeams`, `TrackedPlayer.firstName`, `TrackedPlayer.lastName`, `TrackedEvent.pointFlags`.
+- New types: `IncidentDetail: values penaltyTry`, `TennisChances`, `TennisPointFlags`, `WsPointByPoint`.
+- Documentation of 3 types and operations updated.
+
 ## 2.0.1 — 2026-12-12
 
 - The module path is now `github.com/sportsapiapp/sportsapi-go/v2`, as Go requires from v2 on: v2.0.0 cannot be
