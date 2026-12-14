@@ -149,6 +149,44 @@ func TestStreamListState(t *testing.T) {
 	}
 }
 
+func TestStreamRemovedFrameDropsTheFixture(t *testing.T) {
+	// The source deleted the fixture (2026-12-14): it leaves a list; its fixture channel holds nothing.
+	ws := newWSServer(t, 200, func(n int, conn *websocket.Conn, ws *wsServer) {
+		ws.recv(conn)
+		ws.recv(conn)
+		ws.send(conn, `{"type":"snapshot","channel":"livescores","seq":10,"ts":1,"data":[`+fixtureJSON(1, 0)+`,`+fixtureJSON(2, 0)+`]}`)
+		ws.send(conn, `{"type":"snapshot","channel":"fixture:2","seq":5,"ts":1,"data":`+fixtureJSON(2, 0)+`}`)
+		ws.send(conn, `{"type":"removed","channel":"livescores","seq":11,"ts":1,"id":2,"sport":"football","reason":"source_removed"}`)
+		ws.send(conn, `{"type":"removed","channel":"fixture:2","seq":6,"ts":1,"id":2,"sport":"football","reason":"source_removed"}`)
+		ws.send(conn, `{"type":"ping","ts":1}`)
+		ws.recv(conn)
+	})
+	s, err := ws.client().Stream(context.Background(), []string{"livescores", "fixture:2"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+	f := waitFor(t, s, "removed")
+	if v, ok := f.Value.(*WsRemoved); !ok || v.ID != 2 {
+		t.Errorf("removed value %T %+v", f.Value, f.Value)
+	}
+	waitFor(t, s, "ping")
+	fx, err := s.Fixtures("livescores")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(fx) != 1 || fx[0].ID != 1 {
+		t.Fatalf("held %+v", fx)
+	}
+	one, err := s.Fixture("fixture:2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if one != nil {
+		t.Errorf("fixture:2 still held: %+v", one)
+	}
+}
+
 func TestStreamGapResyncAndReconnectReplay(t *testing.T) {
 	second := make(chan map[string]any, 1)
 	ws := newWSServer(t, 200, func(n int, conn *websocket.Conn, ws *wsServer) {

@@ -22,7 +22,7 @@ type LivescoresListMeta struct {
 
 // LivescoresListParams are the parameters of Livescores.List(): required ones are plain fields, optional ones pointers (Ptr).
 type LivescoresListParams struct {
-	// Sport slug. One of: football, tennis, basketball, ice-hockey, esports, volleyball, handball, baseball, american-football, rugby, cricket, mma, table-tennis, darts, snooker, futsal, badminton, waterpolo, cycling, motorsport, minifootball, floorball, bandy, padel, aussie-rules.
+	// Sport slug. One of: football, tennis, basketball, ice-hockey, esports, volleyball, handball, baseball, american-football, rugby, cricket, mma, table-tennis, darts, snooker, futsal, badminton, waterpolo, cycling, motorsport, minifootball, floorball, bandy, padel, aussie-rules, beach-volley.
 	Sport *string `json:"-"`
 	// Also list the fixtures that ended (finished, canceled, abandoned) within this many minutes, after the live ones, newest first, with their final status and score. Absent = in play only.
 	Finished *int64 `json:"-"`
@@ -56,7 +56,7 @@ type LivescoresWireMeta struct {
 
 // LivescoresWireParams are the parameters of Livescores.Wire(): required ones are plain fields, optional ones pointers (Ptr).
 type LivescoresWireParams struct {
-	// Sport slug. One of: football, tennis, basketball, ice-hockey, esports, volleyball, handball, baseball, american-football, rugby, cricket, mma, table-tennis, darts, snooker, futsal, badminton, waterpolo, cycling, motorsport, minifootball, floorball, bandy, padel, aussie-rules.
+	// Sport slug. One of: football, tennis, basketball, ice-hockey, esports, volleyball, handball, baseball, american-football, rugby, cricket, mma, table-tennis, darts, snooker, futsal, badminton, waterpolo, cycling, motorsport, minifootball, floorball, bandy, padel, aussie-rules, beach-volley.
 	Sport *string `json:"-"`
 	// Only moments after this instant (ISO 8601), e.g. the newest one you hold.
 	Since *string `json:"-"`
@@ -66,7 +66,7 @@ type LivescoresWireParams struct {
 	Limit *int64 `json:"-"`
 }
 
-// Wire: The live wire: the moments of the `livescores` channel of the last 7 days — scores, red cards, kick-offs, new periods, breaks and full times — newest first, each with the score and status right after it and the sides’ names, so a ticker starts filled before the WebSocket sends anything. Since 2026-11-16. Business and Enterprise plans only.
+// Wire: The live wire: the moments of the `livescores` channel of the last 7 days — scores, red cards, kick-offs, new periods, breaks and full times, and the removal of a fixture the source deleted (kind removed, since 2026-12-14) — newest first, each with the score and status right after it and the sides’ names, so a ticker starts filled before the WebSocket sends anything. Since 2026-11-16. Business and Enterprise plans only.
 //
 // GET /v2/livescores/wire (livescores.wire).
 func (s *LivescoresService) Wire(ctx context.Context, params *LivescoresWireParams) (*Response[[]LiveWireEvent, LivescoresWireMeta], error) {

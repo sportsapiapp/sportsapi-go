@@ -7,7 +7,7 @@ import (
 )
 
 // FrameTypes lists every frame type the server sends.
-var FrameTypes = []string{"welcome", "snapshot", "delta", "fixture", "subscribed", "events", "statistics", "lineups", "playByPlay", "points", "pointByPoint", "games", "momentum", "shotmap", "race", "raceSessions", "raceResults", "odds", "ball", "trackedEvent", "timelineEvent", "scoutSpots", "rallyEvent", "trackingStatus", "unsubscribed", "ping", "pong", "error"}
+var FrameTypes = []string{"welcome", "snapshot", "delta", "fixture", "removed", "subscribed", "events", "statistics", "lineups", "playByPlay", "points", "pointByPoint", "games", "momentum", "shotmap", "race", "raceSessions", "raceResults", "odds", "ball", "trackedEvent", "timelineEvent", "scoutSpots", "rallyEvent", "trackingStatus", "unsubscribed", "ping", "pong", "error"}
 
 // decodeFrame decodes a server frame into its generated type (*WsDelta, …); nil for an unknown type.
 func decodeFrame(frameType string, raw []byte) (any, error) {
@@ -26,6 +26,10 @@ func decodeFrame(frameType string, raw []byte) (any, error) {
 		return &v, err
 	case "fixture":
 		var v WsFixture
+		err := json.Unmarshal(raw, &v)
+		return &v, err
+	case "removed":
+		var v WsRemoved
 		err := json.Unmarshal(raw, &v)
 		return &v, err
 	case "subscribed":

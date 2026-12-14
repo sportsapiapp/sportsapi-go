@@ -36,7 +36,7 @@ type FixturesListMeta struct {
 type FixturesListParams struct {
 	// UTC day, YYYY-MM-DD. Required.
 	Date string `json:"-"`
-	// Sport slug. One of: football, tennis, basketball, ice-hockey, esports, volleyball, handball, baseball, american-football, rugby, cricket, mma, table-tennis, darts, snooker, futsal, badminton, waterpolo, cycling, motorsport, minifootball, floorball, bandy, padel, aussie-rules.
+	// Sport slug. One of: football, tennis, basketball, ice-hockey, esports, volleyball, handball, baseball, american-football, rugby, cricket, mma, table-tennis, darts, snooker, futsal, badminton, waterpolo, cycling, motorsport, minifootball, floorball, bandy, padel, aussie-rules, beach-volley.
 	Sport *string `json:"-"`
 	// A league id (one page: page must be 0).
 	League *int64 `json:"-"`
@@ -136,7 +136,7 @@ type FixturesSummaryMeta struct {
 type FixturesSummaryParams struct {
 	// UTC day, YYYY-MM-DD. Required.
 	Date string `json:"-"`
-	// Sport slug. One of: football, tennis, basketball, ice-hockey, esports, volleyball, handball, baseball, american-football, rugby, cricket, mma, table-tennis, darts, snooker, futsal, badminton, waterpolo, cycling, motorsport, minifootball, floorball, bandy, padel, aussie-rules.
+	// Sport slug. One of: football, tennis, basketball, ice-hockey, esports, volleyball, handball, baseball, american-football, rugby, cricket, mma, table-tennis, darts, snooker, futsal, badminton, waterpolo, cycling, motorsport, minifootball, floorball, bandy, padel, aussie-rules, beach-volley.
 	Sport *string `json:"-"`
 	// A league id (one page: page must be 0).
 	League *int64 `json:"-"`
@@ -224,7 +224,7 @@ type FixturesTrendingMeta struct {
 type FixturesTrendingParams struct {
 	// A two-letter Country.code (US, GB, ES, …; case-insensitive). EN, SX, WA, NX (the UK home nations) read the UK’s list. Required.
 	Country string `json:"-"`
-	// Sport slug. One of: football, tennis, basketball, ice-hockey, esports, volleyball, handball, baseball, american-football, rugby, cricket, mma, table-tennis, darts, snooker, futsal, badminton, waterpolo, cycling, motorsport, minifootball, floorball, bandy, padel, aussie-rules.
+	// Sport slug. One of: football, tennis, basketball, ice-hockey, esports, volleyball, handball, baseball, american-football, rugby, cricket, mma, table-tennis, darts, snooker, futsal, badminton, waterpolo, cycling, motorsport, minifootball, floorball, bandy, padel, aussie-rules, beach-volley.
 	Sport *string `json:"-"`
 }
 
@@ -245,13 +245,14 @@ func (s *FixturesService) Trending(ctx context.Context, params *FixturesTrending
 
 // FixturesChangedMeta is the meta of fixtures.changed.
 type FixturesChangedMeta struct {
-	Since       *string `json:"since,omitempty"`
-	Sport       *string `json:"sport,omitempty"`
-	Limit       *int64  `json:"limit,omitempty"`
-	Count       *int64  `json:"count,omitempty"`
-	HasNextPage *bool   `json:"hasNextPage,omitempty"`
-	NextCursor  *string `json:"nextCursor,omitempty"`
-	HistoryFrom *string `json:"historyFrom,omitempty"`
+	Since       *string          `json:"since,omitempty"`
+	Sport       *string          `json:"sport,omitempty"`
+	Limit       *int64           `json:"limit,omitempty"`
+	Count       *int64           `json:"count,omitempty"`
+	HasNextPage *bool            `json:"hasNextPage,omitempty"`
+	NextCursor  *string          `json:"nextCursor,omitempty"`
+	HistoryFrom *string          `json:"historyFrom,omitempty"`
+	Removed     []RemovedFixture `json:"removed,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
 }
@@ -260,7 +261,7 @@ type FixturesChangedMeta struct {
 type FixturesChangedParams struct {
 	// Only fixtures changed after this instant (ISO 8601, exclusive), at most 7 days back (older: 400). Required.
 	Since string `json:"-"`
-	// Sport slug. One of: football, tennis, basketball, ice-hockey, esports, volleyball, handball, baseball, american-football, rugby, cricket, mma, table-tennis, darts, snooker, futsal, badminton, waterpolo, cycling, motorsport, minifootball, floorball, bandy, padel, aussie-rules.
+	// Sport slug. One of: football, tennis, basketball, ice-hockey, esports, volleyball, handball, baseball, american-football, rugby, cricket, mma, table-tennis, darts, snooker, futsal, badminton, waterpolo, cycling, motorsport, minifootball, floorball, bandy, padel, aussie-rules, beach-volley.
 	Sport *string `json:"-"`
 	// The previous page’s meta.nextCursor, with the same since and sport.
 	Cursor *string `json:"-"`
@@ -268,7 +269,7 @@ type FixturesChangedParams struct {
 	Limit *int64 `json:"-"`
 }
 
-// Changed: The fixtures whose result changed after `since` — score, status (type or code), winner or result note: goals, new periods, finals, postponements, and corrections made after the final at any time — oldest change first, each with its `updatedAt`. Poll it with the newest updatedAt you hold to keep stored results right without the WebSocket. A re-read with nothing changed lists nothing. Changes of the last 2 seconds wait for the next poll. Since 2026-12-10.
+// Changed: The fixtures whose result changed after `since` — score, status (type or code), winner or result note: goals, new periods, finals, postponements, and corrections made after the final at any time — oldest change first, each with its `updatedAt`. Poll it with the newest updatedAt you hold to keep stored results right without the WebSocket. A re-read with nothing changed lists nothing. A fixture the source deleted is not in `data` but in `meta.removed` (its id and removedAt, at its place in the walk; since 2026-12-14): drop it. Changes of the last 2 seconds wait for the next poll. Since 2026-12-10.
 //
 // GET /v2/fixtures/changed (fixtures.changed).
 func (s *FixturesService) Changed(ctx context.Context, params *FixturesChangedParams) (*Response[[]Fixture, FixturesChangedMeta], error) {
@@ -299,7 +300,7 @@ type FixturesCountsMeta struct {
 type FixturesCountsParams struct {
 	// UTC day, YYYY-MM-DD (default today). Without sport only today.
 	Date *string `json:"-"`
-	// Sport slug. One of: football, tennis, basketball, ice-hockey, esports, volleyball, handball, baseball, american-football, rugby, cricket, mma, table-tennis, darts, snooker, futsal, badminton, waterpolo, cycling, motorsport, minifootball, floorball, bandy, padel, aussie-rules.
+	// Sport slug. One of: football, tennis, basketball, ice-hockey, esports, volleyball, handball, baseball, american-football, rugby, cricket, mma, table-tennis, darts, snooker, futsal, badminton, waterpolo, cycling, motorsport, minifootball, floorball, bandy, padel, aussie-rules, beach-volley.
 	Sport *string `json:"-"`
 	// With sport: count the local day (the same window /v2/fixtures walks with that tz; meta echoes tz, utcFrom, utcTo). Make `date` a local day: an IANA time zone name (America/New_York, Europe/London, Asia/Tokyo — preferred, it follows daylight saving, so a change day is 23 or 25 hours) or a fixed offset from -12:00 to +14:00 (+03:00, -05:00, +3, +0530; send + as %2B — unescaped it reads as a space, which is taken as +). The day is then [date 00:00, date+1 00:00) in that zone: the UTC days it overlaps are read and what starts in it kept; times stay UTC. meta echoes tz and the UTC bounds (utcFrom, utcTo). Absent: the UTC day. Since 2026-11-24.
 	Tz *string `json:"-"`
@@ -935,7 +936,7 @@ type FixturesMainEventsParams struct {
 	Tz *string `json:"-"`
 }
 
-// MainEvents: MMA: the day’s main events (the headline bouts of each card). Before the plan’s history: 403.
+// MainEvents: MMA: the bouts the source features now — its latest results, the bouts in play and the next ones, a list it rolls on as a card goes on — that start on the date. A day’s bouts appear only while they are in that list (often only the bouts in play on a fight night), so it is not a day’s card: GET /v2/fixtures?date=&sport=mma lists every bout of the day. Before the plan’s history: 403.
 //
 // GET /v2/fixtures/main-events (fixtures.mainEvents).
 func (s *FixturesService) MainEvents(ctx context.Context, params *FixturesMainEventsParams) (*Response[[]Fixture, FixturesMainEventsMeta], error) {

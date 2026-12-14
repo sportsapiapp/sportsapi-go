@@ -38,6 +38,16 @@ type Country struct {
 	Flag *string `json:"flag"`
 }
 
+// TeamGender: Whether a team (or competitor) is a men’s, women’s or mixed one.
+type TeamGender string
+
+// TeamGender values.
+const (
+	TeamGenderMale   TeamGender = "male"
+	TeamGenderFemale TeamGender = "female"
+	TeamGenderMixed  TeamGender = "mixed"
+)
+
 // TeamRef: A team as referenced from any other object (fixtures, standings, players, leaders).
 type TeamRef struct {
 	// Our team id.
@@ -52,6 +62,12 @@ type TeamRef struct {
 	Code *string `json:"code"`
 	// Logo on our CDN; null when the team has no image.
 	Image *string `json:"image"`
+	// Men’s, women’s or mixed; null when the source does not say. A copy stored before 2026-12-14 takes it from the team’s profile on a fixture’s sides (home, away, a pair’s players); elsewhere, and for a team we hold no profile of, it stays null until the copy is read again. Since 2026-12-14.
+	Gender *TeamGender `json:"gender"`
+	// True for a national side, false for a club; null when the source does not say. A copy stored before 2026-12-14 takes it from the team’s profile on a fixture’s sides (home, away, a pair’s players); elsewhere, and for a team we hold no profile of, it stays null until the copy is read again. Since 2026-12-14.
+	National *bool `json:"national"`
+	// Country the team represents / is based in (its `code`, name and flag, as on /v2/teams/{id}); null when the source names none. A copy stored before 2026-12-14 takes it from the team’s profile on a fixture’s sides (home, away, a pair’s players); elsewhere, and for a team we hold no profile of, it stays null until the copy is read again. Since 2026-12-14.
+	Country *Country `json:"country"`
 }
 
 // LeagueRef: A league / competition (also the shape of /v2/leagues/{id} and of every league list).
@@ -282,7 +298,7 @@ type Clock struct {
 	PlayedSeconds *float64 `json:"playedSeconds"`
 	// When `playedSeconds` was read.
 	PlayedAt *string `json:"playedAt"`
-	// Stop clock: whether the game clock is running. Served false when the source stopped updating a running clock: counting from its last reading would pass the end of the current period by more than max(2 min, a quarter of the period).
+	// Stop clock: whether the game clock is running. Served false when the source stopped updating a running clock: counting from its last reading would pass the end of the current period by more than max(2 min, a quarter of the period); playedSeconds / playedAt are then the period’s end and when the clock reached it (0:00 left, as the source’s own clock shows; since 2026-12-14).
 	Running *bool `json:"running"`
 	// When `running` was last updated. A clock started after `playedAt` starts from `playedSeconds` at this time (the source sends no new reading when the clock restarts).
 	RunningUpdatedAt *string `json:"runningUpdatedAt"`
@@ -344,6 +360,27 @@ const (
 	FightDisciplineGrappling  FightDiscipline = "grappling"
 	FightDisciplineOther      FightDiscipline = "other"
 )
+
+// FightStateKind: Where an MMA / boxing fight is now.
+type FightStateKind string
+
+// FightStateKind values.
+const (
+	FightStateKindDistance      FightStateKind = "distance"
+	FightStateKindGrapple       FightStateKind = "grapple"
+	FightStateKindGroundGrapple FightStateKind = "groundGrapple"
+	FightStateKindGround        FightStateKind = "ground"
+	FightStateKindPause         FightStateKind = "pause"
+	FightStateKindUnknown       FightStateKind = "unknown"
+)
+
+// FightState: MMA / boxing in a round: where the fight is now, as the source tracks it (since 2026-12-14).
+type FightState struct {
+	// Where the fight is: apart (distance), in a standing grapple, grappling on the ground, on the ground, or paused.
+	State FightStateKind `json:"state"`
+	// The fighter in control of a grapple (the source names the corner; its red corner is the home fighter); null when the state names none (distance, ground, pause).
+	Side *Side `json:"side"`
+}
 
 // FightResult: MMA / boxing: how a finished fight was decided.
 type FightResult struct {
@@ -565,13 +602,13 @@ type MatchFormat struct {
 	PeriodScores *EsportsPeriodScores `json:"periodScores"`
 }
 
-// SeasonRecord: A team’s win-loss record in its season.
+// SeasonRecord: A team’s win-loss record in its season, or a fighter’s professional record (MMA).
 type SeasonRecord struct {
 	// Wins.
 	Wins int64 `json:"wins"`
 	// Losses. Ice hockey: losses in regulation time only — the L of W-L-OTL; the overtime and shoot-out losses are `overtimeLosses`.
 	Losses int64 `json:"losses"`
-	// Ties (NFL); null where the sport has none.
+	// Ties (NFL); a fighter’s draws (MMA, always a number); null where the sport has none.
 	Draws *int64 `json:"draws"`
 	// Ice hockey (NHL): overtime + shoot-out losses, the OTL of W-L-OTL ("15-5-2" = 15 wins, 5 regulation losses, 2 OTL). Null in other sports. Since 2026-11-23.
 	OvertimeLosses *int64 `json:"overtimeLosses"`
@@ -610,7 +647,7 @@ type Fixture struct {
 	Season *Season `json:"season"`
 	// The round, when the competition has rounds.
 	Round *Round `json:"round"`
-	// US leagues (NFL, NBA, NHL): the home side’s season record going into / during this game, as broadcasters show it next to the team ("9-4"; NHL W-L-OTL "15-5-2"); null elsewhere. Since 2026-11-20.
+	// US leagues (NFL, NBA, NHL): the home side’s season record going into / during this game, as broadcasters show it next to the team ("9-4"; NHL W-L-OTL "15-5-2"). MMA (since 2026-12-14): the fighter’s professional win-draw-loss record as the source lists it on the bout (24-2-10). Null elsewhere. Since 2026-11-20.
 	HomeRecord *SeasonRecord `json:"homeRecord"`
 	// The same for the away side. Since 2026-11-20.
 	AwayRecord *SeasonRecord `json:"awayRecord"`
@@ -670,6 +707,8 @@ type Fixture struct {
 	BattingSide *Side `json:"battingSide"`
 	// MMA / boxing: method, round and time of the finish. Null until status.type is finished, and when the source has no method.
 	FightResult *FightResult `json:"fightResult"`
+	// MMA / boxing in a round: where the fight is now (distance, a grapple and who controls it, the ground, a pause), as the source tracks it — on /fixtures/{id}, the lists (livescores, date and league lists) and the WebSocket. Null between rounds, before and after the fight, when the source does not track the bout (most cards outside the big promotions) and for other sports. The source updates it every few seconds; it is read from its REST copies (its live socket does not carry it), so a change reaches you with that read. Live: in WebSocket deltas. Since 2026-12-14.
+	FightState *FightState `json:"fightState"`
 	// Combat sports (sport `mma`, which also carries boxing, kickboxing and Muay Thai cards): the discipline of this fight, when the source tags it. The source tags only some cards (ONE, Queensbury, some OKTAGON fights; not UFC or PFL), so null does not mean MMA.
 	FightDiscipline *FightDiscipline `json:"fightDiscipline"`
 	// The referee, when the source names one (football and some other sports; cricket: the match referee). Filled on /fixtures/{id}; lists carry null (not included).
@@ -716,7 +755,7 @@ type Fixture struct {
 	VarCheck *VarCheck `json:"varCheck"`
 	// Basketball: which sides are in the bonus. Null unless the game is in progress (or interrupted), and when the source does not report it (its live feed never sends it: REST and lists only). Since 2026-11-09.
 	Bonus *BasketballBonus `json:"bonus"`
-	// True when the source covers the fixture with the final result only: no live score, clock or events while it is played (since 2026-11-09).
+	// True when the source covers the fixture with the final result only: no live score, clock or events while it is played (since 2026-11-09). Such a fixture can stay notstarted past its start time until the source enters a result, possibly for ever; we never invent a result. To sync, poll /v2/fixtures/changed: the fixture is listed there once the source enters its result or status.
 	FinalResultOnly bool `json:"finalResultOnly"`
 	// True when the result was awarded (a forfeit, a disciplinary or federation decision), not played out: the score is the awarded one (usually 3–0, or the score at an abandonment the result was then kept at) and `status` reads finished like a played match. False for a result played out, and for a fixture not finished. Null on fixtures stored before 2026-11-18 that have not been read again since (finished fixtures are kept as stored). Since 2026-11-18.
 	Awarded *bool `json:"awarded"`
@@ -806,7 +845,7 @@ type FixturePatchClock struct {
 	PlayedSeconds *float64 `json:"playedSeconds,omitempty"`
 	// When `playedSeconds` was read.
 	PlayedAt *string `json:"playedAt,omitempty"`
-	// Stop clock: whether the game clock is running. Served false when the source stopped updating a running clock: counting from its last reading would pass the end of the current period by more than max(2 min, a quarter of the period).
+	// Stop clock: whether the game clock is running. Served false when the source stopped updating a running clock: counting from its last reading would pass the end of the current period by more than max(2 min, a quarter of the period); playedSeconds / playedAt are then the period’s end and when the clock reached it (0:00 left, as the source’s own clock shows; since 2026-12-14).
 	Running *bool `json:"running,omitempty"`
 	// When `running` was last updated. A clock started after `playedAt` starts from `playedSeconds` at this time (the source sends no new reading when the clock restarts).
 	RunningUpdatedAt *string `json:"runningUpdatedAt,omitempty"`
@@ -892,6 +931,8 @@ type FixturePatch struct {
 	AddedTime map[PeriodKey]*float64 `json:"addedTime,omitempty"`
 	// MMA / boxing: the method, round and time of the finish, sent whole once the source has it — usually in a delta after the finishing one (the source publishes it ~20–60 s after the winner).
 	FightResult *FightResult `json:"fightResult,omitempty"`
+	// MMA / boxing: where the fight is now, sent whole when it changed; null = no state (between rounds, at the finish). Since 2026-12-14.
+	FightState *FightState `json:"fightState,omitempty"`
 	// A pair’s players (tennis doubles, padel), sent whole when they changed — the source can fill or reorder them with the final result. Since 2026-11-25.
 	HomeMembers []TeamRef `json:"homeMembers,omitempty"`
 	// The away pair’s players, like homeMembers. Since 2026-11-25.
@@ -914,7 +955,7 @@ type FixturePatch struct {
 	CurrentBowlerID *int64 `json:"currentBowlerId,omitempty"`
 }
 
-// LiveWireKind: What happened at a live-wire moment. One moment has one kind, the first that applies in this order: score, redCard, finished, break, kickoff, period.
+// LiveWireKind: What happened at a live-wire moment. One moment has one kind, the first that applies in this order: score, redCard, finished, break, kickoff, period (removed is a moment of its own).
 type LiveWireKind string
 
 // LiveWireKind values.
@@ -925,6 +966,15 @@ const (
 	LiveWireKindPeriod   LiveWireKind = "period"
 	LiveWireKindBreak    LiveWireKind = "break"
 	LiveWireKindFinished LiveWireKind = "finished"
+	LiveWireKindRemoved  LiveWireKind = "removed"
+)
+
+// FixtureRemovedReason: Why a fixture was removed (the WebSocket `removed` frame, the `fixture.removed` webhook, /v2/fixtures/changed `meta.removed`).
+type FixtureRemovedReason string
+
+// FixtureRemovedReason values.
+const (
+	FixtureRemovedReasonSourceRemoved FixtureRemovedReason = "source_removed"
 )
 
 // LiveWireTeam: A side of a live-wire moment, as the fixture named it then.
@@ -970,6 +1020,15 @@ type LiveWireEvent struct {
 	Away *LiveWireTeam `json:"away"`
 	// true on a `score` moment where a side’s score went DOWN against the fixture’s previous moment: the source took a score back (a disallowed goal, a corrected point). Show it as a correction, not as a score by `side`. false on every other moment and on moments recorded before 2026-12-07.
 	Correction bool `json:"correction"`
+}
+
+// RemovedFixture: A fixture the source deleted (/v2/fixtures/changed `meta.removed`, since 2026-12-14): drop it from what you hold. Should the source bring it back, it is listed as a fixture again at its next change.
+type RemovedFixture struct {
+	// Our fixture id; /v2/fixtures/{id} answers 404 “the source removed this fixture”.
+	ID int64 `json:"id"`
+	// When we recorded the removal.
+	RemovedAt string               `json:"removedAt"`
+	Reason    FixtureRemovedReason `json:"reason"`
 }
 
 // Position: Playing position, per sport (the source’s letter code is in `positionCode`).
@@ -1080,6 +1139,7 @@ const (
 	InjuryStatusOutForSeason              InjuryStatus = "outForSeason"
 	InjuryStatusInjuredReserve            InjuryStatus = "injuredReserve"
 	InjuryStatusPhysicallyUnableToPerform InjuryStatus = "physicallyUnableToPerform"
+	InjuryStatusNonFootballInjury         InjuryStatus = "nonFootballInjury"
 	InjuryStatusDayToDay                  InjuryStatus = "dayToDay"
 	InjuryStatusDoubtful                  InjuryStatus = "doubtful"
 	InjuryStatusQuestionable              InjuryStatus = "questionable"
@@ -1166,7 +1226,7 @@ type MissingPlayer struct {
 	Description *string `json:"description"`
 	// Expected return, when known.
 	ExpectedReturnAt *string `json:"expectedReturnAt"`
-	// American football (NFL): his status on the league’s injury report — out, questionable, injuredReserve, physicallyUnableToPerform (the values seen); finer than `availability` (a player on injured reserve and one ruled out for this game are both `out`). Null in other sports, when the source gives none, and on lineups stored before 2026-12-11. Since 2026-12-11.
+	// American football (NFL): his status on the league’s injury report — out, questionable, injuredReserve, physicallyUnableToPerform, nonFootballInjury (the values seen); finer than `availability` (a player on injured reserve and one ruled out for this game are both `out`). Null in other sports, when the source gives none, and on lineups stored before 2026-12-11. Since 2026-12-11.
 	InjuryStatus *InjuryStatus `json:"injuryStatus"`
 }
 
@@ -1235,7 +1295,7 @@ const (
 
 // StatSide: One side of a statistic.
 type StatSide struct {
-	// What to print, e.g. "57%", "33/53 (62%)", "1:22", as the source prints it. A ratio’s percentage is the source’s, which floors in some competitions and statistics ("21/49 (42%)") and rounds in others; we recompute it (rounded) only where the source’s figure is neither (table tennis sends "(0%)").
+	// What to print, e.g. "57%", "33/53 (62%)", "1:22", as the source prints it. A ratio’s percentage is the source’s, which floors in some competitions and statistics ("21/49 (42%)") and rounds in others; we recompute it (rounded) only where the source’s figure is neither (table tennis sends "(0%)"). Darts ratios are always value / total floored ("9/22 (40%)"), so one value / total reads the same on every copy.
 	Display *string `json:"display"`
 	// The number behind it — see the item’s `kind`.
 	Value *float64 `json:"value"`
@@ -2273,6 +2333,10 @@ type Points struct {
 	AtBats []AtBat `json:"atBats"`
 	// Darts: sets → legs → visits, in order.
 	Darts []DartsSet `json:"darts"`
+	// Tennis and rally sports: who won the latest point listed — tennis: the last point of the latest game that has one, rally sports: the latest rally. It follows the list, so it can trail the fixture’s live score by the points the source has not listed yet. Null before the first point, and for cricket, baseball and darts. Since 2026-12-14.
+	LastPointWinner *Side `json:"lastPointWinner"`
+	// Tennis: the server of the latest game listed (the game in play while the match is). Null for rally sports — the source names no server there (its point by point says none, in play or after) — and for cricket, baseball and darts. The side serving now is the fixture’s `serving`. Since 2026-12-14.
+	Serving *Side `json:"serving"`
 }
 
 // UmpirePosition: A baseball umpire’s position on the field.
@@ -2730,16 +2794,6 @@ type Scorecard struct {
 	Innings []ScorecardInnings `json:"innings"`
 }
 
-// TeamGender: Whether a team (or competitor) is a men’s, women’s or mixed one.
-type TeamGender string
-
-// TeamGender values.
-const (
-	TeamGenderMale   TeamGender = "male"
-	TeamGenderFemale TeamGender = "female"
-	TeamGenderMixed  TeamGender = "mixed"
-)
-
 // TeamKind: What a team object stands for: a team, one competitor of an individual sport, or a doubles pair.
 type TeamKind string
 
@@ -2828,6 +2882,12 @@ type MotorsportDriverRef struct {
 	Code *string `json:"code"`
 	// Logo on our CDN; null when the team has no image.
 	Image *string `json:"image"`
+	// Men’s, women’s or mixed; null when the source does not say. A copy stored before 2026-12-14 takes it from the team’s profile on a fixture’s sides (home, away, a pair’s players); elsewhere, and for a team we hold no profile of, it stays null until the copy is read again. Since 2026-12-14.
+	Gender *TeamGender `json:"gender"`
+	// True for a national side, false for a club; null when the source does not say. A copy stored before 2026-12-14 takes it from the team’s profile on a fixture’s sides (home, away, a pair’s players); elsewhere, and for a team we hold no profile of, it stays null until the copy is read again. Since 2026-12-14.
+	National *bool `json:"national"`
+	// Country the team represents / is based in (its `code`, name and flag, as on /v2/teams/{id}); null when the source names none. A copy stored before 2026-12-14 takes it from the team’s profile on a fixture’s sides (home, away, a pair’s players); elsewhere, and for a team we hold no profile of, it stays null until the copy is read again. Since 2026-12-14.
+	Country *Country `json:"country"`
 	// The driver’s race number as the constructor’s list gives it (e.g. 93); null when the source gives none, and on teams stored before 2026-12-12 until their next refresh. Since 2026-12-12.
 	RacingNumber *int64 `json:"racingNumber"`
 }
@@ -2877,10 +2937,14 @@ type TeamDetail struct {
 	Code *string `json:"code"`
 	// Logo on our CDN; null when the team has no image.
 	Image *string `json:"image"`
-	// Sport slug.
-	Sport *string `json:"sport"`
+	// Men’s, women’s or mixed; null when the source does not say.
+	Gender *TeamGender `json:"gender"`
+	// True for a national side, false for a club; null when the source does not say.
+	National *bool `json:"national"`
 	// Country the team represents / is based in.
 	Country *Country `json:"country"`
+	// Sport slug.
+	Sport *string `json:"sport"`
 	// Home venue.
 	Venue *Venue `json:"venue"`
 	// Kit colours as #rrggbb; null when the source has none of its own (it sends a placeholder blue for most minor teams and every individual competitor).
@@ -2889,10 +2953,6 @@ type TeamDetail struct {
 	Members []TeamRef `json:"members"`
 	// The full name where the source gives one beside `name` — an individual competitor’s "Last, First" (table tennis "Neborak, Dmytro" for "Neborak D.", snooker players); null otherwise. Since 2026-11-25.
 	FullName *string `json:"fullName"`
-	// Men’s, women’s or mixed; null when the source does not say.
-	Gender *TeamGender `json:"gender"`
-	// True for a national side, false for a club; null when the source does not say.
-	National *bool `json:"national"`
 	// A team, one competitor of an individual sport, or a doubles pair; null when the source does not say.
 	Kind *TeamKind `json:"kind"`
 	// The current manager / head coach, when the source names one.
@@ -4220,6 +4280,7 @@ const (
 	SeasonStatsTypeRegularSeason SeasonStatsType = "regularSeason"
 	SeasonStatsTypePlayoffs      SeasonStatsType = "playoffs"
 	SeasonStatsTypeMainDraw      SeasonStatsType = "mainDraw"
+	SeasonStatsTypeTop16         SeasonStatsType = "top16"
 )
 
 // TopPlayerEntry: One ranked player.
@@ -4238,7 +4299,7 @@ type TopPlayerEntry struct {
 
 // TopPlayersCategory: A season leaderboard.
 type TopPlayersCategory struct {
-	// The leaderboard, e.g. averageRating, goals, expectedGoals (football), points, rebounds (basketball), points, savePercentage (ice hockey). The same as `statistic` except football `mostConceded` / `leastConceded` (goalkeepers by goals conceded, most / least first).
+	// The leaderboard, e.g. averageRating, goals, expectedGoals (football), points, rebounds (basketball), points, savePercentage (ice hockey). The same as `statistic` except football `mostConceded` / `leastConceded` (goalkeepers by goals conceded, most / least first). American football `defensiveTotalTackles` ranks SOLO tackles (the source’s name; the total is `defensiveCombineTackles`).
 	Category string `json:"category"`
 	// The key in each entry’s `statistics` the leaderboard ranks (its value is the entry’s `value`, a season total). The order is the source’s: a counting statistic is usually ranked PER APPEARANCE (value ÷ appearances — NBA points 104 in 3 games above 115 in 4), a rating or a share by its value; read the order, not `value`, as the rank.
 	Statistic string           `json:"statistic"`
@@ -4661,7 +4722,7 @@ type PlayerFixture struct {
 	Season *Season `json:"season"`
 	// The round, when the competition has rounds.
 	Round *Round `json:"round"`
-	// US leagues (NFL, NBA, NHL): the home side’s season record going into / during this game, as broadcasters show it next to the team ("9-4"; NHL W-L-OTL "15-5-2"); null elsewhere. Since 2026-11-20.
+	// US leagues (NFL, NBA, NHL): the home side’s season record going into / during this game, as broadcasters show it next to the team ("9-4"; NHL W-L-OTL "15-5-2"). MMA (since 2026-12-14): the fighter’s professional win-draw-loss record as the source lists it on the bout (24-2-10). Null elsewhere. Since 2026-11-20.
 	HomeRecord *SeasonRecord `json:"homeRecord"`
 	// The same for the away side. Since 2026-11-20.
 	AwayRecord *SeasonRecord `json:"awayRecord"`
@@ -4721,6 +4782,8 @@ type PlayerFixture struct {
 	BattingSide *Side `json:"battingSide"`
 	// MMA / boxing: method, round and time of the finish. Null until status.type is finished, and when the source has no method.
 	FightResult *FightResult `json:"fightResult"`
+	// MMA / boxing in a round: where the fight is now (distance, a grapple and who controls it, the ground, a pause), as the source tracks it — on /fixtures/{id}, the lists (livescores, date and league lists) and the WebSocket. Null between rounds, before and after the fight, when the source does not track the bout (most cards outside the big promotions) and for other sports. The source updates it every few seconds; it is read from its REST copies (its live socket does not carry it), so a change reaches you with that read. Live: in WebSocket deltas. Since 2026-12-14.
+	FightState *FightState `json:"fightState"`
 	// Combat sports (sport `mma`, which also carries boxing, kickboxing and Muay Thai cards): the discipline of this fight, when the source tags it. The source tags only some cards (ONE, Queensbury, some OKTAGON fights; not UFC or PFL), so null does not mean MMA.
 	FightDiscipline *FightDiscipline `json:"fightDiscipline"`
 	// The referee, when the source names one (football and some other sports; cricket: the match referee). Filled on /fixtures/{id}; lists carry null (not included).
@@ -4767,7 +4830,7 @@ type PlayerFixture struct {
 	VarCheck *VarCheck `json:"varCheck"`
 	// Basketball: which sides are in the bonus. Null unless the game is in progress (or interrupted), and when the source does not report it (its live feed never sends it: REST and lists only). Since 2026-11-09.
 	Bonus *BasketballBonus `json:"bonus"`
-	// True when the source covers the fixture with the final result only: no live score, clock or events while it is played (since 2026-11-09).
+	// True when the source covers the fixture with the final result only: no live score, clock or events while it is played (since 2026-11-09). Such a fixture can stay notstarted past its start time until the source enters a result, possibly for ever; we never invent a result. To sync, poll /v2/fixtures/changed: the fixture is listed there once the source enters its result or status.
 	FinalResultOnly bool `json:"finalResultOnly"`
 	// True when the result was awarded (a forfeit, a disciplinary or federation decision), not played out: the score is the awarded one (usually 3–0, or the score at an abandonment the result was then kept at) and `status` reads finished like a played match. False for a result played out, and for a fixture not finished. Null on fixtures stored before 2026-11-18 that have not been read again since (finished fixtures are kept as stored). Since 2026-11-18.
 	Awarded *bool `json:"awarded"`
@@ -5692,7 +5755,7 @@ type RankingRow struct {
 	League *LeagueRef `json:"league"`
 	// The country of the team, competitor or (UEFA countries) the ranked country; null when unknown.
 	Country *Country `json:"country"`
-	// The ranked team’s or competitor’s last match as the source lists it on the table (tennis players, fighters; since 2026-12-13 also the tables other than MMA); null when the source gives none. MMA: the newest of the source’s record, the league’s recent finished fights and, when both are older than those, the fighter’s own recent fights. Since 2026-11-20.
+	// MMA: the fighter’s last fight — the newest of the source’s record, the league’s recent finished fights and, when both are older than those, the fighter’s own recent fights; null in other rankings (the source’s last match on its tennis tables is years old and not shown on its own pages). Since 2026-11-20.
 	LastFixture *Fixture `json:"lastFixture"`
 	// Live tennis rankings: the points the player would have after winning the next match; null elsewhere. Since 2026-11-20.
 	PointsIfNextWin *float64 `json:"pointsIfNextWin"`
@@ -7751,6 +7814,21 @@ type WsFixture struct {
 	// Sport slug of the fixture.
 	Sport string  `json:"sport"`
 	Data  Fixture `json:"data"`
+}
+
+// WsRemoved: The fixture no longer exists: the source deleted it (a duplicate it created by mistake, an event it withdrew). Drop it — /v2/fixtures/{id} answers 404 “the source removed this fixture” from now on. Sent on fixture:{id}, and on livescores / sport:{slug} / league:{id} / team:{id} when the fixture was in the channel’s set. The same deletion is the `fixture.removed` webhook, a `removed` moment on /v2/livescores/wire and an entry in /v2/fixtures/changed `meta.removed`. Should the source bring the event back, it re-enters like any fixture: a `fixture` frame on the lists, a delta with its whole status on fixture:{id}. Since 2026-12-14.
+type WsRemoved struct {
+	Type    string `json:"type"`
+	Channel string `json:"channel"`
+	// Previous seq + 1 on this channel (shared with the deltas).
+	Seq int64 `json:"seq"`
+	// Server time, Unix milliseconds.
+	Ts int64 `json:"ts"`
+	// Our fixture id.
+	ID int64 `json:"id"`
+	// Sport slug of the fixture.
+	Sport  string               `json:"sport"`
+	Reason FixtureRemovedReason `json:"reason"`
 }
 
 // WsSubscribed: Confirms a subscribe that did not send a snapshot: a `lastSeq` replay (after the replayed frames), or a second subscribe to a channel you are already on.

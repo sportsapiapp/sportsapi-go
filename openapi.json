@@ -3,7 +3,7 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "SportsAPI",
-    "version": "2026-12-13",
+    "version": "2026-12-14",
     "description": "Sports data REST API. Every response is `{ data, meta }`; errors are `{ error: { code, message } }`. Ids are SportsAPI ids. Field meanings, units and every enum value are in the component schemas (and the data dictionary at https://sportsapi.app/docs). The WebSocket stream is documented there too."
   },
   "servers": [
@@ -392,7 +392,8 @@
                 "floorball",
                 "bandy",
                 "padel",
-                "aussie-rules"
+                "aussie-rules",
+                "beach-volley"
               ]
             }
           },
@@ -536,7 +537,7 @@
         "tags": [
           "livescores"
         ],
-        "summary": "The live wire: the moments of the `livescores` channel of the last 7 days — scores, red cards, kick-offs, new periods, breaks and full times — newest first, each with the score and status right after it and the sides’ names, so a ticker starts filled before the WebSocket sends anything. Since 2026-11-16. Business and Enterprise plans only.",
+        "summary": "The live wire: the moments of the `livescores` channel of the last 7 days — scores, red cards, kick-offs, new periods, breaks and full times, and the removal of a fixture the source deleted (kind removed, since 2026-12-14) — newest first, each with the score and status right after it and the sides’ names, so a ticker starts filled before the WebSocket sends anything. Since 2026-11-16. Business and Enterprise plans only.",
         "x-plans": [
           "business",
           "enterprise"
@@ -579,7 +580,8 @@
                 "floorball",
                 "bandy",
                 "padel",
-                "aussie-rules"
+                "aussie-rules",
+                "beach-volley"
               ]
             }
           },
@@ -795,7 +797,8 @@
                 "floorball",
                 "bandy",
                 "padel",
-                "aussie-rules"
+                "aussie-rules",
+                "beach-volley"
               ]
             }
           },
@@ -1077,7 +1080,8 @@
                 "floorball",
                 "bandy",
                 "padel",
-                "aussie-rules"
+                "aussie-rules",
+                "beach-volley"
               ]
             }
           },
@@ -1359,7 +1363,8 @@
                 "floorball",
                 "bandy",
                 "padel",
-                "aussie-rules"
+                "aussie-rules",
+                "beach-volley"
               ]
             }
           }
@@ -1497,7 +1502,7 @@
         "tags": [
           "fixtures"
         ],
-        "summary": "The fixtures whose result changed after `since` — score, status (type or code), winner or result note: goals, new periods, finals, postponements, and corrections made after the final at any time — oldest change first, each with its `updatedAt`. Poll it with the newest updatedAt you hold to keep stored results right without the WebSocket. A re-read with nothing changed lists nothing. Changes of the last 2 seconds wait for the next poll. Since 2026-12-10.",
+        "summary": "The fixtures whose result changed after `since` — score, status (type or code), winner or result note: goals, new periods, finals, postponements, and corrections made after the final at any time — oldest change first, each with its `updatedAt`. Poll it with the newest updatedAt you hold to keep stored results right without the WebSocket. A re-read with nothing changed lists nothing. A fixture the source deleted is not in `data` but in `meta.removed` (its id and removedAt, at its place in the walk; since 2026-12-14): drop it. Changes of the last 2 seconds wait for the next poll. Since 2026-12-10.",
         "security": [
           {
             "apiKey": []
@@ -1546,7 +1551,8 @@
                 "floorball",
                 "bandy",
                 "padel",
-                "aussie-rules"
+                "aussie-rules",
+                "beach-volley"
               ]
             }
           },
@@ -1621,6 +1627,12 @@
                         },
                         "historyFrom": {
                           "type": "string"
+                        },
+                        "removed": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/RemovedFixture"
+                          }
                         },
                         "media": {
                           "anyOf": [
@@ -1770,7 +1782,8 @@
                 "floorball",
                 "bandy",
                 "padel",
-                "aussie-rules"
+                "aussie-rules",
+                "beach-volley"
               ]
             }
           },
@@ -1941,7 +1954,8 @@
                 "floorball",
                 "bandy",
                 "padel",
-                "aussie-rules"
+                "aussie-rules",
+                "beach-volley"
               ]
             }
           },
@@ -8829,7 +8843,8 @@
                 "away",
                 "regularSeason",
                 "playoffs",
-                "mainDraw"
+                "mainDraw",
+                "top16"
               ]
             }
           }
@@ -9006,7 +9021,8 @@
                 "away",
                 "regularSeason",
                 "playoffs",
-                "mainDraw"
+                "mainDraw",
+                "top16"
               ]
             }
           }
@@ -9183,7 +9199,8 @@
                 "away",
                 "regularSeason",
                 "playoffs",
-                "mainDraw"
+                "mainDraw",
+                "top16"
               ]
             }
           }
@@ -9376,7 +9393,8 @@
                 "away",
                 "regularSeason",
                 "playoffs",
-                "mainDraw"
+                "mainDraw",
+                "top16"
               ]
             }
           }
@@ -9549,7 +9567,8 @@
                 "away",
                 "regularSeason",
                 "playoffs",
-                "mainDraw"
+                "mainDraw",
+                "top16"
               ]
             }
           },
@@ -10575,7 +10594,8 @@
                 "away",
                 "regularSeason",
                 "playoffs",
-                "mainDraw"
+                "mainDraw",
+                "top16"
               ]
             }
           }
@@ -11923,7 +11943,8 @@
                 "away",
                 "regularSeason",
                 "playoffs",
-                "mainDraw"
+                "mainDraw",
+                "top16"
               ]
             }
           },
@@ -12148,7 +12169,8 @@
                 "away",
                 "regularSeason",
                 "playoffs",
-                "mainDraw"
+                "mainDraw",
+                "top16"
               ]
             }
           },
@@ -14347,7 +14369,8 @@
                 "away",
                 "regularSeason",
                 "playoffs",
-                "mainDraw"
+                "mainDraw",
+                "top16"
               ]
             }
           },
@@ -14567,7 +14590,8 @@
                 "floorball",
                 "bandy",
                 "padel",
-                "aussie-rules"
+                "aussie-rules",
+                "beach-volley"
               ]
             }
           }
@@ -14916,7 +14940,8 @@
                 "floorball",
                 "bandy",
                 "padel",
-                "aussie-rules"
+                "aussie-rules",
+                "beach-volley"
               ]
             }
           }
@@ -15249,7 +15274,8 @@
                 "floorball",
                 "bandy",
                 "padel",
-                "aussie-rules"
+                "aussie-rules",
+                "beach-volley"
               ]
             }
           },
@@ -15890,7 +15916,8 @@
                 "floorball",
                 "bandy",
                 "padel",
-                "aussie-rules"
+                "aussie-rules",
+                "beach-volley"
               ]
             }
           },
@@ -16807,7 +16834,8 @@
                 "floorball",
                 "bandy",
                 "padel",
-                "aussie-rules"
+                "aussie-rules",
+                "beach-volley"
               ]
             }
           },
@@ -17170,7 +17198,8 @@
                 "away",
                 "regularSeason",
                 "playoffs",
-                "mainDraw"
+                "mainDraw",
+                "top16"
               ]
             }
           }
@@ -20179,7 +20208,8 @@
                 "away",
                 "regularSeason",
                 "playoffs",
-                "mainDraw"
+                "mainDraw",
+                "top16"
               ]
             }
           },
@@ -21499,7 +21529,7 @@
         "tags": [
           "fixtures"
         ],
-        "summary": "MMA: the day’s main events (the headline bouts of each card). Before the plan’s history: 403.",
+        "summary": "MMA: the bouts the source features now — its latest results, the bouts in play and the next ones, a list it rolls on as a card goes on — that start on the date. A day’s bouts appear only while they are in that list (often only the bouts in play on a fight night), so it is not a day’s card: GET /v2/fixtures?date=&sport=mma lists every bout of the day. Before the plan’s history: 403.",
         "security": [
           {
             "apiKey": []
@@ -27510,6 +27540,20 @@
         "additionalProperties": false,
         "description": "A country."
       },
+      "TeamGender": {
+        "type": "string",
+        "enum": [
+          "male",
+          "female",
+          "mixed"
+        ],
+        "description": "Whether a team (or competitor) is a men’s, women’s or mixed one.",
+        "x-enumDescriptions": {
+          "male": "A men’s team (or a male competitor).",
+          "female": "A women’s team (or a female competitor).",
+          "mixed": "A mixed team (mixed doubles)."
+        }
+      },
       "TeamRef": {
         "type": "object",
         "properties": {
@@ -27567,6 +27611,39 @@
               }
             ],
             "description": "Logo on our CDN; null when the team has no image."
+          },
+          "gender": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeamGender"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Men’s, women’s or mixed; null when the source does not say. A copy stored before 2026-12-14 takes it from the team’s profile on a fixture’s sides (home, away, a pair’s players); elsewhere, and for a team we hold no profile of, it stays null until the copy is read again. Since 2026-12-14."
+          },
+          "national": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "True for a national side, false for a club; null when the source does not say. A copy stored before 2026-12-14 takes it from the team’s profile on a fixture’s sides (home, away, a pair’s players); elsewhere, and for a team we hold no profile of, it stays null until the copy is read again. Since 2026-12-14."
+          },
+          "country": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Country"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Country the team represents / is based in (its `code`, name and flag, as on /v2/teams/{id}); null when the source names none. A copy stored before 2026-12-14 takes it from the team’s profile on a fixture’s sides (home, away, a pair’s players); elsewhere, and for a team we hold no profile of, it stays null until the copy is read again. Since 2026-12-14."
           }
         },
         "required": [
@@ -27575,7 +27652,10 @@
           "slug",
           "shortName",
           "code",
-          "image"
+          "image",
+          "gender",
+          "national",
+          "country"
         ],
         "additionalProperties": false,
         "description": "A team as referenced from any other object (fixtures, standings, players, leaders)."
@@ -28541,7 +28621,7 @@
                 "type": "null"
               }
             ],
-            "description": "Stop clock: whether the game clock is running. Served false when the source stopped updating a running clock: counting from its last reading would pass the end of the current period by more than max(2 min, a quarter of the period)."
+            "description": "Stop clock: whether the game clock is running. Served false when the source stopped updating a running clock: counting from its last reading would pass the end of the current period by more than max(2 min, a quarter of the period); playedSeconds / playedAt are then the period’s end and when the clock reached it (0:00 left, as the source’s own clock shows; since 2026-12-14)."
           },
           "runningUpdatedAt": {
             "anyOf": [
@@ -28723,6 +28803,52 @@
           "grappling": "Submission grappling.",
           "other": "A discipline not classified yet (the source’s value is logged)."
         }
+      },
+      "FightStateKind": {
+        "type": "string",
+        "enum": [
+          "distance",
+          "grapple",
+          "groundGrapple",
+          "ground",
+          "pause",
+          "unknown"
+        ],
+        "description": "Where an MMA / boxing fight is now.",
+        "x-enumDescriptions": {
+          "distance": "The fighters are apart, striking range (stand-up).",
+          "grapple": "A standing clinch or grapple; `side` is the fighter in control.",
+          "groundGrapple": "Grappling on the ground; `side` is the fighter in control (top position).",
+          "ground": "On the ground, no side in control named.",
+          "pause": "Action stopped within the round (the referee halted the fight: a foul, a doctor’s check, a point deduction).",
+          "unknown": "A state the source sent that is not classified yet (its value is logged)."
+        }
+      },
+      "FightState": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "description": "Where the fight is: apart (distance), in a standing grapple, grappling on the ground, on the ground, or paused.",
+            "$ref": "#/components/schemas/FightStateKind"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Side"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The fighter in control of a grapple (the source names the corner; its red corner is the home fighter); null when the state names none (distance, ground, pause)."
+          }
+        },
+        "required": [
+          "state",
+          "side"
+        ],
+        "additionalProperties": false,
+        "description": "MMA / boxing in a round: where the fight is now, as the source tracks it (since 2026-12-14)."
       },
       "FightResult": {
         "type": "object",
@@ -29547,7 +29673,7 @@
                 "type": "null"
               }
             ],
-            "description": "Ties (NFL); null where the sport has none."
+            "description": "Ties (NFL); a fighter’s draws (MMA, always a number); null where the sport has none."
           },
           "overtimeLosses": {
             "anyOf": [
@@ -29570,7 +29696,7 @@
           "overtimeLosses"
         ],
         "additionalProperties": false,
-        "description": "A team’s win-loss record in its season."
+        "description": "A team’s win-loss record in its season, or a fighter’s professional record (MMA)."
       },
       "FixtureLevel": {
         "type": "string",
@@ -29693,7 +29819,7 @@
                 "type": "null"
               }
             ],
-            "description": "US leagues (NFL, NBA, NHL): the home side’s season record going into / during this game, as broadcasters show it next to the team (\"9-4\"; NHL W-L-OTL \"15-5-2\"); null elsewhere. Since 2026-11-20."
+            "description": "US leagues (NFL, NBA, NHL): the home side’s season record going into / during this game, as broadcasters show it next to the team (\"9-4\"; NHL W-L-OTL \"15-5-2\"). MMA (since 2026-12-14): the fighter’s professional win-draw-loss record as the source lists it on the bout (24-2-10). Null elsewhere. Since 2026-11-20."
           },
           "awayRecord": {
             "anyOf": [
@@ -30015,6 +30141,17 @@
             ],
             "description": "MMA / boxing: method, round and time of the finish. Null until status.type is finished, and when the source has no method."
           },
+          "fightState": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FightState"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "MMA / boxing in a round: where the fight is now (distance, a grapple and who controls it, the ground, a pause), as the source tracks it — on /fixtures/{id}, the lists (livescores, date and league lists) and the WebSocket. Null between rounds, before and after the fight, when the source does not track the bout (most cards outside the big promotions) and for other sports. The source updates it every few seconds; it is read from its REST copies (its live socket does not carry it), so a change reaches you with that read. Live: in WebSocket deltas. Since 2026-12-14."
+          },
           "fightDiscipline": {
             "anyOf": [
               {
@@ -30285,7 +30422,7 @@
           },
           "finalResultOnly": {
             "type": "boolean",
-            "description": "True when the source covers the fixture with the final result only: no live score, clock or events while it is played (since 2026-11-09)."
+            "description": "True when the source covers the fixture with the final result only: no live score, clock or events while it is played (since 2026-11-09). Such a fixture can stay notstarted past its start time until the source enters a result, possibly for ever; we never invent a result. To sync, poll /v2/fixtures/changed: the fixture is listed there once the source enters its result or status."
           },
           "awarded": {
             "anyOf": [
@@ -30460,6 +30597,7 @@
           "note",
           "battingSide",
           "fightResult",
+          "fightState",
           "fightDiscipline",
           "referee",
           "homeManager",
@@ -30874,7 +31012,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Stop clock: whether the game clock is running. Served false when the source stopped updating a running clock: counting from its last reading would pass the end of the current period by more than max(2 min, a quarter of the period)."
+                    "description": "Stop clock: whether the game clock is running. Served false when the source stopped updating a running clock: counting from its last reading would pass the end of the current period by more than max(2 min, a quarter of the period); playedSeconds / playedAt are then the period’s end and when the clock reached it (0:00 left, as the source’s own clock shows; since 2026-12-14)."
                   },
                   "runningUpdatedAt": {
                     "anyOf": [
@@ -31249,6 +31387,17 @@
             ],
             "description": "MMA / boxing: the method, round and time of the finish, sent whole once the source has it — usually in a delta after the finishing one (the source publishes it ~20–60 s after the winner)."
           },
+          "fightState": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FightState"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "MMA / boxing: where the fight is now, sent whole when it changed; null = no state (between rounds, at the finish). Since 2026-12-14."
+          },
           "homeMembers": {
             "anyOf": [
               {
@@ -31374,16 +31523,28 @@
           "kickoff",
           "period",
           "break",
-          "finished"
+          "finished",
+          "removed"
         ],
-        "description": "What happened at a live-wire moment. One moment has one kind, the first that applies in this order: score, redCard, finished, break, kickoff, period.",
+        "description": "What happened at a live-wire moment. One moment has one kind, the first that applies in this order: score, redCard, finished, break, kickoff, period (removed is a moment of its own).",
         "x-enumDescriptions": {
           "score": "A side’s score (`current`) changed: a goal, a basket, a set, a run — or a correction that took one back.",
           "redCard": "A side’s red-card count changed (football and the sports that count them).",
           "kickoff": "The match started: it entered the live lists in play.",
           "period": "A new period began (second half, next quarter, set, inning …).",
           "break": "Play paused for a scheduled break (half-time, between periods).",
-          "finished": "The match finished."
+          "finished": "The match finished.",
+          "removed": "The source deleted the fixture while it was live or scheduled (since 2026-12-14): drop it — /v2/fixtures/{id} answers 404. Its status is canceled / canceled; the scores are the last ones held. Should the source bring it back, the next moment is a kickoff (or the moment its change makes)."
+        }
+      },
+      "FixtureRemovedReason": {
+        "type": "string",
+        "enum": [
+          "source_removed"
+        ],
+        "description": "Why a fixture was removed (the WebSocket `removed` frame, the `fixture.removed` webhook, /v2/fixtures/changed `meta.removed`).",
+        "x-enumDescriptions": {
+          "source_removed": "The source deleted the event (for example a duplicate it created by mistake); its id answers 404 from now on."
         }
       },
       "LiveWireTeam": {
@@ -31553,6 +31714,33 @@
         ],
         "additionalProperties": false,
         "description": "One moment of the `livescores` channel kept for 7 days: a score, a red card, a kick-off, a new period, a break or the full time, with the score and status right after it and the sides’ names — what a live ticker shows before its WebSocket has sent anything. A moment appears once: one identical to the fixture’s previous moment is not recorded (a red card always is; since 2026-11-29)."
+      },
+      "RemovedFixture": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Our fixture id; /v2/fixtures/{id} answers 404 “the source removed this fixture”."
+          },
+          "removedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When we recorded the removal."
+          },
+          "reason": {
+            "$ref": "#/components/schemas/FixtureRemovedReason"
+          }
+        },
+        "required": [
+          "id",
+          "removedAt",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "description": "A fixture the source deleted (/v2/fixtures/changed `meta.removed`, since 2026-12-14): drop it from what you hold. Should the source bring it back, it is listed as a fixture again at its next change."
       },
       "Position": {
         "type": "string",
@@ -31741,6 +31929,7 @@
           "outForSeason",
           "injuredReserve",
           "physicallyUnableToPerform",
+          "nonFootballInjury",
           "dayToDay",
           "doubtful",
           "questionable",
@@ -31752,6 +31941,7 @@
           "outForSeason": "Out for the rest of the season (the source’s outForSeason, seen on NBA squads 2026-10-25).",
           "injuredReserve": "On the league’s injured reserve list (NHL, NFL; the source flags it in the injury’s status or in the player’s own roster status, seen on NHL squads 2026-11-22 and 2026-11-24): out, and not eligible to return before the list’s minimum stay. Since 2026-11-23.",
           "physicallyUnableToPerform": "On the physically-unable-to-perform list (NFL): off the active roster with an injury from before the season (seen on NFL lineups’ missing players, 2026-12-05 – 12-09). Since 2026-12-11.",
+          "nonFootballInjury": "On the non-football injury list (NFL, NFI): off the active roster with an injury or illness not suffered playing football (seen on NFL lineups’ missing players, 2026-12-13). Since 2026-12-14.",
           "dayToDay": "Day to day: may play the next match.",
           "doubtful": "Doubtful for the next match.",
           "questionable": "Questionable for the next match: less likely to miss it than doubtful (the NFL’s injury report). Since 2026-12-07.",
@@ -32135,7 +32325,7 @@
                 "type": "null"
               }
             ],
-            "description": "American football (NFL): his status on the league’s injury report — out, questionable, injuredReserve, physicallyUnableToPerform (the values seen); finer than `availability` (a player on injured reserve and one ruled out for this game are both `out`). Null in other sports, when the source gives none, and on lineups stored before 2026-12-11. Since 2026-12-11."
+            "description": "American football (NFL): his status on the league’s injury report — out, questionable, injuredReserve, physicallyUnableToPerform, nonFootballInjury (the values seen); finer than `availability` (a player on injured reserve and one ruled out for this game are both `out`). Null in other sports, when the source gives none, and on lineups stored before 2026-12-11. Since 2026-12-11."
           }
         },
         "required": [
@@ -32333,7 +32523,7 @@
                 "type": "null"
               }
             ],
-            "description": "What to print, e.g. \"57%\", \"33/53 (62%)\", \"1:22\", as the source prints it. A ratio’s percentage is the source’s, which floors in some competitions and statistics (\"21/49 (42%)\") and rounds in others; we recompute it (rounded) only where the source’s figure is neither (table tennis sends \"(0%)\")."
+            "description": "What to print, e.g. \"57%\", \"33/53 (62%)\", \"1:22\", as the source prints it. A ratio’s percentage is the source’s, which floors in some competitions and statistics (\"21/49 (42%)\") and rounds in others; we recompute it (rounded) only where the source’s figure is neither (table tennis sends \"(0%)\"). Darts ratios are always value / total floored (\"9/22 (40%)\"), so one value / total reads the same on every copy."
           },
           "value": {
             "anyOf": [
@@ -36007,6 +36197,28 @@
               "$ref": "#/components/schemas/DartsSet"
             },
             "description": "Darts: sets → legs → visits, in order."
+          },
+          "lastPointWinner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Side"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Tennis and rally sports: who won the latest point listed — tennis: the last point of the latest game that has one, rally sports: the latest rally. It follows the list, so it can trail the fixture’s live score by the points the source has not listed yet. Null before the first point, and for cricket, baseball and darts. Since 2026-12-14."
+          },
+          "serving": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Side"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Tennis: the server of the latest game listed (the game in play while the match is). Null for rally sports — the source names no server there (its point by point says none, in play or after) — and for cricket, baseball and darts. The side serving now is the fixture’s `serving`. Since 2026-12-14."
           }
         },
         "required": [
@@ -36014,7 +36226,9 @@
           "sets",
           "innings",
           "atBats",
-          "darts"
+          "darts",
+          "lastPointWinner",
+          "serving"
         ],
         "additionalProperties": false,
         "description": "A fixture point by point: tennis (sets → games → points), rally sports (sets → rallies), cricket (innings → overs → balls), baseball (at-bats), darts (sets → legs → visits)."
@@ -37938,20 +38152,6 @@
         "additionalProperties": false,
         "description": "A cricket fixture’s full scorecard: the innings with their batting and bowling cards. Who is at the crease ball by ball: /fixtures/{id}/events. Other sports: 200 with `{ innings: [] }`, not 404."
       },
-      "TeamGender": {
-        "type": "string",
-        "enum": [
-          "male",
-          "female",
-          "mixed"
-        ],
-        "description": "Whether a team (or competitor) is a men’s, women’s or mixed one.",
-        "x-enumDescriptions": {
-          "male": "A men’s team (or a male competitor).",
-          "female": "A women’s team (or a female competitor).",
-          "mixed": "A mixed team (mixed doubles)."
-        }
-      },
       "TeamKind": {
         "type": "string",
         "enum": [
@@ -38304,6 +38504,39 @@
             ],
             "description": "Logo on our CDN; null when the team has no image."
           },
+          "gender": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeamGender"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Men’s, women’s or mixed; null when the source does not say. A copy stored before 2026-12-14 takes it from the team’s profile on a fixture’s sides (home, away, a pair’s players); elsewhere, and for a team we hold no profile of, it stays null until the copy is read again. Since 2026-12-14."
+          },
+          "national": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "True for a national side, false for a club; null when the source does not say. A copy stored before 2026-12-14 takes it from the team’s profile on a fixture’s sides (home, away, a pair’s players); elsewhere, and for a team we hold no profile of, it stays null until the copy is read again. Since 2026-12-14."
+          },
+          "country": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Country"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Country the team represents / is based in (its `code`, name and flag, as on /v2/teams/{id}); null when the source names none. A copy stored before 2026-12-14 takes it from the team’s profile on a fixture’s sides (home, away, a pair’s players); elsewhere, and for a team we hold no profile of, it stays null until the copy is read again. Since 2026-12-14."
+          },
           "racingNumber": {
             "anyOf": [
               {
@@ -38325,6 +38558,9 @@
           "shortName",
           "code",
           "image",
+          "gender",
+          "national",
+          "country",
           "racingNumber"
         ],
         "additionalProperties": false,
@@ -38497,16 +38733,27 @@
             ],
             "description": "Logo on our CDN; null when the team has no image."
           },
-          "sport": {
+          "gender": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/TeamGender"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Sport slug."
+            "description": "Men’s, women’s or mixed; null when the source does not say."
+          },
+          "national": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "True for a national side, false for a club; null when the source does not say."
           },
           "country": {
             "anyOf": [
@@ -38518,6 +38765,17 @@
               }
             ],
             "description": "Country the team represents / is based in."
+          },
+          "sport": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sport slug."
           },
           "venue": {
             "anyOf": [
@@ -38603,28 +38861,6 @@
               }
             ],
             "description": "The full name where the source gives one beside `name` — an individual competitor’s \"Last, First\" (table tennis \"Neborak, Dmytro\" for \"Neborak D.\", snooker players); null otherwise. Since 2026-11-25."
-          },
-          "gender": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TeamGender"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Men’s, women’s or mixed; null when the source does not say."
-          },
-          "national": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "True for a national side, false for a club; null when the source does not say."
           },
           "kind": {
             "anyOf": [
@@ -38727,14 +38963,14 @@
           "shortName",
           "code",
           "image",
-          "sport",
+          "gender",
+          "national",
           "country",
+          "sport",
           "venue",
           "colors",
           "members",
           "fullName",
-          "gender",
-          "national",
           "kind",
           "manager",
           "person",
@@ -44791,7 +45027,8 @@
           "away",
           "regularSeason",
           "playoffs",
-          "mainDraw"
+          "mainDraw",
+          "top16"
         ],
         "description": "Which matches season statistics cover. Without `type` the endpoints use the season’s first listed type (`overall`, else `regularSeason`).",
         "x-enumDescriptions": {
@@ -44800,7 +45037,8 @@
           "away": "Away matches only.",
           "regularSeason": "The regular season (North American leagues: NBA, NHL, … — they have no `overall`).",
           "playoffs": "The playoffs.",
-          "mainDraw": "A tennis tournament’s main draw, without its qualifying rounds."
+          "mainDraw": "A tennis tournament’s main draw, without its qualifying rounds.",
+          "top16": "Basketball: the Top 16, a second group stage (the EuroLeague until 2015/16, the EuroCup later). Since 2026-12-14; such career rows were left out before."
         }
       },
       "TopPlayerEntry": {
@@ -44888,7 +45126,7 @@
         "properties": {
           "category": {
             "type": "string",
-            "description": "The leaderboard, e.g. averageRating, goals, expectedGoals (football), points, rebounds (basketball), points, savePercentage (ice hockey). The same as `statistic` except football `mostConceded` / `leastConceded` (goalkeepers by goals conceded, most / least first)."
+            "description": "The leaderboard, e.g. averageRating, goals, expectedGoals (football), points, rebounds (basketball), points, savePercentage (ice hockey). The same as `statistic` except football `mostConceded` / `leastConceded` (goalkeepers by goals conceded, most / least first). American football `defensiveTotalTackles` ranks SOLO tackles (the source’s name; the total is `defensiveCombineTackles`)."
           },
           "statistic": {
             "type": "string",
@@ -46649,7 +46887,7 @@
                 "type": "null"
               }
             ],
-            "description": "US leagues (NFL, NBA, NHL): the home side’s season record going into / during this game, as broadcasters show it next to the team (\"9-4\"; NHL W-L-OTL \"15-5-2\"); null elsewhere. Since 2026-11-20."
+            "description": "US leagues (NFL, NBA, NHL): the home side’s season record going into / during this game, as broadcasters show it next to the team (\"9-4\"; NHL W-L-OTL \"15-5-2\"). MMA (since 2026-12-14): the fighter’s professional win-draw-loss record as the source lists it on the bout (24-2-10). Null elsewhere. Since 2026-11-20."
           },
           "awayRecord": {
             "anyOf": [
@@ -46971,6 +47209,17 @@
             ],
             "description": "MMA / boxing: method, round and time of the finish. Null until status.type is finished, and when the source has no method."
           },
+          "fightState": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FightState"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "MMA / boxing in a round: where the fight is now (distance, a grapple and who controls it, the ground, a pause), as the source tracks it — on /fixtures/{id}, the lists (livescores, date and league lists) and the WebSocket. Null between rounds, before and after the fight, when the source does not track the bout (most cards outside the big promotions) and for other sports. The source updates it every few seconds; it is read from its REST copies (its live socket does not carry it), so a change reaches you with that read. Live: in WebSocket deltas. Since 2026-12-14."
+          },
           "fightDiscipline": {
             "anyOf": [
               {
@@ -47241,7 +47490,7 @@
           },
           "finalResultOnly": {
             "type": "boolean",
-            "description": "True when the source covers the fixture with the final result only: no live score, clock or events while it is played (since 2026-11-09)."
+            "description": "True when the source covers the fixture with the final result only: no live score, clock or events while it is played (since 2026-11-09). Such a fixture can stay notstarted past its start time until the source enters a result, possibly for ever; we never invent a result. To sync, poll /v2/fixtures/changed: the fixture is listed there once the source enters its result or status."
           },
           "awarded": {
             "anyOf": [
@@ -47427,6 +47676,7 @@
           "note",
           "battingSide",
           "fightResult",
+          "fightState",
           "fightDiscipline",
           "referee",
           "homeManager",
@@ -50694,7 +50944,7 @@
                 "type": "null"
               }
             ],
-            "description": "The ranked team’s or competitor’s last match as the source lists it on the table (tennis players, fighters; since 2026-12-13 also the tables other than MMA); null when the source gives none. MMA: the newest of the source’s record, the league’s recent finished fights and, when both are older than those, the fighter’s own recent fights. Since 2026-11-20."
+            "description": "MMA: the fighter’s last fight — the newest of the source’s record, the league’s recent finished fights and, when both are older than those, the fighter’s own recent fights; null in other rankings (the source’s last match on its tennis tables is years old and not shown on its own pages). Since 2026-11-20."
           },
           "pointsIfNextWin": {
             "anyOf": [
@@ -58714,6 +58964,54 @@
         ],
         "additionalProperties": false,
         "description": "livescores / sport:{slug} / league:{id} / team:{id}: a fixture entered the channel’s set (it kicked off, or the server first saw it) — the whole Fixture, as a snapshot would hold it. Add it to your list; later deltas patch it. Not sent on fixture:{id} channels."
+      },
+      "WsRemoved": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "removed"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Previous seq + 1 on this channel (shared with the deltas)."
+          },
+          "ts": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Server time, Unix milliseconds."
+          },
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Our fixture id."
+          },
+          "sport": {
+            "type": "string",
+            "description": "Sport slug of the fixture."
+          },
+          "reason": {
+            "$ref": "#/components/schemas/FixtureRemovedReason"
+          }
+        },
+        "required": [
+          "type",
+          "channel",
+          "seq",
+          "ts",
+          "id",
+          "sport",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "description": "The fixture no longer exists: the source deleted it (a duplicate it created by mistake, an event it withdrew). Drop it — /v2/fixtures/{id} answers 404 “the source removed this fixture” from now on. Sent on fixture:{id}, and on livescores / sport:{slug} / league:{id} / team:{id} when the fixture was in the channel’s set. The same deletion is the `fixture.removed` webhook, a `removed` moment on /v2/livescores/wire and an entry in /v2/fixtures/changed `meta.removed`. Should the source bring the event back, it re-enters like any fixture: a `fixture` frame on the lists, a delta with its whole status on fixture:{id}. Since 2026-12-14."
       },
       "WsSubscribed": {
         "type": "object",

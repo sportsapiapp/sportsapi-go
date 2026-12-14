@@ -38,7 +38,7 @@ type VenuesFixturesMeta struct {
 
 // VenuesFixturesParams are the parameters of Venues.Fixtures(): required ones are plain fields, optional ones pointers (Ptr).
 type VenuesFixturesParams struct {
-	// Sport slug (VenueProfile.sports). Absent: every sport played there (since 2026-11-23; meta.sport null). One of: football, tennis, basketball, ice-hockey, esports, volleyball, handball, baseball, american-football, rugby, cricket, mma, table-tennis, darts, snooker, futsal, badminton, waterpolo, cycling, motorsport, minifootball, floorball, bandy, padel, aussie-rules.
+	// Sport slug (VenueProfile.sports). Absent: every sport played there (since 2026-11-23; meta.sport null). One of: football, tennis, basketball, ice-hockey, esports, volleyball, handball, baseball, american-football, rugby, cricket, mma, table-tennis, darts, snooker, futsal, badminton, waterpolo, cycling, motorsport, minifootball, floorball, bandy, padel, aussie-rules, beach-volley.
 	Sport *string `json:"-"`
 	// recent | upcoming (default upcoming). One of: recent, upcoming. Default upcoming.
 	Type *string `json:"-"`

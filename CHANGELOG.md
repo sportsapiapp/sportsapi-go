@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.2.0 — 2026-12-14
+
+Regenerated from the API contract of 2026-12-14.
+
+- New field `meta.removed` in the response of one operation.
+- New fields: `TeamRef.gender`, `TeamRef.national`, `TeamRef.country`, `Fixture.fightState`, `FixturePatch.fightState`, `Points.lastPointWinner`, `Points.serving`, `MotorsportDriverRef.gender`, `MotorsportDriverRef.national`, `MotorsportDriverRef.country`, `PlayerFixture.fightState`.
+- New types: `LiveWireKind: values removed`, `InjuryStatus: values nonFootballInjury`, `SeasonStatsType: values top16`, `FightStateKind`, `FightState`, `FixtureRemovedReason`, `RemovedFixture`, `WsRemoved`.
+- Also added: parameter GET /v2/livescores sport: values beach-volley; parameter GET /v2/livescores/wire sport: values beach-volley; parameter GET /v2/fixtures sport: values beach-volley; parameter GET /v2/fixtures/summary sport: values beach-volley; parameter GET /v2/fixtures/trending sport: values beach-volley; parameter GET /v2/fixtures/changed sport: values beach-volley; parameter GET /v2/fixtures/counts sport: values beach-volley; parameter GET /v2/odds sport: values beach-volley; parameter GET /v2/teams/{id}/statistics type: values top16; parameter GET /v2/teams/{id}/statistics/ranks type: values top16; parameter GET /v2/players/{id}/shot-chart type: values top16; parameter GET /v2/players/{id}/pitches type: values top16; parameter GET /v2/leagues/{id}/shooting-zones type: values top16; parameter GET /v2/players/{id}/statistics type: values top16; parameter GET /v2/leagues/{id}/top-players type: values top16; parameter GET /v2/leagues/{id}/top-performances type: values top16; parameter GET /v2/leagues/{id}/top-teams type: values top16; parameter GET /v2/rankings sport: values beach-volley; parameter GET /v2/categories sport: values beach-volley; parameter GET /v2/leagues sport: values beach-volley; parameter GET /v2/leagues/popular sport: values beach-volley; parameter GET /v2/venues/{id}/fixtures sport: values beach-volley; parameter GET /v2/players/{id}/statistics/rankings type: values top16; parameter GET /v2/teams/{id}/top-players type: values top16.
+- Documentation of 8 types and operations updated.
+
 ## 2.1.0 — 2026-12-13
 
 Regenerated from the API contract of 2026-12-13.

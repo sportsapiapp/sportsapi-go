@@ -21,7 +21,7 @@ type CategoriesListMeta struct {
 
 // CategoriesListParams are the parameters of Categories.List(): required ones are plain fields, optional ones pointers (Ptr).
 type CategoriesListParams struct {
-	// Sport slug. One of: football, tennis, basketball, ice-hockey, esports, volleyball, handball, baseball, american-football, rugby, cricket, mma, table-tennis, darts, snooker, futsal, badminton, waterpolo, cycling, motorsport, minifootball, floorball, bandy, padel, aussie-rules. Required.
+	// Sport slug. One of: football, tennis, basketball, ice-hockey, esports, volleyball, handball, baseball, american-football, rugby, cricket, mma, table-tennis, darts, snooker, futsal, badminton, waterpolo, cycling, motorsport, minifootball, floorball, bandy, padel, aussie-rules, beach-volley. Required.
 	Sport string `json:"-"`
 }
 

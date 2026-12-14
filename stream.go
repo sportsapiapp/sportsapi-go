@@ -638,6 +638,13 @@ func (s *Stream) handle(msg []byte) (Frame, string) {
 				s.lists[ch][*e.ID] = obj
 			}
 		}
+	case "removed":
+		// The source deleted the fixture (since 2026-12-14): it leaves a list; a fixture channel holds nothing.
+		if list && e.ID != nil {
+			delete(s.lists[ch], *e.ID)
+		} else if strings.HasPrefix(ch, "fixture:") {
+			s.singles[ch] = nil
+		}
 	case "delta":
 		var changes map[string]any
 		if json.Unmarshal(e.Changes, &changes) != nil || e.ID == nil {

@@ -24,7 +24,7 @@ type OddsListMeta struct {
 
 // OddsListParams are the parameters of Odds.List(): required ones are plain fields, optional ones pointers (Ptr).
 type OddsListParams struct {
-	// Sport slug. One of: football, tennis, basketball, ice-hockey, esports, volleyball, handball, baseball, american-football, rugby, cricket, mma, table-tennis, darts, snooker, futsal, badminton, waterpolo, cycling, motorsport, minifootball, floorball, bandy, padel, aussie-rules. Required.
+	// Sport slug. One of: football, tennis, basketball, ice-hockey, esports, volleyball, handball, baseball, american-football, rugby, cricket, mma, table-tennis, darts, snooker, futsal, badminton, waterpolo, cycling, motorsport, minifootball, floorball, bandy, padel, aussie-rules, beach-volley. Required.
 	Sport string `json:"-"`
 	// Day, YYYY-MM-DD (default today, UTC — in tz when given).
 	Date *string `json:"-"`
