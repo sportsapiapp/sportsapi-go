@@ -769,7 +769,7 @@ type FixturesWeatherMeta struct {
 	Media *string `json:"media,omitempty"`
 }
 
-// Weather: Baseball: the weather at the ballpark (observation, then forecast), metric units. Other sports: 200 with an empty list.
+// Weather: Baseball, football and American football: the weather at the venue (observation, then forecast), metric units. Other sports: 200 with an empty list.
 //
 // GET /v2/fixtures/{id}/weather (fixtures.weather).
 func (s *FixturesService) Weather(ctx context.Context, id int64) (*Response[[]WeatherObservation, FixturesWeatherMeta], error) {

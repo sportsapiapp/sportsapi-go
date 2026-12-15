@@ -180,6 +180,16 @@ type PlayersStatisticsMeta struct {
 	League *int64  `json:"league,omitempty"`
 	Season *int64  `json:"season,omitempty"`
 	Type   *string `json:"type,omitempty"`
+	// Where the statistics come from: "source" — the source’s season statistics; "lineups" — the source keeps none for this league and season (no type has any), so they are built from the player’s per-fixture lineup statistics of its finished fixtures we hold: counters summed, shares and rates recomputed from their summed parts (a field that cannot be rebuilt is left out), averageRating the mean of the rated fixtures, appearances the fixtures counted. Lineup-built types: overall, home, away. Since 2026-12-15.
+	Source *string `json:"source,omitempty"`
+	// With source "lineups": the fixtures the statistics were built from. Absent otherwise. Since 2026-12-15.
+	Fixtures *int64 `json:"fixtures,omitempty"`
+	// With source "lineups": the finished fixtures of the player’s team (the team of his latest fixture counted) in the league season — for type home / away, those on that side: the larger of the games played in the season’s table and the finished fixtures we hold (play-offs included; a season without a table, e.g. a cup, counts those we hold). Absent otherwise, and when that fixture names no team. Since 2026-12-15.
+	TeamFixtures *int64 `json:"teamFixtures,omitempty"`
+	// With source "lineups": of teamFixtures, those whose lineups we hold with player statistics. A fixture without them is missing from every player’s statistics. Absent like teamFixtures. Since 2026-12-15.
+	TeamFixturesWithLineups *int64 `json:"teamFixturesWithLineups,omitempty"`
+	// With source "lineups": true when teamFixturesWithLineups is below teamFixtures — the statistics miss fixtures whose lineups we never held, so the totals are lower than the season’s. A partial answer starts a background read of the missing fixtures’ lineups, so a later read can count more (a large season takes up to a few days). Absent like teamFixtures. Since 2026-12-15.
+	Partial *bool `json:"partial,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
 }

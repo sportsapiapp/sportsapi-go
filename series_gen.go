@@ -160,3 +160,37 @@ func (s *SeriesService) Standings(ctx context.Context, id int64, params *SeriesS
 	}
 	return call[[]SeriesStandingsRow, SeriesStandingsMeta](ctx, s.c, request{method: "GET", path: "/v2/series/" + pInt(id) + "/standings", query: q})
 }
+
+// SeriesOddsMeta is the meta of series.odds.
+type SeriesOddsMeta struct {
+	Season *int64 `json:"season,omitempty"`
+	Team   *int64 `json:"team,omitempty"`
+	Count  *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+}
+
+// SeriesOddsParams are the parameters of Series.Odds(): required ones are plain fields, optional ones pointers (Ptr).
+type SeriesOddsParams struct {
+	// A season id from /v2/series/{id}/seasons. Absent: the newest season the source lists when it has markets (next year’s prices open before its first race), else the running one (echoed in meta.season).
+	Season *int64 `json:"-"`
+	// A driver or constructor id (as in /v2/series/{id}/standings): only its own choice, in the markets that list it.
+	Team *int64 `json:"-"`
+}
+
+// Odds: Outright betting odds of a series season (motorsport): who wins the drivers’ (`champion`) and the constructors’ (`championConstructor`) championship, one bookmaker’s opening and current prices. team= keeps one driver’s or constructor’s own choice (a driver / team page). Empty when it prices none (most series, cycling, a finished season). Business and up. 18+ · Gamble responsibly. Since 2026-12-15. Business and Enterprise plans only.
+//
+// GET /v2/series/{id}/odds (series.odds).
+func (s *SeriesService) Odds(ctx context.Context, id int64, params *SeriesOddsParams) (*Response[SeriesOdds, SeriesOddsMeta], error) {
+	if params == nil {
+		params = &SeriesOddsParams{}
+	}
+	q := url.Values{}
+	if params.Season != nil {
+		qSet(q, "season", *params.Season)
+	}
+	if params.Team != nil {
+		qSet(q, "team", *params.Team)
+	}
+	return call[SeriesOdds, SeriesOddsMeta](ctx, s.c, request{method: "GET", path: "/v2/series/" + pInt(id) + "/odds", query: q})
+}

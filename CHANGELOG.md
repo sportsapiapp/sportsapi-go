@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.3.0 — 2026-12-15
+
+Regenerated from the API contract of 2026-12-15.
+
+- New operations: `GET /v2/series/{id}/odds`.
+- New field `meta.source` in the response of one operation.
+- New field `meta.fixtures` in the response of one operation.
+- New field `meta.teamFixtures` in the response of one operation.
+- New field `meta.teamFixturesWithLineups` in the response of one operation.
+- New field `meta.partial` in the response of one operation.
+- New fields: `Fixture.abandonedAtSource`, `AgencyFeaturedPlayer.highlight`, `ManagerProfile.teams`, `PlayerFixture.abandonedAtSource`, `TimelineEvent.iceHockey`.
+- New types: `RaceOddsMarketKind: values champion, championConstructor`, `AgencyHighlightKind`, `AgencyPlayerHighlight`, `SeriesOdds`, `TimelineIceHockey`.
+- Documentation of 15 types and operations updated.
+
 ## 2.2.0 — 2026-12-14
 
 Regenerated from the API contract of 2026-12-14.
