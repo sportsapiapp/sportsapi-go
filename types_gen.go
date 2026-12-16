@@ -282,6 +282,37 @@ type ScoreSide struct {
 	Errors *int64 `json:"errors"`
 }
 
+// ScoutScoreSide: One side of a ScoutScore.
+type ScoutScoreSide struct {
+	// As ScoreSide.current: sets won (tennis). Null when the newest scout row does not carry it.
+	Current *int64 `json:"current"`
+	// The score in the period in play (`ScoutScore.period`), as ScoreSide.periods holds it for that key: games in the current set (tennis). Null when the newest scout row does not carry it.
+	Period *int64 `json:"period"`
+	// As ScoreSide.point: tennis "0" | "15" | "30" | "40" | "A", tie-break points as numbers ("0"–"N"). Null when the newest scout row does not carry it (the point that wins a game).
+	Point *string `json:"point"`
+}
+
+// ScoutScore: Enterprise: the fastest available score from the live scout feed; may rarely be corrected (about 0.3 % of points); the canonical score fields remain authoritative. Each change is served by whichever arrives first, the scout feed or the canonical score; once the canonical score reaches it, the two agree. A corrected change (the scout takes it back, or the canonical score has not reached it within 30 seconds) is sent again at the canonical value. Values are copied from the scout rows, never computed; a part a row does not carry is the last value a complete row of the same game gave, or null. Since 2026-12-16; tennis.
+type ScoutScore struct {
+	Home ScoutScoreSide `json:"home"`
+	Away ScoutScoreSide `json:"away"`
+	// The period in play (period1 = the first set), keyed like ScoreSide.periods. Null when the newest scout row does not carry it.
+	Period *PeriodKey `json:"period"`
+	// The side serving. Null when the newest scout row does not say.
+	Serving *Side `json:"serving"`
+	// When the change happened: the scout row’s own time, or, for a value taken from the canonical score, when we took it.
+	At string `json:"at"`
+}
+
+// ScoutScoreEntry: One in-play fixture’s scout score (the scoutSnapshot frames of scoutScores / scoutScore:{id}). Since 2026-12-16.
+type ScoutScoreEntry struct {
+	// Our fixture id.
+	ID int64 `json:"id"`
+	// Sport slug of the fixture.
+	Sport      string     `json:"sport"`
+	ScoutScore ScoutScore `json:"scoutScore"`
+}
+
 // Clock: The match clock. Running clock (football, rugby, …): elapsed = periodOffsetSeconds + (now − periodStartedAt); minute = floor(elapsed / 60) + 1; past periodEndSeconds show periodEndSeconds / 60 + "+" + the extra minutes. Only while status.phase is inprogress. Stop clock (basketball, handball, ice hockey, …): playedSeconds as of playedAt, ticking only while `running` is true, from the later of playedAt and runningUpdatedAt (a restart carries no new reading). Set / map sports (tennis, table tennis, badminton, esports): only `periodStartedAt` (when the current set or map started), when the source sends it — often the whole clock is null; in play, a match the source sends no clock for, in any sport, has a clock with only its fixed fields (periodCount, period lengths) when the source gives the match’s defaults (table tennis, since 2026-12-15): on GET /v2/fixtures/{id} and its WebSocket deltas; lists may keep it null. Every field is null when the source does not supply it for the sport, except where the rules fix the format (bandy: 2×45 → periodCount, periodLengthSeconds, periodOffsetSeconds and periodEndSeconds filled; since 2026-11-29); the whole clock is null when there is none and once the match is over. Lists other than /fixtures/{id} may carry fewer clock fields (the static ones such as periodLengthSeconds can be null there). When a new period starts, playedSeconds / playedAt can keep the previous period’s reading until the source sends its first reading of the new one (rugby: about 30 s, 2026-11-29): in that window count from periodStartedAt — elapsed = periodOffsetSeconds (or, when null, (period − 1) × periodLengthSeconds) + (now − periodStartedAt).
 type Clock struct {
 	// When the current period’s clock started.
@@ -647,7 +678,7 @@ type Fixture struct {
 	Season *Season `json:"season"`
 	// The round, when the competition has rounds.
 	Round *Round `json:"round"`
-	// US leagues (NFL, NBA, NHL): the home side’s season record going into / during this game, as broadcasters show it next to the team ("9-4"; NHL W-L-OTL "15-5-2"). MMA (since 2026-12-14): the fighter’s professional win-draw-loss record as the source lists it on the bout (24-2-10); a list without it takes the bout’s own read’s (since 2026-12-15). Null elsewhere. Since 2026-11-20.
+	// US leagues (NFL, NBA, NHL): the home side’s season record going into / during this game, as broadcasters show it next to the team ("9-4"; NHL W-L-OTL "15-5-2"). MMA (since 2026-12-14): the fighter’s professional win-draw-loss record (24-2-10) — the fighter’s career record as the source shows it now (its newest copy we read: the bout’s own read or any list carrying the bout), not the record at the time of the bout (since 2026-12-16). Null elsewhere. Since 2026-11-20.
 	HomeRecord *SeasonRecord `json:"homeRecord"`
 	// The same for the away side. Since 2026-11-20.
 	AwayRecord *SeasonRecord `json:"awayRecord"`
@@ -781,6 +812,8 @@ type Fixture struct {
 	PlayerStatisticsAvailable *bool `json:"playerStatisticsAvailable"`
 	// True when the source has per-player heatmaps for the fixture; null when it does not say. Since 2026-11-27.
 	PlayerHeatmapAvailable *bool `json:"playerHeatmapAvailable"`
+	// Enterprise only, on REST (left out on every other plan, on widget keys and in the AI chat): the fastest available score from the live scout feed; may rarely be corrected (about 0.3 % of points); the canonical score fields remain authoritative (ScoutScore). Absent when the match is not in play or has no scout value yet. Never in WebSocket snapshots or deltas: live, it comes on the scoutScores and scoutScore:{id} channels (WsScoutScore). Since 2026-12-16 (tennis).
+	ScoutScore *ScoutScore `json:"scoutScore,omitempty"`
 }
 
 // ScoreSidePatch: The changed part of a ScoreSide.
@@ -2460,7 +2493,7 @@ type EsportsGamePlayer struct {
 	LastName *string `json:"lastName"`
 	// Counter-Strike, while the map is played: whether the player is alive in the current round (false = killed this round); null for other titles and when the source does not say. Since 2026-11-25.
 	Alive *bool `json:"alive"`
-	// The player’s role in this game.
+	// The player’s role in this game; other also when the source gives no position (every Counter-Strike player, a Dota 2 player listed without one).
 	Role EsportsRole `json:"role"`
 	// The champion / hero played.
 	Character *EsportsCharacter `json:"character"`
@@ -3664,7 +3697,7 @@ type StandingsRow struct {
 	PointsPreviousSeason *float64 `json:"pointsPreviousSeason"`
 	// An averages table: the points of the season before the previous one counted in it; 0 and null as pointsPreviousSeason. Since 2026-11-27.
 	PointsTwoSeasonsAgo *float64 `json:"pointsTwoSeasonsAgo"`
-	// The team’s last results in this competition season (up to five), oldest first, most recent last — on a home / away table its last home / away results. It agrees with the row: a result the row’s played and points do not count yet (the source updates its form at the final whistle, its table minutes later) is left out until they do, so the form can briefly hold one result fewer. Null when the source has no form for the table (computed tables, older stored rows, a failed read).
+	// The team’s last results in this competition season (up to five), oldest first, most recent last — on a home / away table its last home / away results. It agrees with the row: a result the row’s played and points do not count yet (the source updates its form at the final whistle, its table minutes later) is left out until they do, so the form can briefly hold one result fewer. Empty for a team that has played nothing in a table with form (since 2026-12-16; before, null in some competitions). Null when the source has no form for the table (computed tables, older stored rows, a failed read) or none for a team that has played.
 	Form []FormResult `json:"form"`
 }
 
@@ -4022,6 +4055,8 @@ type TeamOfTheWeekPeriod struct {
 	Round *int64 `json:"round"`
 	// The round’s name as the source writes it (kind round); null otherwise.
 	RoundName *string `json:"roundName"`
+	// True for the team of a two-legged round’s second leg (its first leg is the period of the same round with false; roundName tells them apart too, e.g. "Semifinals" and "Semifinals 2nd leg"); false otherwise.
+	SecondLeg bool `json:"secondLeg"`
 	// Start of the span (kind week / month); null for a round.
 	From *string `json:"from"`
 	// End of the span (exclusive); null for a round.
@@ -4751,7 +4786,7 @@ type PlayerFixture struct {
 	Season *Season `json:"season"`
 	// The round, when the competition has rounds.
 	Round *Round `json:"round"`
-	// US leagues (NFL, NBA, NHL): the home side’s season record going into / during this game, as broadcasters show it next to the team ("9-4"; NHL W-L-OTL "15-5-2"). MMA (since 2026-12-14): the fighter’s professional win-draw-loss record as the source lists it on the bout (24-2-10); a list without it takes the bout’s own read’s (since 2026-12-15). Null elsewhere. Since 2026-11-20.
+	// US leagues (NFL, NBA, NHL): the home side’s season record going into / during this game, as broadcasters show it next to the team ("9-4"; NHL W-L-OTL "15-5-2"). MMA (since 2026-12-14): the fighter’s professional win-draw-loss record (24-2-10) — the fighter’s career record as the source shows it now (its newest copy we read: the bout’s own read or any list carrying the bout), not the record at the time of the bout (since 2026-12-16). Null elsewhere. Since 2026-11-20.
 	HomeRecord *SeasonRecord `json:"homeRecord"`
 	// The same for the away side. Since 2026-11-20.
 	AwayRecord *SeasonRecord `json:"awayRecord"`
@@ -4885,6 +4920,8 @@ type PlayerFixture struct {
 	PlayerStatisticsAvailable *bool `json:"playerStatisticsAvailable"`
 	// True when the source has per-player heatmaps for the fixture; null when it does not say. Since 2026-11-27.
 	PlayerHeatmapAvailable *bool `json:"playerHeatmapAvailable"`
+	// Enterprise only, on REST (left out on every other plan, on widget keys and in the AI chat): the fastest available score from the live scout feed; may rarely be corrected (about 0.3 % of points); the canonical score fields remain authoritative (ScoutScore). Absent when the match is not in play or has no scout value yet. Never in WebSocket snapshots or deltas: live, it comes on the scoutScores and scoutScore:{id} channels (WsScoutScore). Since 2026-12-16 (tennis).
+	ScoutScore *ScoutScore `json:"scoutScore,omitempty"`
 	// The player’s part in this fixture; null when the source lists nothing for it.
 	PlayerMatch *PlayerMatch `json:"playerMatch"`
 }
@@ -4965,6 +5002,44 @@ const (
 	OddsSettlementHalfLose OddsSettlement = "halfLose"
 )
 
+// OddsSelectionRef: One odds source’s references for a betting choice.
+type OddsSelectionRef struct {
+	// The odds source’s own id of this selection. The source’s selection token is "<eventId>-<selectionId>": the market’s `refs.source1.eventId`, a hyphen, this id.
+	SelectionID int64 `json:"selectionId"`
+}
+
+// OddsChoiceRefs: The odds source’s own references for a betting choice, keyed by source (since 2026-12-16).
+type OddsChoiceRefs struct {
+	// `source1` is our current odds source. Absent when it gives no reference for the choice.
+	Source1 *OddsSelectionRef `json:"source1,omitempty"`
+}
+
+// OddsMarketRef: One odds source’s references for a betting market.
+type OddsMarketRef struct {
+	// The odds source’s own event id this market is listed under. An in-play market has another event id than the pre-match markets of the same fixture, and some sources list pre-match markets under more than one.
+	EventID int64 `json:"eventId"`
+}
+
+// OddsMarketRefs: The odds source’s own references for a betting market, keyed by source (since 2026-12-16).
+type OddsMarketRefs struct {
+	// `source1` is our current odds source. Absent when it gives no reference for the market.
+	Source1 *OddsMarketRef `json:"source1,omitempty"`
+}
+
+// OddsEventRef: One odds source’s event ids for a fixture.
+type OddsEventRef struct {
+	// The odds source’s event id of the fixture’s pre-match markets (that of the whole-match result or winner market where they differ; else the first pre-match market’s); null when none was seen. Kept once the pre-match markets are no longer listed.
+	PrematchEventID *int64 `json:"prematchEventId"`
+	// The odds source’s event id of the fixture’s in-play markets (chosen the same way); null until an in-play market is listed. It usually differs from `prematchEventId`.
+	LiveEventID *int64 `json:"liveEventId"`
+}
+
+// OddsProviderRefs: The odds source’s own event ids for a fixture, keyed by source (since 2026-12-16).
+type OddsProviderRefs struct {
+	// `source1` is our current odds source. Absent when it gives no event id.
+	Source1 *OddsEventRef `json:"source1,omitempty"`
+}
+
 // OddsChoice: One choice of a betting market with its price.
 type OddsChoice struct {
 	// The bookmaker’s label for the choice as the source gives it ("1", "X", "Over", "(-0.5) Arsenal", a team name).
@@ -4983,6 +5058,8 @@ type OddsChoice struct {
 	Winning *bool `json:"winning"`
 	// After settlement, how the choice ended for a bet on it: win, lose, push (a whole line landed exactly, stake back), void (the market’s rule cancels it, stake back), halfWin / halfLose (a quarter line: half the stake settled, half pushed). null before settlement, where nobody settles the market, and on a market the bookmaker settled where its flags alone cannot tell (a quarter line, or no choice flagged as won) and our final result does not agree with every flag. Since 2026-12-05.
 	Settlement *OddsSettlement `json:"settlement"`
+	// The odds source’s own selection references, keyed by source. Absent when no source gives one, on odds last read before 2026-12-16, and on widget keys and the AI chat (API keys of Business and Enterprise only).
+	Refs *OddsChoiceRefs `json:"refs,omitempty"`
 }
 
 // OddsMarket: One betting market of a fixture.
@@ -5004,9 +5081,11 @@ type OddsMarket struct {
 	Choices []OddsChoice `json:"choices"`
 	// Who set the choices’ `winning` and `settlement`: `source` (the bookmaker’s flags), `computed` (we settled it from the final, confirmed result where the bookmaker’s flags never arrive, or where they contradict that result on a market we settle unambiguously — the bookmaker’s flags are then not served — football: result, double chance, draw no bet, both teams to score, first team to score, match goals and Asian handicaps (whole, half and quarter lines) on the regular-time score, half results on that half’s score, total cards when the match had only yellow cards all to players on the pitch and the incidents and statistics agree, total corners from the statistics’ whole-match count after a regular-time finish; basketball: winner, point spread and game total on the final score (overtime included; settled only where the regulation score would settle it the same way), 1st quarter winners on that quarter’s score and half winners on that half’s score (in a quarters game quarters 1–2 or 3–4; not when level — the source settles a quarters game’s 1st half on the first quarter, so ours is served); ice hockey: the 2-way winner on the final score (overtime and shoot-out included, as the bookmaker prices it), the 3-way result on regulation, period goal totals on that period, match goal totals where regulation and the final score agree; tennis: the match winner and set winners after a completed match (not after a retirement or walkover). In-play (`live`) markets only where the line is on the whole match or period: football result, double chance, draw no bet, both teams to score, match goals and half results; basketball winner, point spread and game total; the tennis match winner — never an in-play Asian handicap (it may be on the rest of the match), next goal, cards or corners), or null = not settled (yet). Since 2026-11-12; the markets beyond football half lines since 2026-12-05.
 	SettledBy *OddsSettledBy `json:"settledBy"`
+	// The odds source’s own event reference of this market, keyed by source. Absent when no source gives one, on odds last read before 2026-12-16, and on widget keys and the AI chat (API keys of Business and Enterprise only).
+	Refs *OddsMarketRefs `json:"refs,omitempty"`
 }
 
-// Odds: Betting odds of a fixture: pre-match and in-play prices of one bookmaker (through our data source; the odds carry no bookmaker identity), opening and current, with settlement flags after the match. Since 2026-11-04. Live: the `odds:{fixtureId}` WebSocket channel (Business and Enterprise). Odds are third-party prices for information — not advice, and not an offer to bet.
+// Odds: Betting odds of a fixture: pre-match and in-play prices of one bookmaker (through our data source; the odds carry no bookmaker name), opening and current, with settlement flags after the match. Since 2026-11-04. Live: the `odds:{fixtureId}` WebSocket channel (Business and Enterprise). Odds are third-party prices for information — not advice, and not an offer to bet.
 type Odds struct {
 	// Our fixture id.
 	FixtureID int64 `json:"fixtureId"`
@@ -5014,6 +5093,8 @@ type Odds struct {
 	UpdatedAt *string `json:"updatedAt"`
 	// Every market the bookmaker lists for the fixture, in its order. Empty when it lists none (a minor league, a match too far ahead, a finished match whose odds were withdrawn).
 	Markets []OddsMarket `json:"markets"`
+	// The odds source’s own event ids for the fixture, keyed by source: the pre-match and the in-play markets are listed under different event ids, and both are kept. Absent when no source gives one, on odds last read before 2026-12-16, and on widget keys and the AI chat (API keys of Business and Enterprise only).
+	ProviderRefs *OddsProviderRefs `json:"providerRefs,omitempty"`
 }
 
 // RaceOddsMarketKind: What a race betting market prices.
@@ -5072,7 +5153,7 @@ type RaceOddsMarket struct {
 	Choices []RaceOddsChoice `json:"choices"`
 }
 
-// RaceOdds: Betting odds of a race weekend (motorsport): outright prices of one bookmaker for the race, qualifying and practice sessions, opening and current (through our data source; the odds carry no bookmaker identity). Since 2026-11-20. REST only. Odds are third-party prices for information — not advice, and not an offer to bet. 18+ · Gamble responsibly.
+// RaceOdds: Betting odds of a race weekend (motorsport): outright prices of one bookmaker for the race, qualifying and practice sessions, opening and current (through our data source; the odds carry no bookmaker name). Since 2026-11-20. REST only. Odds are third-party prices for information — not advice, and not an offer to bet. 18+ · Gamble responsibly.
 type RaceOdds struct {
 	// Our race id.
 	RaceID int64 `json:"raceId"`
@@ -5082,7 +5163,7 @@ type RaceOdds struct {
 	Markets []RaceOddsMarket `json:"markets"`
 }
 
-// SeriesOdds: Outright betting odds of a series season (motorsport): who wins the drivers’ and the constructors’ championship, one bookmaker’s opening and current prices (through our data source; the odds carry no bookmaker identity). Since 2026-12-15. REST only. Odds are third-party prices for information — not advice, and not an offer to bet. 18+ · Gamble responsibly.
+// SeriesOdds: Outright betting odds of a series season (motorsport): who wins the drivers’ and the constructors’ championship, one bookmaker’s opening and current prices (through our data source; the odds carry no bookmaker name). Since 2026-12-15. REST only. Odds are third-party prices for information — not advice, and not an offer to bet. 18+ · Gamble responsibly.
 type SeriesOdds struct {
 	// Our series id.
 	SeriesID int64 `json:"seriesId"`
@@ -5117,6 +5198,8 @@ type LeagueOddsChoice struct {
 	OpeningFractional *string `json:"openingFractional"`
 	// The price when the market opened, decimal.
 	OpeningDecimal *float64 `json:"openingDecimal"`
+	// The odds source’s own selection references, keyed by source. Absent when no source gives one, on odds last read before 2026-12-16, and on widget keys and the AI chat (API keys of Business and Enterprise only).
+	Refs *OddsChoiceRefs `json:"refs,omitempty"`
 }
 
 // LeagueOddsMarket: One outright betting market of a league season.
@@ -5132,7 +5215,7 @@ type LeagueOddsMarket struct {
 	Choices []LeagueOddsChoice `json:"choices"`
 }
 
-// LeagueOdds: Outright betting odds of a league season (who wins the league or competition): prices of one bookmaker, opening and current (through our data source; the odds carry no bookmaker identity). Since 2026-11-23. REST only. Odds are third-party prices for information — not advice, and not an offer to bet. 18+ · Gamble responsibly.
+// LeagueOdds: Outright betting odds of a league season (who wins the league or competition): prices of one bookmaker, opening and current (through our data source; the odds carry no bookmaker name). Since 2026-11-23. REST only. Odds are third-party prices for information — not advice, and not an offer to bet. 18+ · Gamble responsibly.
 type LeagueOdds struct {
 	// Our league id.
 	LeagueID int64 `json:"leagueId"`
@@ -8248,6 +8331,32 @@ type WsTrackingStatus struct {
 	Final bool `json:"final"`
 	// The post-match data was read: re-read the REST tracking endpoints for the final events, timeline and player names.
 	Complete bool `json:"complete"`
+}
+
+// WsScoutSnapshot: scoutScores / scoutScore:{fixtureId} (Enterprise, since 2026-12-16): the scout scores held, sent on subscribe and on resync in place of a snapshot frame (these channels never send `snapshot`). It comes right after a `subscribed` frame (replayed 0) whose seq it is at, and carries no seq of its own; the next scoutScore frame has that seq + 1. Replace what you hold for the channel.
+type WsScoutSnapshot struct {
+	Type    string `json:"type"`
+	Channel string `json:"channel"`
+	// Server time, Unix milliseconds.
+	Ts int64 `json:"ts"`
+	// scoutScores: ScoutScoreEntry[], every in-play fixture with a scout score; scoutScore:{id}: ScoutScoreEntry, or null when the fixture has none now.
+	Data json.RawMessage `json:"data"`
+}
+
+// WsScoutScore: scoutScores / scoutScore:{fixtureId} (Enterprise, since 2026-12-16): a fixture’s scout score changed — the fastest available score from the live scout feed; may rarely be corrected (about 0.3 % of points); the canonical score fields remain authoritative. Replace the one you hold for the fixture. Only these channels carry it; no other channel’s frames or seq change because of it.
+type WsScoutScore struct {
+	Type    string `json:"type"`
+	Channel string `json:"channel"`
+	// Previous seq + 1 on this channel (its own sequence: no other channel’s frames share it).
+	Seq int64 `json:"seq"`
+	// Server time, Unix milliseconds.
+	Ts int64 `json:"ts"`
+	// Our fixture id.
+	ID int64 `json:"id"`
+	// Sport slug of the fixture.
+	Sport string `json:"sport"`
+	// The new scout score, whole; null: the fixture has none any more (it is over, or its scout score was withdrawn) — drop it.
+	ScoutScore *ScoutScore `json:"scoutScore"`
 }
 
 // WsUnsubscribed: Confirms an unsubscribe.

@@ -245,25 +245,45 @@ func (s *Stream) Channels() []string {
 // Fixtures returns the fixtures a list channel (livescores, sport:{slug}, league:{id}, team:{id}) holds
 // now, by id.
 func (s *Stream) Fixtures(channel string) ([]Fixture, error) {
+	if isScoutChannel(channel) {
+		return nil, nil
+	}
+	raw, err := s.listJSON(channel)
+	if err != nil {
+		return nil, err
+	}
+	var out []Fixture
+	return out, json.Unmarshal(raw, &out)
+}
+
+// listJSON is a list-held channel's entries as a JSON array, by id.
+func (s *Stream) listJSON(channel string) ([]byte, error) {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	held := s.lists[channel]
 	ids := make([]int64, 0, len(held))
 	for id := range held {
 		ids = append(ids, id)
 	}
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
-	raw, err := json.Marshal(func() []map[string]any {
+	return json.Marshal(func() []map[string]any {
 		out := make([]map[string]any, 0, len(ids))
 		for _, id := range ids {
 			out = append(out, held[id])
 		}
 		return out
 	}())
-	s.mu.Unlock()
+}
+
+// ScoutScores returns the scout scores a scoutScores or scoutScore:{id} channel holds now, by fixture id
+// (Enterprise; since 2026-12-16): the fastest available score from the live scout feed; may rarely be
+// corrected (about 0.3 % of points); the canonical score fields remain authoritative.
+func (s *Stream) ScoutScores(channel string) ([]ScoutScoreEntry, error) {
+	var out []ScoutScoreEntry
+	raw, err := s.listJSON(channel)
 	if err != nil {
 		return nil, err
 	}
-	var out []Fixture
 	return out, json.Unmarshal(raw, &out)
 }
 
@@ -300,7 +320,7 @@ func (s *Stream) Tracking(channel string) (*TrackingSnapshot, error) {
 func (s *Stream) State(channel string) any {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if isListChannel(channel) {
+	if isListChannel(channel) || isScoutChannel(channel) {
 		held := s.lists[channel]
 		ids := make([]int64, 0, len(held))
 		for id := range held {
@@ -327,6 +347,11 @@ func (s *Stream) single(channel string, into any) error {
 		return err
 	}
 	return json.Unmarshal(raw, into)
+}
+
+// isScoutChannel: scoutScores and scoutScore:{id} (Enterprise, 2026-12-16), held like a list: one entry per fixture id.
+func isScoutChannel(ch string) bool {
+	return ch == "scoutScores" || strings.HasPrefix(ch, "scoutScore:")
 }
 
 func isListChannel(ch string) bool {
@@ -586,6 +611,8 @@ type envelope struct {
 	UpdatedAt json.RawMessage `json:"updatedAt"`
 	Markets   json.RawMessage `json:"markets"`
 	Removed   json.RawMessage `json:"removed"`
+	// scoutScore frames (scoutScores / scoutScore:{id}, Enterprise, 2026-12-16).
+	ScoutScore json.RawMessage `json:"scoutScore"`
 }
 
 // handle updates seqs and state from one frame; it returns the frame and the channel to
@@ -611,8 +638,32 @@ func (s *Stream) handle(msg []byte) (Frame, string) {
 		s.lastSeq[ch] = *e.Seq
 	}
 	list := isListChannel(ch)
+	scout := isScoutChannel(ch)
 	switch e.Type {
+	case "scoutSnapshot":
+		// The scout channels' state (no seq: the subscribed frame just before it gave it).
+		// scoutScores: ScoutScoreEntry[]; scoutScore:{id}: one entry or null.
+		if scout {
+			var items []map[string]any
+			if json.Unmarshal(e.Data, &items) != nil {
+				var one map[string]any
+				if json.Unmarshal(e.Data, &one) == nil && one != nil {
+					items = []map[string]any{one}
+				}
+			}
+			held := map[int64]map[string]any{}
+			for _, it := range items {
+				if id, ok := numID(it["id"]); ok {
+					held[id] = it
+				}
+			}
+			s.lists[ch] = held
+		}
 	case "snapshot":
+		if scout {
+			// Never sent on the scout channels (their state is a scoutSnapshot).
+			break
+		}
 		if list {
 			var items []map[string]any
 			_ = json.Unmarshal(e.Data, &items)
@@ -690,6 +741,24 @@ func (s *Stream) handle(msg []byte) (Frame, string) {
 			_ = json.Unmarshal(e.Markets, &markets)
 			_ = json.Unmarshal(e.Removed, &removed)
 			MergeOdds(cur, updatedAt, markets, removed)
+		}
+	case "scoutScore":
+		if scout && e.ID != nil {
+			var score map[string]any
+			_ = json.Unmarshal(e.ScoutScore, &score)
+			if score == nil {
+				delete(s.lists[ch], *e.ID)
+			} else {
+				if s.lists[ch] == nil {
+					s.lists[ch] = map[int64]map[string]any{}
+				}
+				var sport any
+				var frame map[string]any
+				if json.Unmarshal(msg, &frame) == nil {
+					sport = frame["sport"]
+				}
+				s.lists[ch][*e.ID] = map[string]any{"id": *e.ID, "sport": sport, "scoutScore": score}
+			}
 		}
 	case "ball", "trackedEvent", "timelineEvent", "trackingStatus", "scoutSpots", "rallyEvent":
 		// tracking:{id} (2026-11-12).

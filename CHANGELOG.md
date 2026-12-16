@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.4.0 — 2026-12-16
+
+Regenerated from the API contract of 2026-12-16.
+
+- New fields: `Fixture.scoutScore`, `TeamOfTheWeekPeriod.secondLeg`, `PlayerFixture.scoutScore`, `OddsChoice.refs`, `OddsMarket.refs`, `Odds.providerRefs`, `LeagueOddsChoice.refs`.
+- New types: `ScoutScoreSide`, `ScoutScore`, `ScoutScoreEntry`, `OddsSelectionRef`, `OddsChoiceRefs`, `OddsMarketRef`, `OddsMarketRefs`, `OddsEventRef`, `OddsProviderRefs`, `WsScoutSnapshot`, `WsScoutScore`.
+- Documentation of 7 types and operations updated.
+- Stream: the Enterprise channels `scoutScores` and `scoutScore:{id}` (since 2026-12-16) are held as one entry per fixture, read with `Stream.ScoutScores(channel)` (and `State`): a `scoutSnapshot` frame (their state, after a `subscribed` frame carrying the seq) replaces the set, each `scoutScore` frame replaces its fixture's entry, `null` drops it. The fastest available score from the live scout feed; may rarely be corrected (about 0.3 % of points); the canonical score fields remain authoritative.
+
 ## 2.3.0 — 2026-12-15
 
 Regenerated from the API contract of 2026-12-15.

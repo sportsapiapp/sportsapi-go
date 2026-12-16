@@ -3,7 +3,7 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "SportsAPI",
-    "version": "2026-12-15",
+    "version": "2026-12-16",
     "description": "Sports data REST API. Every response is `{ data, meta }`; errors are `{ error: { code, message } }`. Ids are SportsAPI ids. Field meanings, units and every enum value are in the component schemas (and the data dictionary at https://sportsapi.app/docs). The WebSocket stream is documented there too."
   },
   "servers": [
@@ -28710,6 +28710,128 @@
         "additionalProperties": false,
         "description": "One side’s score."
       },
+      "ScoutScoreSide": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "As ScoreSide.current: sets won (tennis). Null when the newest scout row does not carry it."
+          },
+          "period": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The score in the period in play (`ScoutScore.period`), as ScoreSide.periods holds it for that key: games in the current set (tennis). Null when the newest scout row does not carry it."
+          },
+          "point": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "As ScoreSide.point: tennis \"0\" | \"15\" | \"30\" | \"40\" | \"A\", tie-break points as numbers (\"0\"–\"N\"). Null when the newest scout row does not carry it (the point that wins a game)."
+          }
+        },
+        "required": [
+          "current",
+          "period",
+          "point"
+        ],
+        "additionalProperties": false,
+        "description": "One side of a ScoutScore."
+      },
+      "ScoutScore": {
+        "type": "object",
+        "properties": {
+          "home": {
+            "$ref": "#/components/schemas/ScoutScoreSide"
+          },
+          "away": {
+            "$ref": "#/components/schemas/ScoutScoreSide"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeriodKey"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The period in play (period1 = the first set), keyed like ScoreSide.periods. Null when the newest scout row does not carry it."
+          },
+          "serving": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Side"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The side serving. Null when the newest scout row does not say."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When the change happened: the scout row’s own time, or, for a value taken from the canonical score, when we took it."
+          }
+        },
+        "required": [
+          "home",
+          "away",
+          "period",
+          "serving",
+          "at"
+        ],
+        "additionalProperties": false,
+        "description": "Enterprise: the fastest available score from the live scout feed; may rarely be corrected (about 0.3 % of points); the canonical score fields remain authoritative. Each change is served by whichever arrives first, the scout feed or the canonical score; once the canonical score reaches it, the two agree. A corrected change (the scout takes it back, or the canonical score has not reached it within 30 seconds) is sent again at the canonical value. Values are copied from the scout rows, never computed; a part a row does not carry is the last value a complete row of the same game gave, or null. Since 2026-12-16; tennis."
+      },
+      "ScoutScoreEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Our fixture id."
+          },
+          "sport": {
+            "type": "string",
+            "description": "Sport slug of the fixture."
+          },
+          "scoutScore": {
+            "$ref": "#/components/schemas/ScoutScore"
+          }
+        },
+        "required": [
+          "id",
+          "sport",
+          "scoutScore"
+        ],
+        "additionalProperties": false,
+        "description": "One in-play fixture’s scout score (the scoutSnapshot frames of scoutScores / scoutScore:{id}). Since 2026-12-16."
+      },
       "Clock": {
         "type": "object",
         "properties": {
@@ -30006,7 +30128,7 @@
                 "type": "null"
               }
             ],
-            "description": "US leagues (NFL, NBA, NHL): the home side’s season record going into / during this game, as broadcasters show it next to the team (\"9-4\"; NHL W-L-OTL \"15-5-2\"). MMA (since 2026-12-14): the fighter’s professional win-draw-loss record as the source lists it on the bout (24-2-10); a list without it takes the bout’s own read’s (since 2026-12-15). Null elsewhere. Since 2026-11-20."
+            "description": "US leagues (NFL, NBA, NHL): the home side’s season record going into / during this game, as broadcasters show it next to the team (\"9-4\"; NHL W-L-OTL \"15-5-2\"). MMA (since 2026-12-14): the fighter’s professional win-draw-loss record (24-2-10) — the fighter’s career record as the source shows it now (its newest copy we read: the bout’s own read or any list carrying the bout), not the record at the time of the bout (since 2026-12-16). Null elsewhere. Since 2026-11-20."
           },
           "awayRecord": {
             "anyOf": [
@@ -30744,6 +30866,10 @@
               }
             ],
             "description": "True when the source has per-player heatmaps for the fixture; null when it does not say. Since 2026-11-27."
+          },
+          "scoutScore": {
+            "description": "Enterprise only, on REST (left out on every other plan, on widget keys and in the AI chat): the fastest available score from the live scout feed; may rarely be corrected (about 0.3 % of points); the canonical score fields remain authoritative (ScoutScore). Absent when the match is not in play or has no scout value yet. Never in WebSocket snapshots or deltas: live, it comes on the scoutScores and scoutScore:{id} channels (WsScoutScore). Since 2026-12-16 (tennis).",
+            "$ref": "#/components/schemas/ScoutScore"
           }
         },
         "required": [
@@ -36735,7 +36861,7 @@
           "offlane": "Offlane (Dota 2 position 3).",
           "softSupport": "Soft support (Dota 2 position 4).",
           "hardSupport": "Hard support (Dota 2 position 5).",
-          "other": "A role not listed here, or a title without roles (Counter-Strike)."
+          "other": "A role not listed here, a title without roles (Counter-Strike), or a player the source gives no position."
         }
       },
       "EsportsCharacter": {
@@ -36812,7 +36938,7 @@
             "description": "Counter-Strike, while the map is played: whether the player is alive in the current round (false = killed this round); null for other titles and when the source does not say. Since 2026-11-25."
           },
           "role": {
-            "description": "The player’s role in this game.",
+            "description": "The player’s role in this game; other also when the source gives no position (every Counter-Strike player, a Dota 2 player listed without one).",
             "$ref": "#/components/schemas/EsportsRole"
           },
           "character": {
@@ -42218,7 +42344,7 @@
                 "type": "null"
               }
             ],
-            "description": "The team’s last results in this competition season (up to five), oldest first, most recent last — on a home / away table its last home / away results. It agrees with the row: a result the row’s played and points do not count yet (the source updates its form at the final whistle, its table minutes later) is left out until they do, so the form can briefly hold one result fewer. Null when the source has no form for the table (computed tables, older stored rows, a failed read)."
+            "description": "The team’s last results in this competition season (up to five), oldest first, most recent last — on a home / away table its last home / away results. It agrees with the row: a result the row’s played and points do not count yet (the source updates its form at the final whistle, its table minutes later) is left out until they do, so the form can briefly hold one result fewer. Empty for a team that has played nothing in a table with form (since 2026-12-16; before, null in some competitions). Null when the source has no form for the table (computed tables, older stored rows, a failed read) or none for a team that has played."
           }
         },
         "required": [
@@ -43839,6 +43965,10 @@
             ],
             "description": "The round’s name as the source writes it (kind round); null otherwise."
           },
+          "secondLeg": {
+            "type": "boolean",
+            "description": "True for the team of a two-legged round’s second leg (its first leg is the period of the same round with false; roundName tells them apart too, e.g. \"Semifinals\" and \"Semifinals 2nd leg\"); false otherwise."
+          },
           "from": {
             "anyOf": [
               {
@@ -43885,6 +44015,7 @@
           "sequence",
           "round",
           "roundName",
+          "secondLeg",
           "from",
           "to",
           "publishedAt"
@@ -47167,7 +47298,7 @@
                 "type": "null"
               }
             ],
-            "description": "US leagues (NFL, NBA, NHL): the home side’s season record going into / during this game, as broadcasters show it next to the team (\"9-4\"; NHL W-L-OTL \"15-5-2\"). MMA (since 2026-12-14): the fighter’s professional win-draw-loss record as the source lists it on the bout (24-2-10); a list without it takes the bout’s own read’s (since 2026-12-15). Null elsewhere. Since 2026-11-20."
+            "description": "US leagues (NFL, NBA, NHL): the home side’s season record going into / during this game, as broadcasters show it next to the team (\"9-4\"; NHL W-L-OTL \"15-5-2\"). MMA (since 2026-12-14): the fighter’s professional win-draw-loss record (24-2-10) — the fighter’s career record as the source shows it now (its newest copy we read: the bout’s own read or any list carrying the bout), not the record at the time of the bout (since 2026-12-16). Null elsewhere. Since 2026-11-20."
           },
           "awayRecord": {
             "anyOf": [
@@ -47906,6 +48037,10 @@
             ],
             "description": "True when the source has per-player heatmaps for the fixture; null when it does not say. Since 2026-11-27."
           },
+          "scoutScore": {
+            "description": "Enterprise only, on REST (left out on every other plan, on widget keys and in the AI chat): the fastest available score from the live scout feed; may rarely be corrected (about 0.3 % of points); the canonical score fields remain authoritative (ScoutScore). Absent when the match is not in play or has no scout value yet. Never in WebSocket snapshots or deltas: live, it comes on the scoutScores and scoutScore:{id} channels (WsScoutScore). Since 2026-12-16 (tennis).",
+            "$ref": "#/components/schemas/ScoutScore"
+          },
           "playerMatch": {
             "anyOf": [
               {
@@ -48124,6 +48259,108 @@
           "halfLose": "Quarter line: half the stake lost, the other half pushed and returned (`winning` false)."
         }
       },
+      "OddsSelectionRef": {
+        "type": "object",
+        "properties": {
+          "selectionId": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The odds source’s own id of this selection. The source’s selection token is \"<eventId>-<selectionId>\": the market’s `refs.source1.eventId`, a hyphen, this id."
+          }
+        },
+        "required": [
+          "selectionId"
+        ],
+        "additionalProperties": false,
+        "description": "One odds source’s references for a betting choice."
+      },
+      "OddsChoiceRefs": {
+        "type": "object",
+        "properties": {
+          "source1": {
+            "description": "`source1` is our current odds source. Absent when it gives no reference for the choice.",
+            "$ref": "#/components/schemas/OddsSelectionRef"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The odds source’s own references for a betting choice, keyed by source (since 2026-12-16)."
+      },
+      "OddsMarketRef": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The odds source’s own event id this market is listed under. An in-play market has another event id than the pre-match markets of the same fixture, and some sources list pre-match markets under more than one."
+          }
+        },
+        "required": [
+          "eventId"
+        ],
+        "additionalProperties": false,
+        "description": "One odds source’s references for a betting market."
+      },
+      "OddsMarketRefs": {
+        "type": "object",
+        "properties": {
+          "source1": {
+            "description": "`source1` is our current odds source. Absent when it gives no reference for the market.",
+            "$ref": "#/components/schemas/OddsMarketRef"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The odds source’s own references for a betting market, keyed by source (since 2026-12-16)."
+      },
+      "OddsEventRef": {
+        "type": "object",
+        "properties": {
+          "prematchEventId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The odds source’s event id of the fixture’s pre-match markets (that of the whole-match result or winner market where they differ; else the first pre-match market’s); null when none was seen. Kept once the pre-match markets are no longer listed."
+          },
+          "liveEventId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The odds source’s event id of the fixture’s in-play markets (chosen the same way); null until an in-play market is listed. It usually differs from `prematchEventId`."
+          }
+        },
+        "required": [
+          "prematchEventId",
+          "liveEventId"
+        ],
+        "additionalProperties": false,
+        "description": "One odds source’s event ids for a fixture."
+      },
+      "OddsProviderRefs": {
+        "type": "object",
+        "properties": {
+          "source1": {
+            "description": "`source1` is our current odds source. Absent when it gives no event id.",
+            "$ref": "#/components/schemas/OddsEventRef"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The odds source’s own event ids for a fixture, keyed by source (since 2026-12-16)."
+      },
       "OddsChoice": {
         "type": "object",
         "properties": {
@@ -48206,6 +48443,10 @@
               }
             ],
             "description": "After settlement, how the choice ended for a bet on it: win, lose, push (a whole line landed exactly, stake back), void (the market’s rule cancels it, stake back), halfWin / halfLose (a quarter line: half the stake settled, half pushed). null before settlement, where nobody settles the market, and on a market the bookmaker settled where its flags alone cannot tell (a quarter line, or no choice flagged as won) and our final result does not agree with every flag. Since 2026-12-05."
+          },
+          "refs": {
+            "description": "The odds source’s own selection references, keyed by source. Absent when no source gives one, on odds last read before 2026-12-16, and on widget keys and the AI chat (API keys of Business and Enterprise only).",
+            "$ref": "#/components/schemas/OddsChoiceRefs"
           }
         },
         "required": [
@@ -48284,6 +48525,10 @@
               }
             ],
             "description": "Who set the choices’ `winning` and `settlement`: `source` (the bookmaker’s flags), `computed` (we settled it from the final, confirmed result where the bookmaker’s flags never arrive, or where they contradict that result on a market we settle unambiguously — the bookmaker’s flags are then not served — football: result, double chance, draw no bet, both teams to score, first team to score, match goals and Asian handicaps (whole, half and quarter lines) on the regular-time score, half results on that half’s score, total cards when the match had only yellow cards all to players on the pitch and the incidents and statistics agree, total corners from the statistics’ whole-match count after a regular-time finish; basketball: winner, point spread and game total on the final score (overtime included; settled only where the regulation score would settle it the same way), 1st quarter winners on that quarter’s score and half winners on that half’s score (in a quarters game quarters 1–2 or 3–4; not when level — the source settles a quarters game’s 1st half on the first quarter, so ours is served); ice hockey: the 2-way winner on the final score (overtime and shoot-out included, as the bookmaker prices it), the 3-way result on regulation, period goal totals on that period, match goal totals where regulation and the final score agree; tennis: the match winner and set winners after a completed match (not after a retirement or walkover). In-play (`live`) markets only where the line is on the whole match or period: football result, double chance, draw no bet, both teams to score, match goals and half results; basketball winner, point spread and game total; the tennis match winner — never an in-play Asian handicap (it may be on the rest of the match), next goal, cards or corners), or null = not settled (yet). Since 2026-11-12; the markets beyond football half lines since 2026-12-05."
+          },
+          "refs": {
+            "description": "The odds source’s own event reference of this market, keyed by source. Absent when no source gives one, on odds last read before 2026-12-16, and on widget keys and the AI chat (API keys of Business and Enterprise only).",
+            "$ref": "#/components/schemas/OddsMarketRefs"
           }
         },
         "required": [
@@ -48328,6 +48573,10 @@
               "$ref": "#/components/schemas/OddsMarket"
             },
             "description": "Every market the bookmaker lists for the fixture, in its order. Empty when it lists none (a minor league, a match too far ahead, a finished match whose odds were withdrawn)."
+          },
+          "providerRefs": {
+            "description": "The odds source’s own event ids for the fixture, keyed by source: the pre-match and the in-play markets are listed under different event ids, and both are kept. Absent when no source gives one, on odds last read before 2026-12-16, and on widget keys and the AI chat (API keys of Business and Enterprise only).",
+            "$ref": "#/components/schemas/OddsProviderRefs"
           }
         },
         "required": [
@@ -48336,7 +48585,7 @@
           "markets"
         ],
         "additionalProperties": false,
-        "description": "Betting odds of a fixture: pre-match and in-play prices of one bookmaker (through our data source; the odds carry no bookmaker identity), opening and current, with settlement flags after the match. Since 2026-11-04. Live: the `odds:{fixtureId}` WebSocket channel (Business and Enterprise). Odds are third-party prices for information — not advice, and not an offer to bet."
+        "description": "Betting odds of a fixture: pre-match and in-play prices of one bookmaker (through our data source; the odds carry no bookmaker name), opening and current, with settlement flags after the match. Since 2026-11-04. Live: the `odds:{fixtureId}` WebSocket channel (Business and Enterprise). Odds are third-party prices for information — not advice, and not an offer to bet."
       },
       "RaceOddsMarketKind": {
         "type": "string",
@@ -48562,7 +48811,7 @@
           "markets"
         ],
         "additionalProperties": false,
-        "description": "Betting odds of a race weekend (motorsport): outright prices of one bookmaker for the race, qualifying and practice sessions, opening and current (through our data source; the odds carry no bookmaker identity). Since 2026-11-20. REST only. Odds are third-party prices for information — not advice, and not an offer to bet. 18+ · Gamble responsibly."
+        "description": "Betting odds of a race weekend (motorsport): outright prices of one bookmaker for the race, qualifying and practice sessions, opening and current (through our data source; the odds carry no bookmaker name). Since 2026-11-20. REST only. Odds are third-party prices for information — not advice, and not an offer to bet. 18+ · Gamble responsibly."
       },
       "SeriesOdds": {
         "type": "object",
@@ -48607,7 +48856,7 @@
           "markets"
         ],
         "additionalProperties": false,
-        "description": "Outright betting odds of a series season (motorsport): who wins the drivers’ and the constructors’ championship, one bookmaker’s opening and current prices (through our data source; the odds carry no bookmaker identity). Since 2026-12-15. REST only. Odds are third-party prices for information — not advice, and not an offer to bet. 18+ · Gamble responsibly."
+        "description": "Outright betting odds of a series season (motorsport): who wins the drivers’ and the constructors’ championship, one bookmaker’s opening and current prices (through our data source; the odds carry no bookmaker name). Since 2026-12-15. REST only. Odds are third-party prices for information — not advice, and not an offer to bet. 18+ · Gamble responsibly."
       },
       "LeagueOddsMarketKind": {
         "type": "string",
@@ -48686,6 +48935,10 @@
               }
             ],
             "description": "The price when the market opened, decimal."
+          },
+          "refs": {
+            "description": "The odds source’s own selection references, keyed by source. Absent when no source gives one, on odds last read before 2026-12-16, and on widget keys and the AI chat (API keys of Business and Enterprise only).",
+            "$ref": "#/components/schemas/OddsChoiceRefs"
           }
         },
         "required": [
@@ -48778,7 +49031,7 @@
           "markets"
         ],
         "additionalProperties": false,
-        "description": "Outright betting odds of a league season (who wins the league or competition): prices of one bookmaker, opening and current (through our data source; the odds carry no bookmaker identity). Since 2026-11-23. REST only. Odds are third-party prices for information — not advice, and not an offer to bet. 18+ · Gamble responsibly."
+        "description": "Outright betting odds of a league season (who wins the league or competition): prices of one bookmaker, opening and current (through our data source; the odds carry no bookmaker name). Since 2026-11-23. REST only. Odds are third-party prices for information — not advice, and not an offer to bet. 18+ · Gamble responsibly."
       },
       "FeaturedOdds": {
         "type": "object",
@@ -60601,6 +60854,105 @@
         "additionalProperties": false,
         "description": "tracking:{fixtureId} (since 2026-11-12): the match ended (final), or its post-match data is in (complete); since 2026-12-06 also final false when the match is interrupted or suspended and when it resumes."
       },
+      "WsScoutSnapshot": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "scoutSnapshot"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "ts": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Server time, Unix milliseconds."
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ScoutScoreEntry"
+                }
+              },
+              {
+                "$ref": "#/components/schemas/ScoutScoreEntry"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "scoutScores: ScoutScoreEntry[], every in-play fixture with a scout score; scoutScore:{id}: ScoutScoreEntry, or null when the fixture has none now."
+          }
+        },
+        "required": [
+          "type",
+          "channel",
+          "ts",
+          "data"
+        ],
+        "additionalProperties": false,
+        "description": "scoutScores / scoutScore:{fixtureId} (Enterprise, since 2026-12-16): the scout scores held, sent on subscribe and on resync in place of a snapshot frame (these channels never send `snapshot`). It comes right after a `subscribed` frame (replayed 0) whose seq it is at, and carries no seq of its own; the next scoutScore frame has that seq + 1. Replace what you hold for the channel."
+      },
+      "WsScoutScore": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "scoutScore"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Previous seq + 1 on this channel (its own sequence: no other channel’s frames share it)."
+          },
+          "ts": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Server time, Unix milliseconds."
+          },
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Our fixture id."
+          },
+          "sport": {
+            "type": "string",
+            "description": "Sport slug of the fixture."
+          },
+          "scoutScore": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScoutScore"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The new scout score, whole; null: the fixture has none any more (it is over, or its scout score was withdrawn) — drop it."
+          }
+        },
+        "required": [
+          "type",
+          "channel",
+          "seq",
+          "ts",
+          "id",
+          "sport",
+          "scoutScore"
+        ],
+        "additionalProperties": false,
+        "description": "scoutScores / scoutScore:{fixtureId} (Enterprise, since 2026-12-16): a fixture’s scout score changed — the fastest available score from the live scout feed; may rarely be corrected (about 0.3 % of points); the canonical score fields remain authoritative. Replace the one you hold for the fixture. Only these channels carry it; no other channel’s frames or seq change because of it."
+      },
       "WsUnsubscribed": {
         "type": "object",
         "properties": {
@@ -60690,7 +61042,7 @@
           "unknown_channel": "Not a channel name we serve (or an unknown sport slug).",
           "channel_forbidden": "The channel is not in your plan’s grade.",
           "unknown_league": "league:{id} names a league id we never issued (use the ids of /v2/leagues and of fixtures’ league) — REST answers the same id with 404 not_found.",
-          "unknown_fixture": "fixture:{id} (or odds:{id}, since 2026-11-04, or tracking:{id}, since 2026-11-12) names a fixture id we never issued — REST answers the same id with 404 not_found. The channel is not counted.",
+          "unknown_fixture": "fixture:{id} (or odds:{id}, since 2026-11-04, tracking:{id}, since 2026-11-12, or scoutScore:{id}, since 2026-12-16) names a fixture id we never issued — REST answers the same id with 404 not_found. The channel is not counted.",
           "unknown_team": "team:{id} names a team id we never issued (use the ids of fixtures’ home / away and of /v2/teams) — REST answers the same id with 404 not_found. Since 2026-11-04.",
           "unknown_race": "race:{id} names no race (a season or session id, or one we never issued) — /v2/races/{id} answers the same id with 404. The channel is not counted.",
           "history_not_in_plan": "fixture:{id} (also odds:{id}, tracking:{id}) or race:{id} names a fixture that kicked off, or a race that started, before your plan’s history (`message` gives the first day covered) — REST answers the same id with 403 history_not_in_plan. The channel is not counted. Since 2026-11-27.",

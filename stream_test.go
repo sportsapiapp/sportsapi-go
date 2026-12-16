@@ -518,6 +518,78 @@ func TestStreamOddsState(t *testing.T) {
 	}
 }
 
+func TestStreamScoutScoreState(t *testing.T) {
+	// scoutScores / scoutScore:{id} (Enterprise, 2026-12-16): one entry per fixture; a scoutScore frame replaces it,
+	// null drops it; each channel has its own seq.
+	resyncs := make(chan map[string]any, 2)
+	proceed := make(chan struct{})
+	ws := newWSServer(t, 200, func(n int, conn *websocket.Conn, ws *wsServer) {
+		ws.recv(conn)
+		ws.recv(conn)
+		score := func(p string) string {
+			return `{"home":{"current":0,"period":3,"point":"` + p + `"},"away":{"current":0,"period":2,"point":"40"},"period":"period1","serving":"home","at":"t"}`
+		}
+		// The state: subscribed gives the seq, a seq-less scoutSnapshot the values (2026-12-16).
+		ws.send(conn, `{"type":"subscribed","channel":"scoutScores","seq":3,"ts":1,"replayed":0}`)
+		ws.send(conn, `{"type":"scoutSnapshot","channel":"scoutScores","ts":1,"data":[{"id":7,"sport":"tennis","scoutScore":`+score("30")+`},{"id":8,"sport":"tennis","scoutScore":`+score("0")+`}]}`)
+		ws.send(conn, `{"type":"subscribed","channel":"scoutScore:7","seq":9,"ts":1,"replayed":0}`)
+		ws.send(conn, `{"type":"scoutSnapshot","channel":"scoutScore:7","ts":1,"data":{"id":7,"sport":"tennis","scoutScore":`+score("30")+`}}`)
+		ws.send(conn, `{"type":"scoutScore","channel":"scoutScores","seq":4,"ts":2,"id":7,"sport":"tennis","scoutScore":`+score("40")+`}`)
+		ws.send(conn, `{"type":"scoutScore","channel":"scoutScores","seq":5,"ts":3,"id":8,"sport":"tennis","scoutScore":null}`)
+		ws.send(conn, `{"type":"scoutScore","channel":"scoutScore:7","seq":10,"ts":3,"id":7,"sport":"tennis","scoutScore":`+score("40")+`}`)
+		// A gap: one resync, answered by subscribed + scoutSnapshot; the frames then count on without another.
+		<-proceed
+		ws.send(conn, `{"type":"scoutScore","channel":"scoutScore:7","seq":13,"ts":4,"id":7,"sport":"tennis","scoutScore":`+score("A")+`}`)
+		resyncs <- ws.recv(conn)
+		ws.send(conn, `{"type":"subscribed","channel":"scoutScore:7","seq":13,"ts":5,"replayed":0}`)
+		ws.send(conn, `{"type":"scoutSnapshot","channel":"scoutScore:7","ts":5,"data":{"id":7,"sport":"tennis","scoutScore":`+score("15")+`}}`)
+		ws.send(conn, `{"type":"scoutScore","channel":"scoutScore:7","seq":14,"ts":6,"id":7,"sport":"tennis","scoutScore":`+score("30")+`}`)
+		ws.send(conn, `{"type":"scoutScore","channel":"scoutScores","seq":6,"ts":6,"id":7,"sport":"tennis","scoutScore":`+score("30")+`}`)
+		resyncs <- ws.recv(conn)
+	})
+	s, err := ws.client().Stream(context.Background(), []string{"scoutScores", "scoutScore:7"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+	waitFor(t, s, "scoutScore")
+	waitFor(t, s, "scoutScore")
+	waitFor(t, s, "scoutScore")
+	for _, ch := range []string{"scoutScores", "scoutScore:7"} {
+		got, err := s.ScoutScores(ch)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(got) != 1 || got[0].ID != 7 || got[0].ScoutScore.Home.Point == nil || *got[0].ScoutScore.Home.Point != "40" {
+			t.Fatalf("%s: %+v", ch, got)
+		}
+	}
+	if fx, _ := s.Fixtures("scoutScores"); len(fx) != 0 {
+		t.Errorf("fixtures of a scout channel: %v", fx)
+	}
+	close(proceed)
+	select {
+	case r := <-resyncs:
+		if r["type"] != "resync" || r["channel"] != "scoutScore:7" {
+			t.Fatalf("after the gap: %v", r)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("no resync after the gap")
+	}
+	for range 3 {
+		waitFor(t, s, "scoutScore")
+	}
+	got, err := s.ScoutScores("scoutScore:7")
+	if err != nil || len(got) != 1 || *got[0].ScoutScore.Home.Point != "30" {
+		t.Fatalf("after the resync: %+v %v", got, err)
+	}
+	select {
+	case r := <-resyncs:
+		t.Fatalf("a second frame after the resync: %v", r)
+	case <-time.After(200 * time.Millisecond):
+	}
+}
+
 func TestStreamTrackingState(t *testing.T) {
 	// tracking:{id} (2026-11-12): the snapshot is a TrackingSnapshot; ball frames append, tracked events
 	// are added by key, a status updates the summary.
