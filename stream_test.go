@@ -187,6 +187,43 @@ func TestStreamRemovedFrameDropsTheFixture(t *testing.T) {
 	}
 }
 
+func TestStreamRestoredFrameRebuildsTheFixture(t *testing.T) {
+	// The source brought it back (2026-12-16): a fixture channel resyncs; a list waits for its fixture frame.
+	asked := make(chan map[string]any, 1)
+	ws := newWSServer(t, 200, func(n int, conn *websocket.Conn, ws *wsServer) {
+		ws.recv(conn)
+		ws.recv(conn)
+		ws.send(conn, `{"type":"snapshot","channel":"livescores","seq":10,"ts":1,"data":[`+fixtureJSON(1, 0)+`,`+fixtureJSON(2, 0)+`]}`)
+		ws.send(conn, `{"type":"snapshot","channel":"fixture:2","seq":5,"ts":1,"data":`+fixtureJSON(2, 0)+`}`)
+		ws.send(conn, `{"type":"removed","channel":"livescores","seq":11,"ts":1,"id":2,"sport":"football","reason":"source_removed"}`)
+		ws.send(conn, `{"type":"removed","channel":"fixture:2","seq":6,"ts":1,"id":2,"sport":"football","reason":"source_removed"}`)
+		ws.send(conn, `{"type":"restored","channel":"livescores","seq":12,"ts":1,"id":2,"sport":"football"}`)
+		ws.send(conn, `{"type":"restored","channel":"fixture:2","seq":7,"ts":1,"id":2,"sport":"football"}`)
+		asked <- ws.recv(conn)
+		ws.send(conn, `{"type":"snapshot","channel":"fixture:2","seq":8,"ts":1,"data":`+fixtureJSON(2, 0)+`}`)
+		ws.send(conn, `{"type":"fixture","channel":"livescores","seq":13,"ts":1,"id":2,"sport":"football","data":`+fixtureJSON(2, 0)+`}`)
+		ws.send(conn, `{"type":"ping","ts":1}`)
+		ws.recv(conn)
+	})
+	s, err := ws.client().Stream(context.Background(), []string{"livescores", "fixture:2"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+	waitFor(t, s, "ping")
+	if f := <-asked; f["type"] != "resync" || f["channel"] != "fixture:2" {
+		t.Errorf("after restored the client sent %v, want a resync of fixture:2", f)
+	}
+	one, err := s.Fixture("fixture:2")
+	if err != nil || one == nil || one.ID != 2 {
+		t.Errorf("fixture:2 not rebuilt: %+v %v", one, err)
+	}
+	fx, err := s.Fixtures("livescores")
+	if err != nil || len(fx) != 2 {
+		t.Errorf("livescores %+v %v", fx, err)
+	}
+}
+
 func TestStreamGapResyncAndReconnectReplay(t *testing.T) {
 	second := make(chan map[string]any, 1)
 	ws := newWSServer(t, 200, func(n int, conn *websocket.Conn, ws *wsServer) {

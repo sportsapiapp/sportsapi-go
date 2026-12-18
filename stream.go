@@ -696,6 +696,12 @@ func (s *Stream) handle(msg []byte) (Frame, string) {
 		} else if strings.HasPrefix(ch, "fixture:") {
 			s.singles[ch] = nil
 		}
+	case "restored":
+		// The source brought a removed fixture back (since 2026-12-16). A list gets it again in its fixture frame; a
+		// fixture channel holds nil, which deltas cannot merge into, so it asks for a fresh snapshot.
+		if strings.HasPrefix(ch, "fixture:") {
+			resync = ch
+		}
 	case "delta":
 		var changes map[string]any
 		if json.Unmarshal(e.Changes, &changes) != nil || e.ID == nil {

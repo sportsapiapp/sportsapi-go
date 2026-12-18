@@ -3,7 +3,7 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "SportsAPI",
-    "version": "2026-12-16",
+    "version": "2026-12-17",
     "description": "Sports data REST API. Every response is `{ data, meta }`; errors are `{ error: { code, message } }`. Ids are SportsAPI ids. Field meanings, units and every enum value are in the component schemas (and the data dictionary at https://sportsapi.app/docs). The WebSocket stream is documented there too."
   },
   "servers": [
@@ -748,7 +748,7 @@
         "tags": [
           "fixtures"
         ],
-        "summary": "Fixtures kicking off on one UTC day — one league, one category (a country, region or tour: every league of it in one call), one country of a sport, a sport ten leagues per page, or (without sport, league or category; since 2026-11-24) every sport: the sports in a fixed order, each sport’s leagues as its day lists them, ten leagues a page across sports, walked with cursor (thousands of fixtures on a busy day; /v2/fixtures/summary has the same in brief). A fixture appears once per answer: one the source moved to another league, still in the old league’s list until that is read again, is served from the list read last (since 2026-11-29).",
+        "summary": "Fixtures kicking off on one UTC day — one league, one category (a country, region or tour: every league of it in one call), one country of a sport, a sport ten leagues per page, or (without sport, league or category; since 2026-11-24) every sport: the sports in a fixed order, each sport’s leagues as its day lists them, ten leagues a page across sports, walked with cursor (thousands of fixtures on a busy day; /v2/fixtures/summary has the same in brief). A fixture appears once in a whole day walk, over every page of its cursor, under its own league (the one /v2/fixtures/{id} gives): a list the source still keeps it in after moving it to another league leaves it out (since 2026-12-16; once per answer since 2026-11-29); a single league’s or category’s day keeps it unless its own league’s row is in the same answer.",
         "security": [
           {
             "apiKey": []
@@ -8415,6 +8415,12 @@
                         "count": {
                           "type": "integer"
                         },
+                        "supportStaff": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/SupportStaffMember"
+                          }
+                        },
                         "media": {
                           "anyOf": [
                             {
@@ -8844,7 +8850,8 @@
                 "regularSeason",
                 "playoffs",
                 "mainDraw",
-                "top16"
+                "top16",
+                "qualification"
               ]
             }
           }
@@ -9022,7 +9029,8 @@
                 "regularSeason",
                 "playoffs",
                 "mainDraw",
-                "top16"
+                "top16",
+                "qualification"
               ]
             }
           }
@@ -9200,7 +9208,8 @@
                 "regularSeason",
                 "playoffs",
                 "mainDraw",
-                "top16"
+                "top16",
+                "qualification"
               ]
             }
           }
@@ -9394,7 +9403,8 @@
                 "regularSeason",
                 "playoffs",
                 "mainDraw",
-                "top16"
+                "top16",
+                "qualification"
               ]
             }
           }
@@ -9568,7 +9578,8 @@
                 "regularSeason",
                 "playoffs",
                 "mainDraw",
-                "top16"
+                "top16",
+                "qualification"
               ]
             }
           },
@@ -10595,7 +10606,8 @@
                 "regularSeason",
                 "playoffs",
                 "mainDraw",
-                "top16"
+                "top16",
+                "qualification"
               ]
             }
           }
@@ -11968,7 +11980,8 @@
                 "regularSeason",
                 "playoffs",
                 "mainDraw",
-                "top16"
+                "top16",
+                "qualification"
               ]
             }
           },
@@ -12194,7 +12207,8 @@
                 "regularSeason",
                 "playoffs",
                 "mainDraw",
-                "top16"
+                "top16",
+                "qualification"
               ]
             }
           },
@@ -14394,7 +14408,8 @@
                 "regularSeason",
                 "playoffs",
                 "mainDraw",
-                "top16"
+                "top16",
+                "qualification"
               ]
             }
           },
@@ -17223,7 +17238,8 @@
                 "regularSeason",
                 "playoffs",
                 "mainDraw",
-                "top16"
+                "top16",
+                "qualification"
               ]
             }
           }
@@ -20233,7 +20249,8 @@
                 "regularSeason",
                 "playoffs",
                 "mainDraw",
-                "top16"
+                "top16",
+                "qualification"
               ]
             }
           },
@@ -28494,7 +28511,7 @@
                 "type": "null"
               }
             ],
-            "description": "The chasing innings only: the run rate the target needs over the overs allotted (target ÷ overs allotted), as the source sets it. It does not follow the chase’s progress (requiredRunRate does), but the source re-sets it when the officials revise the target (rain, DLS): it is then the REVISED target’s rate over the revised overs (a 7-over chase of 85: 12.14), while `target` stays the original. Null for an innings that is not a chase."
+            "description": "The chasing innings only: the run rate the target needs over the overs allotted (target ÷ overs allotted), as the source sets it. It does not follow the chase’s progress (requiredRunRate does), but the source re-sets it when the officials revise the target (rain, DLS): it is then the REVISED target’s rate over the revised overs (a 7-over chase of 85: 12.14), and `target` / `requiredRunRate` are null. Null for an innings that is not a chase."
           },
           "target": {
             "anyOf": [
@@ -28507,7 +28524,7 @@
                 "type": "null"
               }
             ],
-            "description": "The chasing innings: the ORIGINAL target — the other side’s runs minus this side’s earlier innings, plus one (super overs left out; a super over’s chase: the other side’s runs in the same super over, plus one, since 2026-12-02). Derived from the scores: the source sends no target, and no revised target or revised overs anywhere (event, innings or note), so a target the officials revise (rain, DLS) is NOT reflected — a chase revised to 85 in 7 overs still reads the original 115. Only targetRunRate moves with a revision, and requiredRunRate is then null for the rest of that innings. Who won a revised chase is `winner`; how, the result text in `note` (\"… by 3 runs (DLS method)\"). Null for an innings that is not a chase. Since 2026-12-01."
+            "description": "The chasing innings: the target — the other side’s runs minus this side’s earlier innings, plus one (super overs left out; a super over’s chase: the other side’s runs in the same super over, plus one, since 2026-12-02). Derived from the scores: the source sends no target, and no revised target, par score or revised overs anywhere (event, innings or note). So in a limited-overs match it is served only while targetRunRate is this target’s rate over the overs allotted; once the officials revise the target (rain: DLS, VJD) targetRunRate moves and `target` is null for the rest of that innings, never the original (since 2026-12-16; before, the original stayed) — a chase revised before its first ball included. A revision the source shows only at the finish leaves the original until then, and one that keeps the original rate cannot be told apart. Tests and other multi-innings matches have no revisions: their target is never nulled by this rule. Also null when the overs allotted cannot be told from the data (see requiredRunRate) — a tiny target over many overs, a 100-ball match whose first side was nine or ten down. Who won a revised chase is `winner`; how, the result text in `note` (\"… by 3 runs (DLS method)\"). Null for an innings that is not a chase. Since 2026-12-01."
           },
           "requiredRunRate": {
             "anyOf": [
@@ -28519,7 +28536,7 @@
                 "type": "null"
               }
             ],
-            "description": "The chasing innings of a limited-overs match: runs still needed per over left, from target, runs and the balls left; the overs allotted are the first side’s when it was not all out, else target ÷ targetRunRate, and only when targetRunRate is exactly target ÷ those overs (rounded to 2 decimals). Null when not a chase, once the target is reached, when no ball is left, when the overs allotted cannot be told, once the match is over (finished or canceled; since 2026-12-10), and from the moment the officials revise the target (rain, DLS; since 2026-12-10): targetRunRate then no longer is the original target’s rate, so the rate stays null for the rest of that innings — including a chase revised before its first ball. A revision that happens to keep the original rate cannot be told apart. Since 2026-12-01."
+            "description": "The chasing innings of a limited-overs match: runs still needed per over left, from target, runs and the balls left; the overs allotted are the first side’s balls when it ended fewer than nine down (whole overs or not: 100 balls in The Hundred; when they do not give targetRunRate the rate was revised and this is null), else — nine or ten down, which can stop short of the allotment — the whole number of overs nearest target ÷ targetRunRate, holding every ball bowled, when neither a neighbouring number of overs nor 100 balls gives the same rate (since 2026-12-16); always only when targetRunRate is exactly target ÷ those overs (rounded to 2 decimals, half up). Null when not a chase, once the target is reached, when no ball is left, when the overs allotted cannot be told, once the match is over (finished or canceled; since 2026-12-10), and from the moment the officials revise the target (rain, DLS; since 2026-12-10): targetRunRate then no longer is the original target’s rate, so the rate stays null for the rest of that innings — including a chase revised before its first ball. A revision that happens to keep the original rate cannot be told apart. Since 2026-12-01."
           },
           "superOver": {
             "type": "boolean",
@@ -28724,7 +28741,7 @@
                 "type": "null"
               }
             ],
-            "description": "As ScoreSide.current: sets won (tennis). Null when the newest scout row does not carry it."
+            "description": "As ScoreSide.current: sets won (tennis), points (American football, since 2026-12-16). Null when the newest scout row does not carry it."
           },
           "period": {
             "anyOf": [
@@ -28737,7 +28754,7 @@
                 "type": "null"
               }
             ],
-            "description": "The score in the period in play (`ScoutScore.period`), as ScoreSide.periods holds it for that key: games in the current set (tennis). Null when the newest scout row does not carry it."
+            "description": "The score in the period in play (`ScoutScore.period`), as ScoreSide.periods holds it for that key: games in the current set (tennis). Null when the newest scout row does not carry it; always null in American football."
           },
           "point": {
             "anyOf": [
@@ -28748,7 +28765,7 @@
                 "type": "null"
               }
             ],
-            "description": "As ScoreSide.point: tennis \"0\" | \"15\" | \"30\" | \"40\" | \"A\", tie-break points as numbers (\"0\"–\"N\"). Null when the newest scout row does not carry it (the point that wins a game)."
+            "description": "As ScoreSide.point: tennis \"0\" | \"15\" | \"30\" | \"40\" | \"A\", tie-break points as numbers (\"0\"–\"N\"). Null when the newest scout row does not carry it (the point that wins a game); always null in American football."
           }
         },
         "required": [
@@ -28777,7 +28794,7 @@
                 "type": "null"
               }
             ],
-            "description": "The period in play (period1 = the first set), keyed like ScoreSide.periods. Null when the newest scout row does not carry it."
+            "description": "The period in play (period1 = the first set), keyed like ScoreSide.periods. Null when the newest scout row does not carry it; always null in American football."
           },
           "serving": {
             "anyOf": [
@@ -28788,7 +28805,7 @@
                 "type": "null"
               }
             ],
-            "description": "The side serving. Null when the newest scout row does not say."
+            "description": "The side serving. Null when the newest scout row does not say; always null in American football."
           },
           "at": {
             "type": "string",
@@ -28805,7 +28822,7 @@
           "at"
         ],
         "additionalProperties": false,
-        "description": "Enterprise: the fastest available score from the live scout feed; may rarely be corrected (about 0.3 % of points); the canonical score fields remain authoritative. Each change is served by whichever arrives first, the scout feed or the canonical score; once the canonical score reaches it, the two agree. A corrected change (the scout takes it back, or the canonical score has not reached it within 30 seconds) is sent again at the canonical value. Values are copied from the scout rows, never computed; a part a row does not carry is the last value a complete row of the same game gave, or null. Since 2026-12-16; tennis."
+        "description": "Enterprise: the fastest available score from the live scout feed; may rarely be corrected (about 0.3 % of points); the canonical score fields remain authoritative. Each change is served by whichever arrives first, the scout feed or the canonical score; once the canonical score reaches it, the two agree. A corrected change (the scout takes it back, or the canonical score has not reached it within 30 seconds) is sent again at the canonical value. Values are copied from the scout rows, never computed; a part a row does not carry is the last value a complete row of the same game gave, or null. Games and point can be null for a moment after a game ends, until the scout feed gives the new game’s, and the games are null throughout a match tie-break (a deciding set played as one tie-break to 10); at a set end the new set (period) can lag a moment. The sets, the server and at stay. Since 2026-12-16; tennis. American football (since 2026-12-16): each side’s current only, the score of the play by play’s newest scoring row the moment it arrives — the canonical score takes the same row about 25 seconds later, once it has stood; a scoring play the source takes back (overturned on video review, or withdrawn) is corrected to the canonical value, rarely (4 of 867 live scoring rows measured), as is a value the canonical score has not reached within 35 seconds; a review merely opened corrects nothing."
       },
       "ScoutScoreEntry": {
         "type": "object",
@@ -28846,7 +28863,7 @@
                 "type": "null"
               }
             ],
-            "description": "When the current period’s clock started."
+            "description": "When the current period’s clock started. Null when the source gives no start for the period in play — never the previous period’s start (since 2026-12-17); a break keeps the start of the period it follows."
           },
           "periodOffsetSeconds": {
             "anyOf": [
@@ -29934,6 +29951,19 @@
             ],
             "description": "Esports: the side that starts the series one game (map) up — the upper-bracket finalist of a double-elimination grand final. Its ScoreSide.current counts that game, not in `periods` (a best-of-5 grand final won 3-0 from two maps played). Null when neither side has one, for other sports, and on fixtures stored before 2026-12-12 not read since. Since 2026-12-12."
           },
+          "scheduledRounds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "MMA: the rounds the bout is scheduled for (3, or 5 for a main event or title fight; a boxing bout the source files under MMA up to 12), as the source gives it for the bout — before, during and after it. Null when the source does not give it, for other sports, and on fixtures stored before 2026-12-16 until their next refresh. Since 2026-12-16."
+          },
           "periodScores": {
             "anyOf": [
               {
@@ -29951,10 +29981,11 @@
           "bestOfLegs",
           "bestOfGames",
           "gameAdvantage",
+          "scheduledRounds",
           "periodScores"
         ],
         "additionalProperties": false,
-        "description": "How many sets / legs / games the match is played over, when the source says."
+        "description": "How many sets / legs / games / rounds the match is played over, when the source says."
       },
       "SeasonRecord": {
         "type": "object",
@@ -30058,7 +30089,7 @@
                 "type": "null"
               }
             ],
-            "description": "When the match ended: our own record of the finish when we followed it live, else the source’s last change of it when that lies within a plausible match length of the start (from the sport’s periods and their length, or its usual length for set-based sports); a cricket match’s as the source records it. null until it is over, or when the end cannot be told for sure. Since 2026-11-26."
+            "description": "When the match ended: our own record of the finish when we followed it live, else the source’s last change of it when that lies within a plausible match length of the start (from the sport’s periods and their length, or its usual length for set-based sports); a cricket match’s as the source records it. Padel: only our own record of the finish (the source’s change times are batched hourly), else null (since 2026-12-17). Never sooner after startTime than the playing time the source states (durations.totalSeconds) in padel, basketball and ice hockey: such an end is null (since 2026-12-17). null until it is over, or when the end cannot be told for sure. Since 2026-11-26."
           },
           "updatedAt": {
             "anyOf": [
@@ -30071,7 +30102,7 @@
                 "type": "null"
               }
             ],
-            "description": "When the result last changed: the score (homeScore / awayScore `current`), status (type or code), winner or result note — a goal, a new period, the final, a postponement, or a correction made after the final at any time. A re-read of the match with nothing of these changed does not move it. A fixture first seen settled (finished, postponed, …) takes the source’s moment of the copy we read. null for a fixture not started whose status has not changed, and when it is not known: for a fixture without a change in the last 8 days, a finished match then serves its endTime. List the fixtures changed since a moment with /v2/fixtures/changed. Since 2026-12-10."
+            "description": "When the result last changed: the score (homeScore / awayScore `current` and `periods`), status (type or code), winner or result note — a goal, a new period, a game, leg or point won inside a set (the set sports’ period scores, since 2026-12-16), a Counter-Strike round — not a Dota 2 or League of Legends kill (their periods count kills; the end of a game moves it through `current`), the final, a postponement, or a correction made after the final at any time. A re-read of the match with nothing of these changed does not move it. A fixture first seen settled (finished, postponed, …) takes the source’s moment of the copy we read. null for a fixture not started whose status has not changed, and when it is not known: for a fixture without a change in the last 8 days, a finished match then serves its endTime. List the fixtures changed since a moment with /v2/fixtures/changed. Since 2026-12-10."
           },
           "scheduledEndTime": {
             "anyOf": [
@@ -30676,7 +30707,7 @@
                 "type": "null"
               }
             ],
-            "description": "Darts and esports: the match format (best of N sets / legs / games), when the source gives it; null for other sports."
+            "description": "Darts, esports and MMA: the match format (best of N sets / legs / games; an MMA bout’s scheduled rounds, kept after the bout while clock is null), when the source gives it; null for other sports."
           },
           "inningState": {
             "anyOf": [
@@ -30868,7 +30899,7 @@
             "description": "True when the source has per-player heatmaps for the fixture; null when it does not say. Since 2026-11-27."
           },
           "scoutScore": {
-            "description": "Enterprise only, on REST (left out on every other plan, on widget keys and in the AI chat): the fastest available score from the live scout feed; may rarely be corrected (about 0.3 % of points); the canonical score fields remain authoritative (ScoutScore). Absent when the match is not in play or has no scout value yet. Never in WebSocket snapshots or deltas: live, it comes on the scoutScores and scoutScore:{id} channels (WsScoutScore). Since 2026-12-16 (tennis).",
+            "description": "Enterprise only, on REST (left out on every other plan, on widget keys and in the AI chat): the fastest available score from the live scout feed; may rarely be corrected (about 0.3 % of points); the canonical score fields remain authoritative (ScoutScore). Absent when the match is not in play or has no scout value yet. Never in WebSocket snapshots or deltas: live, it comes on the scoutScores and scoutScore:{id} channels (WsScoutScore). Since 2026-12-16 (tennis; American football, each side’s current only).",
             "$ref": "#/components/schemas/ScoutScore"
           }
         },
@@ -31246,7 +31277,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "When the current period’s clock started."
+                    "description": "When the current period’s clock started. Null when the source gives no start for the period in play — never the previous period’s start (since 2026-12-17); a break keeps the start of the period it follows."
                   },
                   "periodOffsetSeconds": {
                     "anyOf": [
@@ -32736,7 +32767,7 @@
           "country"
         ],
         "additionalProperties": false,
-        "description": "A coach or other staff member the source lists with a side’s lineup."
+        "description": "A coach or other staff member the source lists with a side’s lineup, or with a team’s squad."
       },
       "TeamLineup": {
         "type": "object",
@@ -33069,6 +33100,11 @@
           "temporary",
           "sixPoints",
           "behind",
+          "accumulatedPenalty",
+          "mistakenIdentity",
+          "zeroMinutes",
+          "twentyMinutes",
+          "twentyFiveMinutes",
           "other"
         ],
         "description": "The kind of incident within its type.",
@@ -33112,6 +33148,11 @@
           "temporary": "substitution (rugby): a temporary replacement — a blood or head-injury assessment; the player replaced may come back. Since 2026-11-22 (it was other until then).",
           "sixPoints": "goal (Australian rules): a goal, six points. Since 2026-11-22 (it was other until then).",
           "behind": "goal (Australian rules): a behind, one point. Since 2026-11-22 (it was other until then).",
+          "accumulatedPenalty": "goal (minifootball, futsal): scored from the penalty a side concedes once its accumulated fouls pass the limit. Since 2026-12-16 (it was other until then).",
+          "mistakenIdentity": "varDecision: the call was given against the wrong player and corrected after review (`player` as the source names it on the review; the corrected card follows as its own card incident). Since 2026-12-16 (it was other until then).",
+          "zeroMinutes": "suspension (ice hockey): a penalty with no time to serve — a penalty shot is awarded instead (`reason` names it, e.g. “PS - Hooking on Breakaway”). Since 2026-12-16 (it was other until then).",
+          "twentyMinutes": "suspension: a twenty-minute penalty (`durationSeconds` 1200). Since 2026-12-16 (it was other until then).",
+          "twentyFiveMinutes": "suspension: a twenty-five-minute penalty (`durationSeconds` 1500). Since 2026-12-16 (it was other until then).",
           "other": "A kind the source sent that this API does not classify yet."
         }
       },
@@ -33201,6 +33242,7 @@
           "throwIn",
           "freeKick",
           "cornerKick",
+          "longBall",
           "carry",
           "touch",
           "tackle",
@@ -33221,6 +33263,7 @@
           "throwIn": "A throw-in (`endPosition` = where it landed). Since 2026-10-25.",
           "freeKick": "A free kick played into the move (`endPosition` = where it arrived). Since 2026-11-09.",
           "cornerKick": "A corner kick played into the move (`endPosition` = where it arrived). Since 2026-12-12.",
+          "longBall": "A long ball — a long pass played into the move (`endPosition` = where it arrived). Since 2026-12-16 (it was other until then).",
           "carry": "The player moved with the ball (the source’s ball-movement; no `endPosition`). Since 2026-10-25.",
           "touch": "A touch that kept the play going — a block, a deflection, a goalkeeper’s parry (the source’s ball-touch; its block since 2026-11-23, `other` before). Since 2026-10-25.",
           "tackle": "A tackle that won the ball (the move starts or goes on from it). Since 2026-11-09.",
@@ -33903,12 +33946,14 @@
         "type": "string",
         "enum": [
           "pitcher",
-          "batter"
+          "batter",
+          "fielder"
         ],
         "description": "What a baseball top performer was picked for.",
         "x-enumDescriptions": {
           "pitcher": "Picked for his pitching (statistics are pitching keys).",
-          "batter": "Picked for his batting (statistics are batting keys)."
+          "batter": "Picked for his batting (statistics are batting keys).",
+          "fielder": "Picked for his fielding (statistics are fielding keys). Since 2026-12-16 (it was null until then)."
         }
       },
       "BestPlayer": {
@@ -35413,6 +35458,7 @@
           "none",
           "breakPoint",
           "setPoint",
+          "matchPoint",
           "miniBreak",
           "other"
         ],
@@ -35421,7 +35467,8 @@
           "won": "Won the point, nothing more to mark.",
           "none": "Nothing to mark for this side — mostly: lost the point (the point that ends a tie-break can be `none` for both).",
           "breakPoint": "After this point the side, receiving, has a break point (one point from breaking serve).",
-          "setPoint": "After this point the side has a set point — a match point too when the set decides the match (the source does not tell them apart). Beats breakPoint and miniBreak.",
+          "setPoint": "After this point the side has a set point — it can be a match point too: the source marks some match points `matchPoint`, others still as set points. Beats breakPoint and miniBreak.",
+          "matchPoint": "After this point the side has a match point (winning the game wins the match). Since 2026-12-16 (it was other until then); some match points still come as setPoint.",
           "miniBreak": "Tie-break: won this point on the opponent’s serve.",
           "other": "A type not classified yet (the source’s code is logged)."
         }
@@ -39341,6 +39388,7 @@
         "enum": [
           "active",
           "twoWayContract",
+          "tenDayContract",
           "injuredReserve",
           "other"
         ],
@@ -39348,6 +39396,7 @@
         "x-enumDescriptions": {
           "active": "On the active roster (\"Active\").",
           "twoWayContract": "On a two-way contract between the team and its affiliate (\"Two-Way Contract\", NBA).",
+          "tenDayContract": "On a ten-day contract (\"Ten-Day\", NBA). Since 2026-12-16 (it was other until then).",
           "injuredReserve": "On the injured reserve list (\"Injured reserve\", NHL); `injury` says the same.",
           "other": "A status the source sent that is not one of the above (logged; mapped when it is seen)."
         }
@@ -39683,14 +39732,15 @@
                 "type": "string",
                 "enum": [
                   "left",
-                  "right"
+                  "right",
+                  "ambidextrous"
                 ]
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Baseball: the hand the player throws with; null elsewhere and when the source does not say. Since 2026-11-23."
+            "description": "Baseball: the hand the player throws with (`ambidextrous`: with either hand, since 2026-12-16); null elsewhere and when the source does not say. Since 2026-11-23."
           },
           "weightKg": {
             "anyOf": [
@@ -40059,14 +40109,15 @@
                 "type": "string",
                 "enum": [
                   "left",
-                  "right"
+                  "right",
+                  "ambidextrous"
                 ]
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Baseball: the hand the player throws with; null elsewhere and when the source does not say. Since 2026-11-23."
+            "description": "Baseball: the hand the player throws with (`ambidextrous`: with either hand, since 2026-12-16); null elsewhere and when the source does not say. Since 2026-11-23."
           },
           "weightKg": {
             "anyOf": [
@@ -43782,13 +43833,15 @@
           "domesticLeague",
           "domesticCup",
           "internationalCup",
+          "nationalTeam",
           "other"
         ],
         "description": "What kind of competition it is.",
         "x-enumDescriptions": {
           "domesticLeague": "A national league (LaLiga).",
           "domesticCup": "A national cup or super cup (Copa del Rey, Supercopa).",
-          "internationalCup": "An international club or national-team competition (Champions League, UEFA Super Cup).",
+          "internationalCup": "An international club competition (Champions League, UEFA Super Cup).",
+          "nationalTeam": "A national-team competition (FIFA World Cup, UEFA Nations League, their qualifiers, international friendlies). Since 2026-12-16 (it was other until then).",
           "other": "A type not classified yet (the source’s value is logged)."
         }
       },
@@ -43905,6 +43958,7 @@
           "round",
           "week",
           "month",
+          "season",
           "other"
         ],
         "description": "What a team-of-the-week period covers.",
@@ -43912,6 +43966,7 @@
           "round": "One round of the competition (`round` / `roundName` say which).",
           "week": "A calendar span of about a week (`from` / `to`), for competitions without rounds (NBA).",
           "month": "A calendar month (`from` / `to`).",
+          "season": "The whole season’s team, published after its last round (no `from` / `to`, `round` or `sequence`). Since 2026-12-16 (it was other until then).",
           "other": "A period of another kind (the source’s value is logged)."
         }
       },
@@ -45439,7 +45494,8 @@
           "regularSeason",
           "playoffs",
           "mainDraw",
-          "top16"
+          "top16",
+          "qualification"
         ],
         "description": "Which matches season statistics cover. Without `type` the endpoints use the season’s first listed type (`overall`, else `regularSeason`).",
         "x-enumDescriptions": {
@@ -45449,6 +45505,7 @@
           "regularSeason": "The regular season (North American leagues: NBA, NHL, … — they have no `overall`).",
           "playoffs": "The playoffs.",
           "mainDraw": "A tennis tournament’s main draw, without its qualifying rounds.",
+          "qualification": "A competition’s qualifying rounds (a European club competition’s qualification, on a player’s career record). Since 2026-12-16 (such rows had no type before).",
           "top16": "Basketball: the Top 16, a second group stage (the EuroLeague until 2015/16, the EuroCup later). Since 2026-12-14; such career rows were left out before."
         }
       },
@@ -47228,7 +47285,7 @@
                 "type": "null"
               }
             ],
-            "description": "When the match ended: our own record of the finish when we followed it live, else the source’s last change of it when that lies within a plausible match length of the start (from the sport’s periods and their length, or its usual length for set-based sports); a cricket match’s as the source records it. null until it is over, or when the end cannot be told for sure. Since 2026-11-26."
+            "description": "When the match ended: our own record of the finish when we followed it live, else the source’s last change of it when that lies within a plausible match length of the start (from the sport’s periods and their length, or its usual length for set-based sports); a cricket match’s as the source records it. Padel: only our own record of the finish (the source’s change times are batched hourly), else null (since 2026-12-17). Never sooner after startTime than the playing time the source states (durations.totalSeconds) in padel, basketball and ice hockey: such an end is null (since 2026-12-17). null until it is over, or when the end cannot be told for sure. Since 2026-11-26."
           },
           "updatedAt": {
             "anyOf": [
@@ -47241,7 +47298,7 @@
                 "type": "null"
               }
             ],
-            "description": "When the result last changed: the score (homeScore / awayScore `current`), status (type or code), winner or result note — a goal, a new period, the final, a postponement, or a correction made after the final at any time. A re-read of the match with nothing of these changed does not move it. A fixture first seen settled (finished, postponed, …) takes the source’s moment of the copy we read. null for a fixture not started whose status has not changed, and when it is not known: for a fixture without a change in the last 8 days, a finished match then serves its endTime. List the fixtures changed since a moment with /v2/fixtures/changed. Since 2026-12-10."
+            "description": "When the result last changed: the score (homeScore / awayScore `current` and `periods`), status (type or code), winner or result note — a goal, a new period, a game, leg or point won inside a set (the set sports’ period scores, since 2026-12-16), a Counter-Strike round — not a Dota 2 or League of Legends kill (their periods count kills; the end of a game moves it through `current`), the final, a postponement, or a correction made after the final at any time. A re-read of the match with nothing of these changed does not move it. A fixture first seen settled (finished, postponed, …) takes the source’s moment of the copy we read. null for a fixture not started whose status has not changed, and when it is not known: for a fixture without a change in the last 8 days, a finished match then serves its endTime. List the fixtures changed since a moment with /v2/fixtures/changed. Since 2026-12-10."
           },
           "scheduledEndTime": {
             "anyOf": [
@@ -47846,7 +47903,7 @@
                 "type": "null"
               }
             ],
-            "description": "Darts and esports: the match format (best of N sets / legs / games), when the source gives it; null for other sports."
+            "description": "Darts, esports and MMA: the match format (best of N sets / legs / games; an MMA bout’s scheduled rounds, kept after the bout while clock is null), when the source gives it; null for other sports."
           },
           "inningState": {
             "anyOf": [
@@ -48038,7 +48095,7 @@
             "description": "True when the source has per-player heatmaps for the fixture; null when it does not say. Since 2026-11-27."
           },
           "scoutScore": {
-            "description": "Enterprise only, on REST (left out on every other plan, on widget keys and in the AI chat): the fastest available score from the live scout feed; may rarely be corrected (about 0.3 % of points); the canonical score fields remain authoritative (ScoutScore). Absent when the match is not in play or has no scout value yet. Never in WebSocket snapshots or deltas: live, it comes on the scoutScores and scoutScore:{id} channels (WsScoutScore). Since 2026-12-16 (tennis).",
+            "description": "Enterprise only, on REST (left out on every other plan, on widget keys and in the AI chat): the fastest available score from the live scout feed; may rarely be corrected (about 0.3 % of points); the canonical score fields remain authoritative (ScoutScore). Absent when the match is not in play or has no scout value yet. Never in WebSocket snapshots or deltas: live, it comes on the scoutScores and scoutScore:{id} channels (WsScoutScore). Since 2026-12-16 (tennis; American football, each side’s current only).",
             "$ref": "#/components/schemas/ScoutScore"
           },
           "playerMatch": {
@@ -48157,6 +48214,15 @@
           "mostSixes",
           "centuryInMatch",
           "fiftyInMatch",
+          "superOver",
+          "highestFirstSixOvers",
+          "inningsRuns",
+          "inningsSixes",
+          "nextOverRuns",
+          "wicketInNextOver",
+          "runsAtNextWicket",
+          "winInRound",
+          "goesTheDistance",
           "other"
         ],
         "description": "What a betting market prices.",
@@ -48178,6 +48244,15 @@
           "mostSixes": "Cricket: which side hits more sixes in the match (`draw` = the same number). Since 2026-11-09 (it was served as result until then).",
           "centuryInMatch": "Cricket: whether any batter scores a hundred in the match (yes / no). Since 2026-11-09.",
           "fiftyInMatch": "Cricket: whether any batter scores fifty in the match (yes / no). Since 2026-11-09.",
+          "superOver": "Cricket: whether the match goes to a super over (yes / no). Since 2026-12-16 (it was other until then).",
+          "highestFirstSixOvers": "Cricket: which side scores more runs in its first six overs (home / away). Since 2026-12-16 (it was other until then).",
+          "inningsRuns": "Cricket, in play: the batting side’s runs in the innings being played, over or under `line` (the choice names the side and its overs). Since 2026-12-16 (it was other until then).",
+          "inningsSixes": "Cricket, in play: the sixes the batting side hits in the innings being played, over or under `line` (the choice names the side). Since 2026-12-16 (it was other until then).",
+          "nextOverRuns": "Cricket, in play: the runs scored in one over, over or under `line` — the choice names the over and the batting side (“16th Over …”). The bookmaker can keep earlier overs’ markets listed beside the next one’s. Since 2026-12-16 (it was other until then).",
+          "wicketInNextOver": "Cricket, in play: whether a wicket falls in one over (yes / no) — the choice names the over and the batting side. Since 2026-12-16 (it was other until then).",
+          "runsAtNextWicket": "Cricket, in play: the batting side’s total when a given wicket falls, over or under `line` — the choice names the wicket (“2nd Wicket …”) and the side. Since 2026-12-16 (it was other until then).",
+          "winInRound": "MMA: which fighter wins in the round `line` (one market per round; home / away). Since 2026-12-16 (it was other until then).",
+          "goesTheDistance": "MMA: whether the fight goes the scheduled distance, every round fought (yes / no). Since 2026-12-16 (it was other until then).",
           "other": "A market not classified yet — `name` is the bookmaker’s label (the source’s value is logged so it can be added)."
         }
       },
@@ -48405,7 +48480,7 @@
                 "type": "null"
               }
             ],
-            "description": "The price when the market opened, fractional."
+            "description": "The price when the market opened, fractional. null when the source’s value is ambiguous (its answers give two different opening prices for the market’s choices and nothing shows which is right, or something has shown both), or when it gives none."
           },
           "openingDecimal": {
             "anyOf": [
@@ -48417,7 +48492,7 @@
                 "type": "null"
               }
             ],
-            "description": "The price when the market opened, decimal."
+            "description": "The price when the market opened, decimal. null with `openingFractional`."
           },
           "change": {
             "$ref": "#/components/schemas/OddsChange"
@@ -48686,7 +48761,7 @@
                 "type": "null"
               }
             ],
-            "description": "The price when the market opened, fractional."
+            "description": "The price when the market opened, fractional. null when the source’s value is ambiguous (its answers give two different opening prices for the market’s choices and nothing shows which is right, or something has shown both), or when it gives none."
           },
           "openingDecimal": {
             "anyOf": [
@@ -48698,7 +48773,7 @@
                 "type": "null"
               }
             ],
-            "description": "The price when the market opened, decimal."
+            "description": "The price when the market opened, decimal. null with `openingFractional`."
           },
           "winning": {
             "anyOf": [
@@ -48922,7 +48997,7 @@
                 "type": "null"
               }
             ],
-            "description": "The price when the market opened, fractional."
+            "description": "The price when the market opened, fractional. null when the source’s value is ambiguous (its answers give two different opening prices for the market’s choices and nothing shows which is right, or something has shown both), or when it gives none."
           },
           "openingDecimal": {
             "anyOf": [
@@ -48934,7 +49009,7 @@
                 "type": "null"
               }
             ],
-            "description": "The price when the market opened, decimal."
+            "description": "The price when the market opened, decimal. null with `openingFractional`."
           },
           "refs": {
             "description": "The odds source’s own selection references, keyed by source. Absent when no source gives one, on odds last read before 2026-12-16, and on widget keys and the AI chat (API keys of Business and Enterprise only).",
@@ -49985,6 +50060,11 @@
           "fumbleRecovery",
           "atBat",
           "halfInningPitcher",
+          "challenge",
+          "ejection",
+          "penaltyAttemptFailed",
+          "twoPointConversion",
+          "safety",
           "other"
         ],
         "description": "What a play-by-play entry records.",
@@ -50045,6 +50125,11 @@
           "fumbleRecovery": "American football: a fumble recovered by the opponent (a turnover). Since 2026-11-25 (it was other until then).",
           "atBat": "Baseball: a plate appearance and its outcome (`player` = the batter, `homeScore` / `awayScore` = the score after it, `scoringPlay`, `atBatId`). Since 2026-12-04 (it was other until then).",
           "halfInningPitcher": "Baseball: the pitcher who starts a half-inning (`player`, `side` = his side). Since 2026-12-04 (it was other until then).",
+          "challenge": "Basketball, ice hockey: a coach’s challenge — the side (`side`) asked for a replay review of a call; the ruling is in `text` (“ruling overturned”, “call stands”). Since 2026-12-16 (it was other until then).",
+          "ejection": "Basketball: a player or a coach ejected from the game (`player` when the source names one; who and why are in `text`). Since 2026-12-16 (it was other until then).",
+          "penaltyAttemptFailed": "Ice hockey: a shoot-out attempt that failed without being recorded as saved (`player` = the shooter; saved attempts are `penaltySaved`). Since 2026-12-16 (it was other until then).",
+          "twoPointConversion": "American football: a two-point conversion try after a touchdown (the outcome is in `text`). Since 2026-12-16 (it was other until then).",
+          "safety": "American football: a safety, two points to the defence (the play is in `text`). Since 2026-12-16 (it was other until then).",
           "other": "Another kind of entry (a value the source added later — read `text`)."
         }
       },
@@ -50056,6 +50141,7 @@
           "threePointer",
           "goal",
           "emptyNetGoal",
+          "ownGoal",
           "other"
         ],
         "description": "What a basketball scoring play was worth.",
@@ -50065,6 +50151,7 @@
           "threePointer": "A made three-point field goal.",
           "goal": "Ice hockey: a goal with a goalkeeper in net. Since 2026-11-23 (it was other until then).",
           "emptyNetGoal": "Ice hockey: a goal into an empty net (the goalkeeper pulled). Since 2026-11-23 (it was other until then).",
+          "ownGoal": "Ice hockey: a goal the source marks as an own goal; `side` is the side it counts for and `player` the player the source names on it. Since 2026-12-16 (it was other until then).",
           "other": "Another kind of score."
         }
       },
@@ -50480,12 +50567,18 @@
         "type": "string",
         "enum": [
           "steal",
+          "caughtStealing",
+          "pickOff",
+          "wildPitch",
           "lineupChange",
           "other"
         ],
         "description": "Baseball: a notable action inside an at-bat.",
         "x-enumDescriptions": {
           "steal": "A stolen base (`player` = the runner; the base is in `text`).",
+          "caughtStealing": "A runner caught stealing (`player` = the runner; the base is in `text`). Since 2026-12-16 (it was other until then).",
+          "pickOff": "A runner picked off by the pitcher (`player` = the runner; `text` says where). Since 2026-12-16 (it was other until then).",
+          "wildPitch": "A wild pitch (`player` = the pitcher); the runners it moved are in `text`. Since 2026-12-16 (it was other until then).",
           "lineupChange": "A substitution made during the at-bat (a new pitcher, a pinch runner, …; the names are in `text`).",
           "other": "An action of a kind not listed here (read `text`)."
         }
@@ -55352,7 +55445,7 @@
             "additionalProperties": {
               "type": "number"
             },
-            "description": "Season totals and averages — the same keys as /v2/players/{id}/statistics (season rules: `…PerMatch` = total ÷ matches, `…Per90` per 90 minutes, `average…` a season mean, `…Percentage` 0–100, units in the name). Ratings rounded to 2 decimals."
+            "description": "Season totals and averages — the same keys as /v2/players/{id}/statistics (season rules: `…PerMatch` = total ÷ matches, `…Per90` per 90 minutes, `average…` a season mean, `…Percentage` 0–100, units in the name). Ratings rounded to 2 decimals. Football: no `shotsBlocked` here (the career source has no such figure; read /v2/players/{id}/statistics); `blocks` = shots he blocked (since 2026-12-17; before, `shotsBlocked` wrongly repeated `blocks`)."
           },
           "record": {
             "anyOf": [
@@ -56206,6 +56299,8 @@
           "lineDrive",
           "flyBall",
           "popup",
+          "buntGrounder",
+          "buntPopup",
           "other"
         ],
         "description": "A batted ball’s flight.",
@@ -56214,6 +56309,8 @@
           "lineDrive": "Line drive.",
           "flyBall": "Fly ball.",
           "popup": "Pop-up.",
+          "buntGrounder": "A bunt on the ground. Since 2026-12-16 (it was other until then).",
+          "buntPopup": "A bunt popped up. Since 2026-12-16 (it was other until then).",
           "other": "A trajectory not listed here."
         }
       },
@@ -59624,7 +59721,51 @@
           "reason"
         ],
         "additionalProperties": false,
-        "description": "The fixture no longer exists: the source deleted it (a duplicate it created by mistake, an event it withdrew). Drop it — /v2/fixtures/{id} answers 404 “the source removed this fixture” from now on. Sent on fixture:{id}, and on livescores / sport:{slug} / league:{id} / team:{id} when the fixture was in the channel’s set. The same deletion is the `fixture.removed` webhook, a `removed` moment on /v2/livescores/wire and an entry in /v2/fixtures/changed `meta.removed`. Should the source bring the event back, it re-enters like any fixture: a `fixture` frame on the lists, a delta with its whole status on fixture:{id}. Since 2026-12-14."
+        "description": "The fixture no longer exists: the source deleted it (a duplicate it created by mistake, an event it withdrew). Drop it — /v2/fixtures/{id} answers 404 “the source removed this fixture” from now on. Sent on fixture:{id}, and on livescores / sport:{slug} / league:{id} / team:{id} when the fixture was in the channel’s set. The same deletion is the `fixture.removed` webhook, a `removed` moment on /v2/livescores/wire and an entry in /v2/fixtures/changed `meta.removed`. Should the source bring the event back, a `restored` frame says so (since 2026-12-16), then it re-enters like any fixture: a `fixture` frame on the lists, a delta with its whole status on fixture:{id}. Since 2026-12-14."
+      },
+      "WsRestored": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "restored"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Previous seq + 1 on this channel (shared with the deltas)."
+          },
+          "ts": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Server time, Unix milliseconds."
+          },
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Our fixture id."
+          },
+          "sport": {
+            "type": "string",
+            "description": "Sport slug of the fixture."
+          }
+        },
+        "required": [
+          "type",
+          "channel",
+          "seq",
+          "ts",
+          "id",
+          "sport"
+        ],
+        "additionalProperties": false,
+        "description": "A fixture announced removed (a `removed` frame) exists again: the source brought the event back. Undo the removal — its state follows at once in its own frames: on the lists a `fixture` frame when it is live, on fixture:{id} a delta with its whole status and scores; /v2/fixtures/{id} answers again. Sent once per removal when the fixture returns within a day of it, on the channels its `removed` frame went to (fixture:{id}; also livescores / sport:{slug} / league:{id} / team:{id} when it was listed). Rarely it arrives just after the fixture’s status update (two paths saw the return): treat it as “undo the removal”, not as an ordering marker. The same return is the `fixture.restored` webhook. Since 2026-12-16."
       },
       "WsSubscribed": {
         "type": "object",

@@ -52,7 +52,7 @@ type FixturesListParams struct {
 	Tz *string `json:"-"`
 }
 
-// List: Fixtures kicking off on one UTC day — one league, one category (a country, region or tour: every league of it in one call), one country of a sport, a sport ten leagues per page, or (without sport, league or category; since 2026-11-24) every sport: the sports in a fixed order, each sport’s leagues as its day lists them, ten leagues a page across sports, walked with cursor (thousands of fixtures on a busy day; /v2/fixtures/summary has the same in brief). A fixture appears once per answer: one the source moved to another league, still in the old league’s list until that is read again, is served from the list read last (since 2026-11-29).
+// List: Fixtures kicking off on one UTC day — one league, one category (a country, region or tour: every league of it in one call), one country of a sport, a sport ten leagues per page, or (without sport, league or category; since 2026-11-24) every sport: the sports in a fixed order, each sport’s leagues as its day lists them, ten leagues a page across sports, walked with cursor (thousands of fixtures on a busy day; /v2/fixtures/summary has the same in brief). A fixture appears once in a whole day walk, over every page of its cursor, under its own league (the one /v2/fixtures/{id} gives): a list the source still keeps it in after moving it to another league leaves it out (since 2026-12-16; once per answer since 2026-11-29); a single league’s or category’s day keeps it unless its own league’s row is in the same answer.
 //
 // GET /v2/fixtures (fixtures.list).
 func (s *FixturesService) List(ctx context.Context, params *FixturesListParams) (*Response[[]Fixture, FixturesListMeta], error) {

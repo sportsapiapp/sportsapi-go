@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.5.0 — 2026-12-18
+
+Regenerated from the API contract of 2026-12-17.
+
+- New field `meta.supportStaff` in the response of one operation.
+- New fields: `MatchFormat.scheduledRounds`, `Player.throwingHand: values ambidextrous`, `SquadPlayer.throwingHand: values ambidextrous`.
+- New types: `IncidentDetail: values accumulatedPenalty, mistakenIdentity, zeroMinutes, twentyMinutes, twentyFiveMinutes`, `BuildUpAction: values longBall`, `BestPlayerRole: values fielder`, `TennisPointType: values matchPoint`, `RosterStatus: values tenDayContract`, `CompetitionType: values nationalTeam`, `TeamOfTheWeekPeriodKind: values season`, `SeasonStatsType: values qualification`, `OddsMarketKind: values superOver, highestFirstSixOvers, inningsRuns, inningsSixes, nextOverRuns, wicketInNextOver, runsAtNextWicket, winInRound, goesTheDistance`, `PlayByPlayType: values challenge, ejection, penaltyAttemptFailed, twoPointConversion, safety`, `PlayByPlayScoreType: values ownGoal`, `BaseballNotableAction: values caughtStealing, pickOff, wildPitch`, `BattedBallTrajectory: values buntGrounder, buntPopup`, `WsRestored`.
+- Also added: parameter GET /v2/teams/{id}/statistics type: values qualification; parameter GET /v2/teams/{id}/statistics/ranks type: values qualification; parameter GET /v2/players/{id}/shot-chart type: values qualification; parameter GET /v2/players/{id}/pitches type: values qualification; parameter GET /v2/leagues/{id}/shooting-zones type: values qualification; parameter GET /v2/players/{id}/statistics type: values qualification; parameter GET /v2/leagues/{id}/top-players type: values qualification; parameter GET /v2/leagues/{id}/top-performances type: values qualification; parameter GET /v2/leagues/{id}/top-teams type: values qualification; parameter GET /v2/players/{id}/statistics/rankings type: values qualification; parameter GET /v2/teams/{id}/top-players type: values qualification.
+- Documentation of 14 types and operations updated.
+- Stream: a `restored` frame (since 2026-12-16: the source brought back a fixture it had removed) makes a `fixture:{id}` channel, which the `removed` frame left at `nil`, ask for a fresh snapshot (`resync`); a list channel gets the fixture back in its `fixture` frame.
+
 ## 2.4.0 — 2026-12-16
 
 Regenerated from the API contract of 2026-12-16.
