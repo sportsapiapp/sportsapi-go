@@ -8434,18 +8434,20 @@ type WsErrorCode string
 
 // WsErrorCode values.
 const (
-	WsErrorCodeBadFrame         WsErrorCode = "bad_frame"
-	WsErrorCodeUnknownChannel   WsErrorCode = "unknown_channel"
-	WsErrorCodeChannelForbidden WsErrorCode = "channel_forbidden"
-	WsErrorCodeUnknownLeague    WsErrorCode = "unknown_league"
-	WsErrorCodeUnknownFixture   WsErrorCode = "unknown_fixture"
-	WsErrorCodeUnknownRace      WsErrorCode = "unknown_race"
-	WsErrorCodeUnknownTeam      WsErrorCode = "unknown_team"
-	WsErrorCodeHistoryNotInPlan WsErrorCode = "history_not_in_plan"
-	WsErrorCodeNotSubscribed    WsErrorCode = "not_subscribed"
-	WsErrorCodeTooManyChannels  WsErrorCode = "too_many_channels"
-	WsErrorCodeSnapshotFailed   WsErrorCode = "snapshot_failed"
-	WsErrorCodeRateLimited      WsErrorCode = "rate_limited"
+	WsErrorCodeBadFrame            WsErrorCode = "bad_frame"
+	WsErrorCodeUnknownChannel      WsErrorCode = "unknown_channel"
+	WsErrorCodeChannelForbidden    WsErrorCode = "channel_forbidden"
+	WsErrorCodeUnknownLeague       WsErrorCode = "unknown_league"
+	WsErrorCodeUnknownFixture      WsErrorCode = "unknown_fixture"
+	WsErrorCodeUnknownRace         WsErrorCode = "unknown_race"
+	WsErrorCodeUnknownTeam         WsErrorCode = "unknown_team"
+	WsErrorCodeHistoryNotInPlan    WsErrorCode = "history_not_in_plan"
+	WsErrorCodeNotSubscribed       WsErrorCode = "not_subscribed"
+	WsErrorCodeTooManyChannels     WsErrorCode = "too_many_channels"
+	WsErrorCodeSnapshotFailed      WsErrorCode = "snapshot_failed"
+	WsErrorCodeRateLimited         WsErrorCode = "rate_limited"
+	WsErrorCodeEntitlementRequired WsErrorCode = "entitlement_required"
+	WsErrorCodeUnknownPremiumEvent WsErrorCode = "unknown_premium_event"
 )
 
 // WsError: Something you sent was refused. The connection stays open.
@@ -8456,4 +8458,741 @@ type WsError struct {
 	Channel *string     `json:"channel,omitempty"`
 	// Server time, Unix milliseconds.
 	Ts int64 `json:"ts"`
+}
+
+// PremiumPrice: A premium odds price, as the source shows it and in decimal.
+type PremiumPrice struct {
+	// Decimal odds: 1 + numerator / denominator, rounded to 2 places. Null when withdrawn.
+	Decimal *float64 `json:"decimal"`
+	// The fractional price exactly as the source shows it ("7/4"). Null when withdrawn.
+	Fractional *string `json:"fractional"`
+}
+
+// PremiumSelectionStatus: A premium odds selection’s state, as the source flags it.
+type PremiumSelectionStatus string
+
+// PremiumSelectionStatus values.
+const (
+	PremiumSelectionStatusOpen      PremiumSelectionStatus = "open"
+	PremiumSelectionStatusSuspended PremiumSelectionStatus = "suspended"
+	PremiumSelectionStatusWithdrawn PremiumSelectionStatus = "withdrawn"
+	PremiumSelectionStatusRemoved   PremiumSelectionStatus = "removed"
+)
+
+// PremiumMarketStatus: A premium odds market’s state.
+type PremiumMarketStatus string
+
+// PremiumMarketStatus values.
+const (
+	PremiumMarketStatusOpen      PremiumMarketStatus = "open"
+	PremiumMarketStatusSuspended PremiumMarketStatus = "suspended"
+	PremiumMarketStatusClosed    PremiumMarketStatus = "closed"
+)
+
+// PremiumEventPhase: A premium odds event’s phase.
+type PremiumEventPhase string
+
+// PremiumEventPhase values.
+const (
+	PremiumEventPhasePrematch PremiumEventPhase = "prematch"
+	PremiumEventPhaseInplay   PremiumEventPhase = "inplay"
+	PremiumEventPhaseEnded    PremiumEventPhase = "ended"
+	PremiumEventPhaseRemoved  PremiumEventPhase = "removed"
+)
+
+// PremiumMarketPhase: Whether a market is a pre-match or an in-play one.
+type PremiumMarketPhase string
+
+// PremiumMarketPhase values.
+const (
+	PremiumMarketPhasePrematch PremiumMarketPhase = "prematch"
+	PremiumMarketPhaseInplay   PremiumMarketPhase = "inplay"
+)
+
+// PremiumSelectionRefs: The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
+type PremiumSelectionRefs struct {
+	// `source1` is our current odds source. Absent when it gives none.
+	Source1 *OddsSelectionRef `json:"source1,omitempty"`
+}
+
+// PremiumSelection: One premium odds selection (a betting choice) with its price.
+type PremiumSelection struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+	// The source’s order within the market.
+	Order int64 `json:"order"`
+	// The market’s column header when it has columns ("Over", "1").
+	Column *string `json:"column"`
+	// Handicap or total exactly as stated ("+5.5", "-1.0,-1.5").
+	Line *string `json:"line"`
+	// The line as one number; null for a split line.
+	LineValue *float64               `json:"lineValue"`
+	Price     PremiumPrice           `json:"price"`
+	Status    PremiumSelectionStatus `json:"status"`
+	// Player markets: the player’s name as shown (players are not matched to ours).
+	PlayerName *string `json:"playerName"`
+	// The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
+	Refs *PremiumSelectionRefs `json:"refs,omitempty"`
+	// When we last saw the source change it (ISO 8601 UTC).
+	UpdatedAt string `json:"updatedAt"`
+}
+
+// PremiumEachWay: Each-way terms: the fraction of the win odds and the places paid.
+type PremiumEachWay struct {
+	// The fraction of the win odds paid for a place ("1/5").
+	Fraction string `json:"fraction"`
+	// How many places are paid.
+	Places int64 `json:"places"`
+}
+
+// PremiumMarketRefs: The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
+type PremiumMarketRefs struct {
+	// `source1` is our current odds source. Absent when it gives none.
+	Source1 *OddsMarketRef `json:"source1,omitempty"`
+}
+
+// PremiumMarket: One premium odds market of an event, a race or an outright, with every selection.
+type PremiumMarket struct {
+	ID int64 `json:"id"`
+	// Our id of the market type, the same across events.
+	TypeID int64  `json:"typeId"`
+	Name   string `json:"name"`
+	// The tab or market group it is listed under.
+	Group  *string             `json:"group"`
+	Phase  PremiumMarketPhase  `json:"phase"`
+	Status PremiumMarketStatus `json:"status"`
+	// The market’s column headers as shown; null when it has none.
+	Columns []string `json:"columns"`
+	// "Next goal" family: which goal ("4th").
+	GoalNumber *string `json:"goalNumber"`
+	// Marked as an enhanced-price market.
+	Enhanced bool `json:"enhanced"`
+	// Each-way terms; null when none.
+	EachWay *PremiumEachWay `json:"eachWay"`
+	// Every selection, in the source’s order.
+	Selections []PremiumSelection `json:"selections"`
+	// The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
+	Refs *PremiumMarketRefs `json:"refs,omitempty"`
+	// When we last saw the source change it (ISO 8601 UTC).
+	UpdatedAt string `json:"updatedAt"`
+}
+
+// PremiumScore: The score as the premium odds source shows it.
+type PremiumScore struct {
+	// The score as shown ("2-1", "4-6,0-0").
+	Text *string `json:"text"`
+	// The home side’s score as a number, when it is one.
+	Home *int64 `json:"home"`
+	// The away side’s score as a number, when it is one.
+	Away *int64 `json:"away"`
+	// Tennis points in the game ("0-40").
+	Points *string `json:"points"`
+	// Who serves (tennis and the like); null when not shown.
+	Serving *string `json:"serving"`
+}
+
+// PremiumClock: The match clock as the premium odds source shows it.
+type PremiumClock struct {
+	// Minutes on the clock.
+	Minutes *int64 `json:"minutes"`
+	// Seconds on the clock.
+	Seconds *int64 `json:"seconds"`
+	// Whether the clock runs.
+	Running bool `json:"running"`
+	// Whether it counts down (basketball, ice hockey …) rather than up.
+	CountsDown bool `json:"countsDown"`
+	// The moment the clock read these values; extrapolate from it while running.
+	ReferenceAt *string `json:"referenceAt"`
+}
+
+// PremiumSportRef: A premium odds sport as referenced from other objects.
+type PremiumSportRef struct {
+	ID   int64  `json:"id"`
+	Slug string `json:"slug"`
+	Name string `json:"name"`
+}
+
+// PremiumCompetitionRef: A premium odds competition as referenced from other objects.
+type PremiumCompetitionRef struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+	// The region or country as shown; null when none.
+	Region *string `json:"region"`
+}
+
+// PremiumEventRefs: The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
+type PremiumEventRefs struct {
+	// `source1` is our current odds source. Absent when it gives none.
+	Source1 *OddsEventRef `json:"source1,omitempty"`
+}
+
+// PremiumEvent: A premium odds event (a match), pre-match or in play. Our own ids; `fixtureId` links it to our fixture.
+type PremiumEvent struct {
+	ID          int64                 `json:"id"`
+	Sport       PremiumSportRef       `json:"sport"`
+	Competition PremiumCompetitionRef `json:"competition"`
+	Name        string                `json:"name"`
+	Home        *string               `json:"home"`
+	Away        *string               `json:"away"`
+	// Scheduled start (ISO 8601 UTC).
+	StartsAt *string           `json:"startsAt"`
+	Phase    PremiumEventPhase `json:"phase"`
+	// The status as shown ("2nd Half", "Set 3").
+	StatusText *string `json:"statusText"`
+	// Null before the start.
+	Score *PremiumScore `json:"score"`
+	// Null when the sport or phase has none.
+	Clock *PremiumClock `json:"clock"`
+	// How many markets we hold for it.
+	MarketCount int64 `json:"marketCount"`
+	// Our fixture whose odds references name this event; null when none does.
+	FixtureID *int64 `json:"fixtureId"`
+	// Ids of this event that were joined into it.
+	MergedIDs []int64 `json:"mergedIds,omitempty"`
+	// The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
+	Refs *PremiumEventRefs `json:"refs,omitempty"`
+	// When we last saw the source change it (ISO 8601 UTC).
+	UpdatedAt string `json:"updatedAt"`
+}
+
+// PremiumSport: A sport with premium odds and its event counts (GET /v2/premium-odds/sports).
+type PremiumSport struct {
+	ID   int64  `json:"id"`
+	Slug string `json:"slug"`
+	Name string `json:"name"`
+	Kind string `json:"kind"`
+	// Events in play now.
+	LiveEvents int64 `json:"liveEvents"`
+	// Events not started yet.
+	PrematchEvents int64 `json:"prematchEvents"`
+	// Open outrights.
+	Outrights int64 `json:"outrights"`
+}
+
+// PremiumCompetition: A competition with premium odds (GET /v2/premium-odds/competitions).
+type PremiumCompetition struct {
+	ID    int64           `json:"id"`
+	Sport PremiumSportRef `json:"sport"`
+	Name  string          `json:"name"`
+	// The region or country as shown; null when none.
+	Region *string `json:"region"`
+	// Events held (pre-match and in play).
+	Events int64 `json:"events"`
+	// Open outrights.
+	Outrights int64 `json:"outrights"`
+}
+
+// PremiumMarketType: A premium odds market type, the same id across events (filter markets with `type`).
+type PremiumMarketType struct {
+	ID    int64           `json:"id"`
+	Sport PremiumSportRef `json:"sport"`
+	Name  string          `json:"name"`
+}
+
+// PremiumLiveEventRefs: The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
+type PremiumLiveEventRefs struct {
+	// `source1` is our current odds source. Absent when it gives none.
+	Source1 *OddsEventRef `json:"source1,omitempty"`
+}
+
+// PremiumLiveEvent: An in-play premium odds event with its headline markets (GET /v2/premium-odds/events/live).
+type PremiumLiveEvent struct {
+	ID          int64                 `json:"id"`
+	Sport       PremiumSportRef       `json:"sport"`
+	Competition PremiumCompetitionRef `json:"competition"`
+	Name        string                `json:"name"`
+	Home        *string               `json:"home"`
+	Away        *string               `json:"away"`
+	// Scheduled start (ISO 8601 UTC).
+	StartsAt *string           `json:"startsAt"`
+	Phase    PremiumEventPhase `json:"phase"`
+	// The status as shown ("2nd Half", "Set 3").
+	StatusText *string `json:"statusText"`
+	// Null before the start.
+	Score *PremiumScore `json:"score"`
+	// Null when the sport or phase has none.
+	Clock *PremiumClock `json:"clock"`
+	// How many markets we hold for it.
+	MarketCount int64 `json:"marketCount"`
+	// Our fixture whose odds references name this event; null when none does.
+	FixtureID *int64 `json:"fixtureId"`
+	// Ids of this event that were joined into it.
+	MergedIDs []int64 `json:"mergedIds,omitempty"`
+	// The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
+	Refs *PremiumLiveEventRefs `json:"refs,omitempty"`
+	// When we last saw the source change it (ISO 8601 UTC).
+	UpdatedAt string `json:"updatedAt"`
+	// The source’s headline markets for the sport (its in-play overview).
+	Headline []PremiumMarket `json:"headline"`
+}
+
+// PremiumEventMarkets: An event with every premium odds market we hold for it.
+type PremiumEventMarkets struct {
+	Event PremiumEvent `json:"event"`
+	// Every market we hold, both phases unless filtered.
+	Markets []PremiumMarket `json:"markets"`
+}
+
+// PremiumLinkedEventsMarkets: A fixture linked to several premium odds events: their list and every market.
+type PremiumLinkedEventsMarkets struct {
+	// Every premium odds event the fixture is linked to.
+	Events []PremiumEvent `json:"events"`
+	// The markets of all of them.
+	Markets []PremiumMarket `json:"markets"`
+}
+
+// PremiumFixtureMarkets: The premium odds markets of our fixture: one linked event with its markets, or, when several events are linked, their list and every market.
+type PremiumFixtureMarkets json.RawMessage
+
+// PremiumPricePoint: One observed premium price change, in order; no resampling.
+type PremiumPricePoint struct {
+	// When we received the change (our clock).
+	At string `json:"at"`
+	// Our premium odds market id.
+	MarketID int64 `json:"marketId"`
+	// Our premium odds selection id.
+	SelectionID int64        `json:"selectionId"`
+	Price       PremiumPrice `json:"price"`
+	// The line at that moment.
+	Line         *string                `json:"line"`
+	Status       PremiumSelectionStatus `json:"status"`
+	MarketStatus PremiumMarketStatus    `json:"marketStatus"`
+}
+
+// PremiumSettlement: How a selection settled, as the source publishes it.
+type PremiumSettlement struct {
+	// Our premium odds market id.
+	MarketID int64 `json:"marketId"`
+	// Our premium odds selection id.
+	SelectionID int64 `json:"selectionId"`
+	// How it settled.
+	Result string `json:"result"`
+}
+
+// PremiumEventResult: The last state of a premium odds event that left play.
+type PremiumEventResult struct {
+	// Our premium odds event id.
+	EventID int64 `json:"eventId"`
+	// The last status shown.
+	FinalStatusText *string `json:"finalStatusText"`
+	// The last score shown before the event left play.
+	Score *PremiumScore `json:"score"`
+	// When it left play.
+	EndedAt *string `json:"endedAt"`
+	// Null: the source publishes none we can read (we never settle from the score).
+	Settlements []PremiumSettlement `json:"settlements"`
+}
+
+// PremiumOutrightLeaderboardItem is generated from the API's schema.
+type PremiumOutrightLeaderboardItem struct {
+	// Our premium odds selection id.
+	SelectionID int64 `json:"selectionId"`
+	// Position as shown.
+	Position *string `json:"position"`
+	// Score as shown.
+	Score *string `json:"score"`
+}
+
+// PremiumOutrightRefsSource1: `source1` is our current odds source. Absent when it gives none.
+type PremiumOutrightRefsSource1 struct {
+	EventID   *int64 `json:"eventId,omitempty"`
+	MeetingID *int64 `json:"meetingId,omitempty"`
+	RaceID    *int64 `json:"raceId,omitempty"`
+	HorseID   *int64 `json:"horseId,omitempty"`
+}
+
+// PremiumOutrightRefs: The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
+type PremiumOutrightRefs struct {
+	// `source1` is our current odds source. Absent when it gives none.
+	Source1 *PremiumOutrightRefsSource1 `json:"source1,omitempty"`
+}
+
+// PremiumOutright: A premium odds outright (a winner market of a competition or a season) with its markets.
+type PremiumOutright struct {
+	ID    int64           `json:"id"`
+	Sport PremiumSportRef `json:"sport"`
+	// Null when the outright belongs to none.
+	Competition *PremiumCompetitionRef `json:"competition"`
+	Name        string                 `json:"name"`
+	// When betting closes.
+	ClosesAt *string             `json:"closesAt"`
+	Status   PremiumMarketStatus `json:"status"`
+	// Golf, motor sport and the like: the standings as shown; null when none.
+	Leaderboard []PremiumOutrightLeaderboardItem `json:"leaderboard"`
+	// The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
+	Refs *PremiumOutrightRefs `json:"refs,omitempty"`
+	// When we last saw the source change it (ISO 8601 UTC).
+	UpdatedAt string `json:"updatedAt"`
+	// Its markets (Winner, Top 4 Finish, Each Way …).
+	Markets []PremiumMarket `json:"markets"`
+}
+
+// PremiumOutrightRowLeaderboardItem is generated from the API's schema.
+type PremiumOutrightRowLeaderboardItem struct {
+	// Our premium odds selection id.
+	SelectionID int64 `json:"selectionId"`
+	// Position as shown.
+	Position *string `json:"position"`
+	// Score as shown.
+	Score *string `json:"score"`
+}
+
+// PremiumOutrightRowRefsSource1: `source1` is our current odds source. Absent when it gives none.
+type PremiumOutrightRowRefsSource1 struct {
+	EventID   *int64 `json:"eventId,omitempty"`
+	MeetingID *int64 `json:"meetingId,omitempty"`
+	RaceID    *int64 `json:"raceId,omitempty"`
+	HorseID   *int64 `json:"horseId,omitempty"`
+}
+
+// PremiumOutrightRowRefs: The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
+type PremiumOutrightRowRefs struct {
+	// `source1` is our current odds source. Absent when it gives none.
+	Source1 *PremiumOutrightRowRefsSource1 `json:"source1,omitempty"`
+}
+
+// PremiumOutrightRow: An outright as a list row: no markets.
+type PremiumOutrightRow struct {
+	ID    int64           `json:"id"`
+	Sport PremiumSportRef `json:"sport"`
+	// Null when the outright belongs to none.
+	Competition *PremiumCompetitionRef `json:"competition"`
+	Name        string                 `json:"name"`
+	// When betting closes.
+	ClosesAt *string             `json:"closesAt"`
+	Status   PremiumMarketStatus `json:"status"`
+	// Golf, motor sport and the like: the standings as shown; null when none.
+	Leaderboard []PremiumOutrightRowLeaderboardItem `json:"leaderboard"`
+	// The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
+	Refs *PremiumOutrightRowRefs `json:"refs,omitempty"`
+	// When we last saw the source change it (ISO 8601 UTC).
+	UpdatedAt string `json:"updatedAt"`
+}
+
+// PremiumRunnerRecord is generated from the API's schema.
+type PremiumRunnerRecord struct {
+	Runs    int64 `json:"runs"`
+	Wins    int64 `json:"wins"`
+	Seconds int64 `json:"seconds"`
+	Thirds  int64 `json:"thirds"`
+}
+
+// PremiumRunnerCourseDistanceRecord is generated from the API's schema.
+type PremiumRunnerCourseDistanceRecord struct {
+	Runs    int64 `json:"runs"`
+	Wins    int64 `json:"wins"`
+	Seconds int64 `json:"seconds"`
+	Thirds  int64 `json:"thirds"`
+}
+
+// PremiumRunnerRefsSource1: `source1` is our current odds source. Absent when it gives none.
+type PremiumRunnerRefsSource1 struct {
+	EventID   *int64 `json:"eventId,omitempty"`
+	MeetingID *int64 `json:"meetingId,omitempty"`
+	RaceID    *int64 `json:"raceId,omitempty"`
+	HorseID   *int64 `json:"horseId,omitempty"`
+}
+
+// PremiumRunnerRefs: The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
+type PremiumRunnerRefs struct {
+	// `source1` is our current odds source. Absent when it gives none.
+	Source1 *PremiumRunnerRefsSource1 `json:"source1,omitempty"`
+}
+
+// PremiumRunner: One runner of a race card.
+type PremiumRunner struct {
+	// Our id of this race entry.
+	ID int64 `json:"id"`
+	// Our id of the animal, stable across races when the source gives one.
+	HorseID *int64 `json:"horseId"`
+	Name    string `json:"name"`
+	// Saddle (or trap) number.
+	SaddleNumber *int64 `json:"saddleNumber"`
+	// Stall (draw).
+	Stall *int64 `json:"stall"`
+	// Jockey (or driver) as shown.
+	Jockey *string `json:"jockey"`
+	// Trainer as shown.
+	Trainer *string `json:"trainer"`
+	// Age in years.
+	Age *int64 `json:"age"`
+	// Weight as shown ("9-7").
+	Weight *string `json:"weight"`
+	// Recent form as shown ("x4713").
+	Form *string `json:"form"`
+	// Career runs and placings.
+	Record *PremiumRunnerRecord `json:"record"`
+	// Runs and placings at this course and distance.
+	CourseDistanceRecord *PremiumRunnerCourseDistanceRecord `json:"courseDistanceRecord"`
+	// As shown ("Bay - Gelding").
+	Description *string `json:"description"`
+	// Our CDN copy of the silks.
+	SilkURL *string `json:"silkUrl"`
+	// Runner, non-runner or withdrawn.
+	Status string `json:"status"`
+	// The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
+	Refs *PremiumRunnerRefs `json:"refs,omitempty"`
+}
+
+// PremiumRaceRef: A race as listed in its meeting.
+type PremiumRaceRef struct {
+	ID int64 `json:"id"`
+	// The race’s number in its meeting.
+	Number *int64  `json:"number"`
+	Name   *string `json:"name"`
+	// Scheduled off time (ISO 8601 UTC).
+	OffAt *string `json:"offAt"`
+	// Scheduled, off (running), finished or abandoned.
+	Status string `json:"status"`
+}
+
+// PremiumRaceRefsSource1: `source1` is our current odds source. Absent when it gives none.
+type PremiumRaceRefsSource1 struct {
+	EventID   *int64 `json:"eventId,omitempty"`
+	MeetingID *int64 `json:"meetingId,omitempty"`
+	RaceID    *int64 `json:"raceId,omitempty"`
+	HorseID   *int64 `json:"horseId,omitempty"`
+}
+
+// PremiumRaceRefs: The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
+type PremiumRaceRefs struct {
+	// `source1` is our current odds source. Absent when it gives none.
+	Source1 *PremiumRaceRefsSource1 `json:"source1,omitempty"`
+}
+
+// PremiumRace: A race card: runners, markets and status.
+type PremiumRace struct {
+	ID int64 `json:"id"`
+	// Our premium odds meeting id.
+	MeetingID int64 `json:"meetingId"`
+	// The race’s number in its meeting.
+	Number *int64  `json:"number"`
+	Name   *string `json:"name"`
+	// Scheduled off time (ISO 8601 UTC).
+	OffAt *string `json:"offAt"`
+	// As shown ("1m 2f", "1200m").
+	Distance *string `json:"distance"`
+	// Class as shown.
+	RaceClass *string `json:"raceClass"`
+	// Scheduled, off (running), finished or abandoned.
+	Status string `json:"status"`
+	// Each-way terms; null when none.
+	EachWay *PremiumEachWay `json:"eachWay"`
+	// The source’s written verdict, when it gives one.
+	Preview *string `json:"preview"`
+	// The runners (prices sit in `markets`).
+	Runners []PremiumRunner `json:"runners"`
+	// Win / Each Way, Place, Forecast … as listed.
+	Markets []PremiumMarket `json:"markets"`
+	// The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
+	Refs *PremiumRaceRefs `json:"refs,omitempty"`
+	// When we last saw the source change it (ISO 8601 UTC).
+	UpdatedAt string `json:"updatedAt"`
+}
+
+// PremiumMeetingRefsSource1: `source1` is our current odds source. Absent when it gives none.
+type PremiumMeetingRefsSource1 struct {
+	EventID   *int64 `json:"eventId,omitempty"`
+	MeetingID *int64 `json:"meetingId,omitempty"`
+	RaceID    *int64 `json:"raceId,omitempty"`
+	HorseID   *int64 `json:"horseId,omitempty"`
+}
+
+// PremiumMeetingRefs: The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
+type PremiumMeetingRefs struct {
+	// `source1` is our current odds source. Absent when it gives none.
+	Source1 *PremiumMeetingRefsSource1 `json:"source1,omitempty"`
+}
+
+// PremiumMeeting: A racing meeting with its races.
+type PremiumMeeting struct {
+	ID    int64           `json:"id"`
+	Sport PremiumSportRef `json:"sport"`
+	Name  string          `json:"name"`
+	// The region or country as shown; null when none.
+	Region *string `json:"region"`
+	// The meeting’s local date as the source groups it.
+	Date string `json:"date"`
+	// The going as shown ("Good").
+	Going *string `json:"going"`
+	// The surface as shown ("Turf", "All Weather").
+	Surface *string `json:"surface"`
+	// Its races, in order.
+	Races []PremiumRaceRef `json:"races"`
+	// The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
+	Refs *PremiumMeetingRefs `json:"refs,omitempty"`
+	// When we last saw the source change it (ISO 8601 UTC).
+	UpdatedAt string `json:"updatedAt"`
+}
+
+// PremiumRaceResultPlacingsItem is generated from the API's schema.
+type PremiumRaceResultPlacingsItem struct {
+	// Our race entry id.
+	RunnerID int64 `json:"runnerId"`
+	// Finishing position.
+	Position *int64 `json:"position"`
+	// Starting price.
+	StartingPrice *PremiumPrice `json:"startingPrice"`
+}
+
+// PremiumRaceResultDividendsItem is generated from the API's schema.
+type PremiumRaceResultDividendsItem struct {
+	// As shown ("Forecast").
+	Market string `json:"market"`
+	// As shown.
+	Selections string `json:"selections"`
+	// As shown.
+	Payout string `json:"payout"`
+}
+
+// PremiumRaceResult: The placings and published dividends of a race.
+type PremiumRaceResult struct {
+	// Our premium odds race id.
+	RaceID int64 `json:"raceId"`
+	// The placings as published.
+	Placings []PremiumRaceResultPlacingsItem `json:"placings"`
+	// Published dividends; null when none.
+	Dividends []PremiumRaceResultDividendsItem `json:"dividends"`
+}
+
+// WsPremiumOddsSnapshot: Premium odds channels (since 2026-12-18): the channel’s state, sent on subscribe and on resync in place of a snapshot frame. It comes right after a `subscribed` frame whose seq it is at and carries no seq of its own; the next frame has that seq + 1. Replace what you hold for the channel.
+type WsPremiumOddsSnapshot struct {
+	Type    string `json:"type"`
+	Channel string `json:"channel"`
+	// Server time, Unix milliseconds.
+	Ts int64 `json:"ts"`
+	// premiumOdds:live / premiumOdds:live:{sport}: `{ events }`, every in-play event with its headline markets; premiumOdds:event:{id}: `{ event, markets, streaming }`, or null when the event is gone.
+	Data json.RawMessage `json:"data"`
+}
+
+// WsPremiumPriceChangesItem is generated from the API's schema.
+type WsPremiumPriceChangesItem struct {
+	// Our premium odds selection id.
+	SelectionID int64        `json:"selectionId"`
+	Price       PremiumPrice `json:"price"`
+	// The line now.
+	Line   *string                `json:"line"`
+	Status PremiumSelectionStatus `json:"status"`
+}
+
+// WsPremiumPrice: premiumOdds:event:{id}, and premiumOdds:live / premiumOdds:live:{sport} for a headline market of an in-play event: prices, lines or states of a market’s selections changed. Set those fields on each held selection; a moved line keeps its selection id.
+type WsPremiumPrice struct {
+	Type    string `json:"type"`
+	Channel string `json:"channel"`
+	// Previous seq + 1 on this channel.
+	Seq int64 `json:"seq"`
+	// Server time, Unix milliseconds.
+	Ts int64 `json:"ts"`
+	// Our premium odds event id.
+	EventID int64 `json:"eventId"`
+	// Our premium odds market id.
+	MarketID int64 `json:"marketId"`
+	// The changed selections.
+	Changes []WsPremiumPriceChangesItem `json:"changes"`
+}
+
+// WsPremiumMarket: premiumOdds:event:{id}, and premiumOdds:live / premiumOdds:live:{sport} for a headline market of an in-play event: a new market, or one whose name, columns or selections changed — the WHOLE market. Upsert it by `market.id`.
+type WsPremiumMarket struct {
+	Type    string `json:"type"`
+	Channel string `json:"channel"`
+	// Previous seq + 1 on this channel.
+	Seq int64 `json:"seq"`
+	// Server time, Unix milliseconds.
+	Ts int64 `json:"ts"`
+	// Our premium odds event id.
+	EventID int64         `json:"eventId"`
+	Market  PremiumMarket `json:"market"`
+}
+
+// WsPremiumMarketStatus: premiumOdds:event:{id}, and premiumOdds:live / premiumOdds:live:{sport} for a headline market of an in-play event: a whole market was suspended, reopened or closed. Set the market’s status.
+type WsPremiumMarketStatus struct {
+	Type    string `json:"type"`
+	Channel string `json:"channel"`
+	// Previous seq + 1 on this channel.
+	Seq int64 `json:"seq"`
+	// Server time, Unix milliseconds.
+	Ts int64 `json:"ts"`
+	// Our premium odds event id.
+	EventID int64 `json:"eventId"`
+	// Our premium odds market id.
+	MarketID int64               `json:"marketId"`
+	Status   PremiumMarketStatus `json:"status"`
+}
+
+// WsPremiumMarketRemoved: premiumOdds:event:{id}: a market is gone. Delete it (a market the source stops listing usually arrives as `marketStatus` closed).
+type WsPremiumMarketRemoved struct {
+	Type    string `json:"type"`
+	Channel string `json:"channel"`
+	// Previous seq + 1 on this channel.
+	Seq int64 `json:"seq"`
+	// Server time, Unix milliseconds.
+	Ts int64 `json:"ts"`
+	// Our premium odds event id.
+	EventID int64 `json:"eventId"`
+	// Our premium odds market id.
+	MarketID int64 `json:"marketId"`
+}
+
+// WsPremiumSelectionRemoved: premiumOdds:event:{id}, and premiumOdds:live / premiumOdds:live:{sport} for a headline market of an in-play event: a selection is no longer listed. Delete it from its market.
+type WsPremiumSelectionRemoved struct {
+	Type    string `json:"type"`
+	Channel string `json:"channel"`
+	// Previous seq + 1 on this channel.
+	Seq int64 `json:"seq"`
+	// Server time, Unix milliseconds.
+	Ts int64 `json:"ts"`
+	// Our premium odds event id.
+	EventID int64 `json:"eventId"`
+	// Our premium odds market id.
+	MarketID int64 `json:"marketId"`
+	// Our premium odds selection id.
+	SelectionID int64 `json:"selectionId"`
+}
+
+// WsPremiumEventState: premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport}: the event’s state changed. Merge the keys present (null sets null).
+type WsPremiumEventState struct {
+	Type    string `json:"type"`
+	Channel string `json:"channel"`
+	// Previous seq + 1 on this channel.
+	Seq int64 `json:"seq"`
+	// Server time, Unix milliseconds.
+	Ts int64 `json:"ts"`
+	// Our premium odds event id.
+	EventID int64              `json:"eventId"`
+	Phase   *PremiumEventPhase `json:"phase,omitempty"`
+	// The status as shown.
+	StatusText *string `json:"statusText,omitempty"`
+	// The score.
+	Score *PremiumScore `json:"score,omitempty"`
+	// The clock.
+	Clock *PremiumClock `json:"clock,omitempty"`
+	// Scheduled start.
+	StartsAt *string `json:"startsAt,omitempty"`
+	// Our fixture this event is now linked to.
+	FixtureID *int64 `json:"fixtureId,omitempty"`
+}
+
+// WsPremiumEventAdded: premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport}: the event went in play. On the live channels add it; its headline markets follow as `market` frames.
+type WsPremiumEventAdded struct {
+	Type    string `json:"type"`
+	Channel string `json:"channel"`
+	// Previous seq + 1 on this channel.
+	Seq int64 `json:"seq"`
+	// Server time, Unix milliseconds.
+	Ts    int64            `json:"ts"`
+	Event PremiumLiveEvent `json:"event"`
+}
+
+// WsPremiumEventRemoved: premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport}: the event left play (ended, or no longer listed). On the live channels drop it.
+type WsPremiumEventRemoved struct {
+	Type    string `json:"type"`
+	Channel string `json:"channel"`
+	// Previous seq + 1 on this channel.
+	Seq int64 `json:"seq"`
+	// Server time, Unix milliseconds.
+	Ts int64 `json:"ts"`
+	// Our premium odds event id.
+	EventID int64 `json:"eventId"`
+	// Ended, or no longer listed by the source.
+	Reason string `json:"reason"`
 }

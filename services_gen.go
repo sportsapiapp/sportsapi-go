@@ -23,6 +23,7 @@ type services struct {
 	Races      *RacesService
 	Series     *SeriesService
 	Exports    *ExportsService
+	Premium    *PremiumService
 }
 
 func newServices(c *Client) services {
@@ -46,5 +47,6 @@ func newServices(c *Client) services {
 		Races:      &RacesService{c: c},
 		Series:     &SeriesService{c: c},
 		Exports:    &ExportsService{c: c},
+		Premium:    &PremiumService{c: c},
 	}
 }

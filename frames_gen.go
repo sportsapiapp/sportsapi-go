@@ -7,7 +7,7 @@ import (
 )
 
 // FrameTypes lists every frame type the server sends.
-var FrameTypes = []string{"welcome", "snapshot", "delta", "fixture", "removed", "restored", "subscribed", "events", "statistics", "lineups", "playByPlay", "points", "pointByPoint", "games", "momentum", "shotmap", "race", "raceSessions", "raceResults", "odds", "ball", "trackedEvent", "timelineEvent", "scoutSpots", "rallyEvent", "trackingStatus", "scoutSnapshot", "scoutScore", "unsubscribed", "ping", "pong", "error"}
+var FrameTypes = []string{"welcome", "snapshot", "delta", "fixture", "removed", "restored", "subscribed", "events", "statistics", "lineups", "playByPlay", "points", "pointByPoint", "games", "momentum", "shotmap", "race", "raceSessions", "raceResults", "odds", "ball", "trackedEvent", "timelineEvent", "scoutSpots", "rallyEvent", "trackingStatus", "scoutSnapshot", "scoutScore", "unsubscribed", "ping", "pong", "error", "premiumOddsSnapshot", "price", "market", "marketStatus", "marketRemoved", "selectionRemoved", "eventState", "eventAdded", "eventRemoved"}
 
 // decodeFrame decodes a server frame into its generated type (*WsDelta, …); nil for an unknown type.
 func decodeFrame(frameType string, raw []byte) (any, error) {
@@ -138,6 +138,42 @@ func decodeFrame(frameType string, raw []byte) (any, error) {
 		return &v, err
 	case "error":
 		var v WsError
+		err := json.Unmarshal(raw, &v)
+		return &v, err
+	case "premiumOddsSnapshot":
+		var v WsPremiumOddsSnapshot
+		err := json.Unmarshal(raw, &v)
+		return &v, err
+	case "price":
+		var v WsPremiumPrice
+		err := json.Unmarshal(raw, &v)
+		return &v, err
+	case "market":
+		var v WsPremiumMarket
+		err := json.Unmarshal(raw, &v)
+		return &v, err
+	case "marketStatus":
+		var v WsPremiumMarketStatus
+		err := json.Unmarshal(raw, &v)
+		return &v, err
+	case "marketRemoved":
+		var v WsPremiumMarketRemoved
+		err := json.Unmarshal(raw, &v)
+		return &v, err
+	case "selectionRemoved":
+		var v WsPremiumSelectionRemoved
+		err := json.Unmarshal(raw, &v)
+		return &v, err
+	case "eventState":
+		var v WsPremiumEventState
+		err := json.Unmarshal(raw, &v)
+		return &v, err
+	case "eventAdded":
+		var v WsPremiumEventAdded
+		err := json.Unmarshal(raw, &v)
+		return &v, err
+	case "eventRemoved":
+		var v WsPremiumEventRemoved
 		err := json.Unmarshal(raw, &v)
 		return &v, err
 	}

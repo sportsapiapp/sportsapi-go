@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.6.0 — 2026-12-19
+
+Regenerated from the API contract of 2026-12-18.
+
+- New operations: `GET /v2/premium-odds/sports`, `GET /v2/premium-odds/competitions`, `GET /v2/premium-odds/competitions/{id}`, `GET /v2/premium-odds/events`, `GET /v2/premium-odds/events/live`, `GET /v2/premium-odds/events/{id}`, `GET /v2/premium-odds/events/{id}/markets`, `GET /v2/premium-odds/events/{id}/markets/{marketId}`, `GET /v2/premium-odds/events/{id}/history`, `GET /v2/premium-odds/events/{id}/result`, `GET /v2/premium-odds/fixtures/{id}/markets`, `GET /v2/premium-odds/market-types`, `GET /v2/premium-odds/results`, `GET /v2/premium-odds/outrights`, `GET /v2/premium-odds/outrights/{id}`, `GET /v2/premium-odds/racing/meetings`, `GET /v2/premium-odds/racing/meetings/{id}`, `GET /v2/premium-odds/racing/races/next`, `GET /v2/premium-odds/racing/races/{id}`, `GET /v2/premium-odds/racing/races/{id}/result`, `GET /v2/premium-odds/racing/results`, `GET /v2/premium-odds/racing/antepost`.
+- New types: `WsErrorCode: values entitlement_required, unknown_premium_event`, `PremiumPrice`, `PremiumSelectionStatus`, `PremiumMarketStatus`, `PremiumEventPhase`, `PremiumMarketPhase`, `PremiumSelection`, `PremiumEachWay`, `PremiumMarket`, `PremiumScore`, `PremiumClock`, `PremiumSportRef`, `PremiumCompetitionRef`, `PremiumEvent`, `PremiumSport`, `PremiumCompetition`, `PremiumMarketType`, `PremiumLiveEvent`, `PremiumEventMarkets`, `PremiumLinkedEventsMarkets`, `PremiumFixtureMarkets`, `PremiumPricePoint`, `PremiumSettlement`, `PremiumEventResult`, `PremiumOutright`, `PremiumOutrightRow`, `PremiumRunner`, `PremiumRaceRef`, `PremiumRace`, `PremiumMeeting`, `PremiumRaceResult`, `WsPremiumOddsSnapshot`, `WsPremiumPrice`, `WsPremiumMarket`, `WsPremiumMarketStatus`, `WsPremiumMarketRemoved`, `WsPremiumSelectionRemoved`, `WsPremiumEventState`, `WsPremiumEventAdded`, `WsPremiumEventRemoved`.
+
 ## 2.5.0 — 2026-12-18
 
 Regenerated from the API contract of 2026-12-17.
