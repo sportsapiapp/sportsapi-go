@@ -11,13 +11,18 @@ import (
 // client (Client.Stream), and a Stream service field would clash with that method.
 var skippedTags = map[string]bool{"stream": true}
 
-// Generate returns every generated file by name.
-func Generate(specJSON []byte) (map[string][]byte, error) {
+// Generate returns every generated file by name, LockFile included; lockJSON is the LockFile as it is (nil when there
+// is none yet).
+func Generate(specJSON, lockJSON []byte) (map[string][]byte, error) {
 	spec, err := Parse(specJSON)
 	if err != nil {
 		return nil, err
 	}
-	t := &typer{spec: spec, names: map[string]bool{}}
+	pl, err := parseLock(lockJSON)
+	if err != nil {
+		return nil, err
+	}
+	t := &typer{spec: spec, names: map[string]bool{}, lock: pl}
 	files := map[string]*file{}
 
 	types := newFile()
@@ -83,6 +88,9 @@ func Generate(specJSON []byte) (map[string][]byte, error) {
 	files["operations_gen.go"] = ops
 
 	out := map[string][]byte{}
+	if out[LockFile], err = pl.render(); err != nil {
+		return nil, err
+	}
 	for name, f := range files {
 		b, err := f.render()
 		if err != nil {
@@ -227,6 +235,13 @@ func (t *typer) emitOperation(op *Op, tag, action string) (string, error) {
 	}()
 
 	paramsName := base + "Params"
+	t.lock.note(op.OperationID, len(queryParams) > 0)
+	// An operation once published without parameters keeps that call form: optional ones come variadic (lock.go).
+	variadic := len(queryParams) > 0 && t.lock.keepsCallForm(op.OperationID)
+	for _, q := range queryParams {
+		variadic = variadic && !q.required
+	}
+	pv := "params" // the params variable in the method's body
 	if len(queryParams) > 0 {
 		if err := t.claim(paramsName); err != nil {
 			return "", err
@@ -269,8 +284,14 @@ func (t *typer) emitOperation(op *Op, tag, action string) (string, error) {
 		args = append(args, fmt.Sprintf("%s %s", goIdent(p.p.Name), p.goType))
 		callArgs = append(callArgs, goIdent(p.p.Name))
 	}
+	pagesArgs := append([]string{}, args...)
 	if len(queryParams) > 0 {
-		args = append(args, "params *"+paramsName)
+		pagesArgs = append(pagesArgs, "params *"+paramsName)
+		if variadic {
+			args = append(args, "params ...*"+paramsName)
+		} else {
+			args = append(args, "params *"+paramsName)
+		}
 	}
 	resp := fmt.Sprintf("*Response[%s, %s]", dataType, metaName)
 	path := strconv.Quote(op.path)
@@ -285,10 +306,17 @@ func (t *typer) emitOperation(op *Op, tag, action string) (string, error) {
 	method := strings.ToUpper(op.method)
 
 	var body strings.Builder
-	summary := op.Summary
-	fmt.Fprintf(&body, "%s", comment(act, summary+"\n\n"+method+" "+op.path+" ("+op.OperationID+")."))
+	summary := op.Summary + "\n\n" + method + " " + op.path + " (" + op.OperationID + ")."
+	if variadic {
+		summary += "\n\nparams is variadic only so the call published without it still compiles: the first given is used, any further one is ignored."
+	}
+	fmt.Fprintf(&body, "%s", comment(act, summary))
 	fmt.Fprintf(&body, "func (s *%s) %s(%s) (%s, error) {\n", svc, act, strings.Join(args, ", "), resp)
 	reqBody := ""
+	if variadic {
+		pv = "p"
+		body.WriteString("p := firstParams(params)\n")
+	}
 	if len(queryParams) > 0 {
 		var firstRequired string
 		for _, q := range queryParams {
@@ -300,14 +328,14 @@ func (t *typer) emitOperation(op *Op, tag, action string) (string, error) {
 		if firstRequired != "" {
 			fmt.Fprintf(&body, "if params == nil {\nreturn nil, missing(%q, %q)\n}\n", op.OperationID, firstRequired)
 		} else {
-			fmt.Fprintf(&body, "if params == nil {\nparams = &%s{}\n}\n", paramsName)
+			fmt.Fprintf(&body, "if %s == nil {\n%s = &%s{}\n}\n", pv, pv, paramsName)
 		}
 		var hasQuery bool
 		for _, q := range queryParams {
 			if !q.inBody {
 				hasQuery = true
 			} else {
-				reqBody = ", body: params"
+				reqBody = ", body: " + pv
 			}
 		}
 		if hasQuery {
@@ -319,9 +347,9 @@ func (t *typer) emitOperation(op *Op, tag, action string) (string, error) {
 				}
 				fn := "qSet"
 				if q.required {
-					fmt.Fprintf(&body, "%s(q, %q, params.%s)\n", fn, q.p.Name, q.field)
+					fmt.Fprintf(&body, "%s(q, %q, %s.%s)\n", fn, q.p.Name, pv, q.field)
 				} else {
-					fmt.Fprintf(&body, "if params.%s != nil {\n%s(q, %q, *params.%s)\n}\n", q.field, fn, q.p.Name, q.field)
+					fmt.Fprintf(&body, "if %s.%s != nil {\n%s(q, %q, *%s.%s)\n}\n", pv, q.field, fn, q.p.Name, pv, q.field)
 				}
 			}
 			reqBody = ", query: q" + reqBody
@@ -334,7 +362,7 @@ func (t *typer) emitOperation(op *Op, tag, action string) (string, error) {
 		t.out.imports["iter"] = true
 		var b strings.Builder
 		fmt.Fprintf(&b, "// %sPages iterates %s page by page from params.Page (default 0) until meta.hasNextPage is false; break out of the loop to stop sooner.\n", act, act)
-		fmt.Fprintf(&b, "func (s *%s) %sPages(%s) iterSeq[%s] {\n", svc, act, strings.Join(args, ", "), resp)
+		fmt.Fprintf(&b, "func (s *%s) %sPages(%s) iterSeq[%s] {\n", svc, act, strings.Join(pagesArgs, ", "), resp)
 		fmt.Fprintf(&b, "var p %s\nif params != nil {\np = *params\n}\nstart := int64(0)\nif p.Page != nil {\nstart = *p.Page\n}\n", paramsName)
 		cursored := false
 		for _, q := range queryParams {
@@ -352,30 +380,7 @@ func (t *typer) emitOperation(op *Op, tag, action string) (string, error) {
 		t.out.add(strings.ReplaceAll(b.String(), "iterSeq["+resp+"]", "iter.Seq2["+resp+", error]"))
 	}
 
-	// The Operations entry.
-	var e strings.Builder
-	fmt.Fprintf(&e, "{ID: %q, Tag: %q, Action: %q, Method: %q, Path: %q, Summary: %q, Paged: %v", op.OperationID, tag, action, method, op.path, op.Summary, paged)
-	if len(op.Plans) > 0 {
-		fmt.Fprintf(&e, ", Plans: %#v", op.Plans)
-	}
-	e.WriteString(", Params: []Param{")
-	for _, p := range append(append([]param{}, pathParams...), queryParams...) {
-		in := p.p.In
-		def := ""
-		if p.p.Schema.Default != nil {
-			def = fmt.Sprint(p.p.Schema.Default)
-		}
-		fmt.Fprintf(&e, "{Name: %q, In: %q, Type: %q, Required: %v", p.p.Name, in, p.scalar, p.required || in == "path")
-		if len(p.enum) > 0 {
-			fmt.Fprintf(&e, ", Enum: %#v", p.enum)
-		}
-		if def != "" {
-			fmt.Fprintf(&e, ", Default: %q", def)
-		}
-		fmt.Fprintf(&e, ", Description: %q},", strings.TrimSpace(p.p.Description))
-	}
-	e.WriteString("}},")
-	return e.String(), nil
+	return operationEntry(op, tag, action, method, paged, append(append([]param{}, pathParams...), queryParams...)), nil
 }
 
 // goIdent is a parameter name as a Go identifier (unexported).

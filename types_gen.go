@@ -1263,7 +1263,7 @@ type MissingPlayer struct {
 	Description *string `json:"description"`
 	// Expected return, when known.
 	ExpectedReturnAt *string `json:"expectedReturnAt"`
-	// American football (NFL): his status on the league’s injury report — out, questionable, injuredReserve, physicallyUnableToPerform, nonFootballInjury (the values seen); finer than `availability` (a player on injured reserve and one ruled out for this game are both `out`). Null in other sports, when the source gives none, and on lineups stored before 2026-12-11. Since 2026-12-11.
+	// American football (NFL): his status on the league’s injury report — out, questionable, injuredReserve, physicallyUnableToPerform, nonFootballInjury (the values seen); finer than `availability` (a player on injured reserve and one ruled out for this game are both `out`). Null in other sports, when the source gives none or calls it unknown, and on lineups stored before 2026-12-11. Since 2026-12-11.
 	InjuryStatus *InjuryStatus `json:"injuryStatus"`
 }
 
@@ -3067,7 +3067,7 @@ const (
 type Injury struct {
 	// The injury, e.g. "Hamstring Injury".
 	Description *string `json:"description"`
-	// Out, day to day, …
+	// Out, day to day, …; null when the source gives none or calls it unknown.
 	Status *InjuryStatus `json:"status"`
 	// When it started (UTC day).
 	Since *string `json:"since"`
@@ -7410,7 +7410,7 @@ type TrackingSummary struct {
 	RallyEvents int64 `json:"rallyEvents"`
 	// Tracked events (GET /v2/fixtures/{id}/tracking/events).
 	Events int64 `json:"events"`
-	// Timeline events (GET /v2/fixtures/{id}/tracking/timeline; basketball, ice hockey and darts; football and tennis since 2026-11-23, table tennis since 2026-11-24, live only).
+	// Timeline events (GET /v2/fixtures/{id}/tracking/timeline without types; basketball, ice hockey and darts; football and tennis since 2026-11-23, table tennis since 2026-11-24, live only). Football’s matchSituation / possession events are not counted (since 2026-12-20).
 	TimelineEvents int64 `json:"timelineEvents"`
 }
 
@@ -7422,7 +7422,7 @@ type BallFrame struct {
 	X *float64 `json:"x"`
 	// Across it, in the same frame.
 	Y *float64 `json:"y"`
-	// Basketball scout spots: the side the source’s scout put the ball with (since 2026-12-12); null on earlier spots, when the source gives none, and in other sports.
+	// The side the source gave the frame: football, the side in possession as the source’s scout keeps it (since 2026-12-20; it agrees with the possession events of the timeline on about 99 % of frames); basketball scout spots, the side the scout put the ball with (since 2026-12-12). null on earlier frames, when the source gives none, and in other sports (tennis).
 	Side *Side `json:"side"`
 }
 
@@ -7863,11 +7863,17 @@ type TimelineIceHockey struct {
 	PlayerPosition string `json:"playerPosition"`
 }
 
-// TimelineEvent: One event of the match timeline (basketball, ice hockey, darts; football and tennis since 2026-11-23; table tennis since 2026-11-24): shots with their location, saves, penalties, goals, set pieces, periods; in darts every dart and visit. Live since 2026-11-13, about 5 seconds after it happens (football and tennis about 1–2 seconds; the tracking:{id} timelineEvent frame); the source may revise or withdraw an event later. Withdrawn events are left out, and so is a football goal a VAR review overturned (the source keeps it; since 2026-11-28). A goal, period score, timeout, card, penalty or injury row the source posts again at the same second with the same content (and, where it has one, the same player) appears once (since 2026-11-29). A match end the source posts again with the same content and no period start between appears once too (since 2026-11-30). Football and tennis timelines are recorded live only: a match not recorded live has none.
+// TimelineFootball: Football detail of a timeline event (since 2026-12-20): the state of play on a matchSituation event. Null on other football events.
+type TimelineFootball struct {
+	// What the side in possession (TimelineEvent.side) is doing, in camelCase: safe (keeping the ball), attack, dangerous (a dangerous attack). New values can appear.
+	Situation string `json:"situation"`
+}
+
+// TimelineEvent: One event of the match timeline (basketball, ice hockey, darts; football and tennis since 2026-11-23; table tennis since 2026-11-24): shots with their location, saves, penalties, goals, set pieces, periods; in darts every dart and visit. Live since 2026-11-13, about 5 seconds after it happens (football and tennis about 2 seconds behind play, up to 4 seconds; the tracking:{id} timelineEvent frame); the source may revise or withdraw an event later. Withdrawn events are left out, and so is a football goal a VAR review overturned (the source keeps it; since 2026-11-28). A goal, period score, timeout, card, penalty or injury row the source posts again at the same second with the same content (and, where it has one, the same player) appears once (since 2026-11-29); so does a football matchSituation or possession event (since 2026-12-20). A match end the source posts again with the same content and no period start between appears once too (since 2026-11-30). Football and tennis timelines are recorded live only: a match not recorded live has none.
 type TimelineEvent struct {
 	// Stable key of the event within the fixture.
 	Key string `json:"key"`
-	// The source’s event type in camelCase. Football (since 2026-11-23): goal, shotOnTarget, shotOffTarget, shotBlocked, goalkeeperSaved, corner, freeKick, freeKickTaken, throwIn, goalKick, offside, card (name: Yellow card, Red card …), substitution, videoAssistantReferee, possibleEvent, penaltyRewarded, injury, backFromInjury, temporaryInterruption, gameOn, injuryTimeShown, periodStart, periodBreak, periodScore, … Tennis (since 2026-11-23): serviceTaken, firstServeFault, scoreChangeTennis, ballInPlay, matchAboutToStart, matchEnded, periodStart, periodScore, … Basketball: goal (a made basket — see points), attemptMissed, foul, freeThrowsAwarded, rebound, timeout (side null: the officials’ timeout), timeoutOver (since 2026-12-04; served as a side-less timeout before), periodStart, periodScore, matchStarted, matchEnded, videoReview, … Basketball also turnoverBasket, stealBasket, block, wonJumpBall, tvTimeoutStart / tvTimeoutStop. Ice hockey: goal, shotOnTarget, shotOffTarget, shotBlocked, goalkeeperSaved, faceoff, hit, giveaway, takeaway, suspension (a penalty — see penaltyMinutes), suspensionOver, emptyNet, emptyNetOver, delayedPenalty, playResumesAfterGoal, timeout (side null: a timeout no team called), timeoutOver (since 2026-12-04, as basketball), periodStart, periodBreak (an intermission or a wait for overtime; period null), periodScore, canceledEvent (a goal taken back), penalty (a shoot-out attempt; homeScore / awayScore = the shoot-out’s tally after it), penaltyRewarded / penaltyMissed (a penalty shot), … Darts (since 2026-11-13; see darts): dartThrow (one dart), visit (a player’s turn of up to three darts), checkout (the visit that won a leg), legWon (homeScore / awayScore = legs), setWon, matchWon, throwsFirst, matchStarted, matchEnded, periodStart. Table tennis (since 2026-11-24; see tableTennis): point (side = who won it; homeScore / awayScore = games), gameWon, firstServer, let, timeout, timeoutOver, ballInPlay, periodStart, periodBreak, periodScore (the final summary: games), playersWarmingUp, playersOnPitch, matchAboutToStart, matchStarted, matchEnded, card. American football (since 2026-11-24; see americanFootball): pass, rush, sack, kickoff, punt, fieldGoal, extraPoint, twoPointConversion, touchdown (points 6), safety, goal (the score after a scoring play: homeScore / awayScore), interception, turnoverOnDowns, fumble, penalty, playStart, playOver, driveStart, driveOver, firstDown, kickoffWait / kickoffWaitOver (waiting for a kickoff; side = the kicking side), kickoffTeam, coinToss, timeout, timeoutOver, tvTimeoutStart / tvTimeoutStop, videoReview (name “Video review” / “Video review over”), challenge, periodStart, periodScore, matchStarted, matchEnded. Baseball (since 2026-11-27; see baseball): playStart, playOver (a plate appearance’s start and end), ball, strike, foulBall, ballInPlay, batterAdvance, runnerAdvance, batterOut, runnerOut, runScored, goal (the score after a run: homeScore / awayScore), runnerChecked, runnersInMotion, balk (since 2026-12-15; from → to), error (since 2026-12-15; kind = fielding, throwing, interference), halfInningStart (once per half), halfInningBreak (the pause after a half; since 2026-12-04 — served as a second halfInningStart before), firstPitch (side = who pitches first), periodStart (period = the inning), periodScore (period = the inning; since 2026-12-04 — the provider’s code 101, 102, … before), matchAboutToStart, matchStarted, matchEnded. New types can appear.
+	// The source’s event type in camelCase. Football (since 2026-11-23): matchSituation (since 2026-12-20: the state of play changed — side = the side in possession, football.situation = safe, attack or dangerous, position = the ball’s spot; about 18 a minute in play), possession (since 2026-12-20: the ball changed sides — side = the side that won it; a few a minute) — these two only in timelineEvent frames and on GET /v2/fixtures/{id}/tracking/timeline when named in types, never in its default page or the tracking:{id} snapshot —, goal, shotOnTarget, shotOffTarget, shotBlocked, goalkeeperSaved, corner, freeKick, freeKickTaken, throwIn, goalKick, offside, card (name: Yellow card, Red card …), substitution, videoAssistantReferee, possibleEvent, penaltyRewarded, injury, backFromInjury, temporaryInterruption, gameOn, injuryTimeShown, periodStart, periodBreak, periodScore, … Tennis (since 2026-11-23): serviceTaken, firstServeFault, scoreChangeTennis, ballInPlay, matchAboutToStart, matchEnded, periodStart, periodScore, … Basketball: goal (a made basket — see points), attemptMissed, foul, freeThrowsAwarded, rebound, timeout (side null: the officials’ timeout), timeoutOver (since 2026-12-04; served as a side-less timeout before), periodStart, periodScore, matchStarted, matchEnded, videoReview, … Basketball also turnoverBasket, stealBasket, block, wonJumpBall, tvTimeoutStart / tvTimeoutStop. Ice hockey: goal, shotOnTarget, shotOffTarget, shotBlocked, goalkeeperSaved, faceoff, hit, giveaway, takeaway, suspension (a penalty — see penaltyMinutes), suspensionOver, emptyNet, emptyNetOver, delayedPenalty, playResumesAfterGoal, timeout (side null: a timeout no team called), timeoutOver (since 2026-12-04, as basketball), periodStart, periodBreak (an intermission or a wait for overtime; period null), periodScore, canceledEvent (a goal taken back), penalty (a shoot-out attempt; homeScore / awayScore = the shoot-out’s tally after it), penaltyRewarded / penaltyMissed (a penalty shot), … Darts (since 2026-11-13; see darts): dartThrow (one dart), visit (a player’s turn of up to three darts), checkout (the visit that won a leg), legWon (homeScore / awayScore = legs), setWon, matchWon, throwsFirst, matchStarted, matchEnded, periodStart. Table tennis (since 2026-11-24; see tableTennis): point (side = who won it; homeScore / awayScore = games), gameWon, firstServer, let, timeout, timeoutOver, ballInPlay, periodStart, periodBreak, periodScore (the final summary: games), playersWarmingUp, playersOnPitch, matchAboutToStart, matchStarted, matchEnded, card. American football (since 2026-11-24; see americanFootball): pass, rush, sack, kickoff, punt, fieldGoal, extraPoint, twoPointConversion, touchdown (points 6), safety, goal (the score after a scoring play: homeScore / awayScore), interception, turnoverOnDowns, fumble, penalty, playStart, playOver, driveStart, driveOver, firstDown, kickoffWait / kickoffWaitOver (waiting for a kickoff; side = the kicking side), kickoffTeam, coinToss, timeout, timeoutOver, tvTimeoutStart / tvTimeoutStop, videoReview (name “Video review” / “Video review over”), challenge, periodStart, periodScore, matchStarted, matchEnded. Baseball (since 2026-11-27; see baseball): playStart, playOver (a plate appearance’s start and end), ball, strike, foulBall, ballInPlay, batterAdvance, runnerAdvance, batterOut, runnerOut, runScored, goal (the score after a run: homeScore / awayScore), runnerChecked, runnersInMotion, balk (since 2026-12-15; from → to), error (since 2026-12-15; kind = fielding, throwing, interference), halfInningStart (once per half), halfInningBreak (the pause after a half; since 2026-12-04 — served as a second halfInningStart before), firstPitch (side = who pitches first), periodStart (period = the inning), periodScore (period = the inning; since 2026-12-04 — the provider’s code 101, 102, … before), matchAboutToStart, matchStarted, matchEnded. New types can appear.
 	Type string `json:"type"`
 	// The source’s English label of the event (“2 pt scored”, “Goalie save”, “1st period”).
 	Name *string `json:"name"`
@@ -7911,6 +7917,8 @@ type TimelineEvent struct {
 	Basketball *TimelineBasketball `json:"basketball"`
 	// Ice hockey: the position of the player the event names, as the source’s tracker prints it after the name (since 2026-12-15); null in other sports and on ice hockey events naming no player or one without a position.
 	IceHockey *TimelineIceHockey `json:"iceHockey"`
+	// Football: the state of play on a matchSituation event (since 2026-12-20); null in other sports and on other football events.
+	Football *TimelineFootball `json:"football"`
 }
 
 // TrackingSnapshot: tracking:{id} snapshot: the summary, the newest ball frames, tracked events and timeline events — the rest over REST.
@@ -7923,7 +7931,7 @@ type TrackingSnapshot struct {
 	Ball []BallFrame `json:"ball"`
 	// The newest tracked events (up to 100), oldest first.
 	Events []TrackedEvent `json:"events"`
-	// The newest timeline events (up to 100), oldest first — basketball, ice hockey and darts (since 2026-11-13), football and tennis (since 2026-11-23), table tennis (since 2026-11-24); [] without a timeline.
+	// The newest timeline events (up to 100), oldest first — basketball, ice hockey and darts (since 2026-11-13), football and tennis (since 2026-11-23), table tennis (since 2026-11-24); [] without a timeline. Never football’s matchSituation / possession events (since 2026-12-20; about 20 a minute, they would push the goals, cards and shots out): they arrive as timelineEvent frames, and GET /v2/fixtures/{id}/tracking/timeline?types=matchSituation,possession serves the earlier ones.
 	Timeline []TimelineEvent `json:"timeline"`
 	// Ice hockey: the newest scout spot set (since 2026-12-11); null without one. A scoutSpots frame replaces it.
 	Spots *ScoutSpots `json:"spots"`
@@ -7934,7 +7942,7 @@ type TrackingSnapshot struct {
 // WsWelcome: First frame after connecting.
 type WsWelcome struct {
 	Type string `json:"type"`
-	// Protocol version — 4 since 2026-10-23 evening (a fixture entering a list channel arrives as a `fixture` frame); 3 from 2026-10-23, 2 from 2026-10-19. New channels and frame types are added without a bump (odds:{id} 2026-11-04, tracking:{id} 2026-11-12, timelineEvent on tracking:{id} 2026-11-13): skip frame types you do not know.
+	// Protocol version — 5 since 2026-11-19 (race:{id} sessions in their own frame); 4 from 2026-10-23 evening (a fixture entering a list channel arrives as a `fixture` frame), 3 earlier that day, 2 from 2026-10-19. New channels and frame types are added without a bump (odds:{id} 2026-11-04, tracking:{id} 2026-11-12, the scout channels 2026-12-16, the premium odds channels 2026-12-18): skip frame types you do not know.
 	Protocol int64 `json:"protocol"`
 	// The server pings this often; answer pings (the browser does) or be dropped.
 	HeartbeatMs int64 `json:"heartbeatMs"`
@@ -8015,11 +8023,11 @@ type WsRestored struct {
 	Sport string `json:"sport"`
 }
 
-// WsSubscribed: Confirms a subscribe that did not send a snapshot: a `lastSeq` replay (after the replayed frames), or a second subscribe to a channel you are already on.
+// WsSubscribed: Confirms a subscribe: after a `lastSeq` replay (after the replayed frames), on a second subscribe to a channel you are already on, and on the scout and premium odds channels before their state: there every snapshot (a subscribe, a resync, a gap too old to replay) is this frame followed at once by a seq-less `scoutSnapshot` / `premiumOddsSnapshot` at its seq.
 type WsSubscribed struct {
 	Type    string `json:"type"`
 	Channel string `json:"channel"`
-	// The channel’s current seq after the replay — the next delta has seq + 1.
+	// The channel’s seq you are at (after a replay: the last replayed frame’s) — the next frame has seq + 1. Keep it as your last seq.
 	Seq int64 `json:"seq"`
 	// Server time, Unix milliseconds.
 	Ts int64 `json:"ts"`
@@ -8500,6 +8508,15 @@ const (
 	PremiumEventPhaseRemoved  PremiumEventPhase = "removed"
 )
 
+// PremiumCoverage: How much of a pre-match event’s market list we hold. It says nothing about how fresh the prices are.
+type PremiumCoverage string
+
+// PremiumCoverage values.
+const (
+	PremiumCoverageMain PremiumCoverage = "main"
+	PremiumCoverageFull PremiumCoverage = "full"
+)
+
 // PremiumMarketPhase: Whether a market is a pre-match or an in-play one.
 type PremiumMarketPhase string
 
@@ -8575,6 +8592,8 @@ type PremiumMarket struct {
 	Refs *PremiumMarketRefs `json:"refs,omitempty"`
 	// When we last saw the source change it (ISO 8601 UTC).
 	UpdatedAt string `json:"updatedAt"`
+	// An event’s pre-match market only (since 2026-12-20; on REST and channel snapshots, not on `market` frames): true while its prices are past their expected refresh by the source, so they may no longer be current (not suspended by us). False while the market’s own refresh schedule is not known yet: then the event’s `stale` covers it. Absent on in-play, outright and race markets.
+	Stale *bool `json:"stale,omitempty"`
 }
 
 // PremiumScore: The score as the premium odds source shows it.
@@ -8643,19 +8662,21 @@ type PremiumEvent struct {
 	Score *PremiumScore `json:"score"`
 	// Null when the sport or phase has none.
 	Clock *PremiumClock `json:"clock"`
-	// How many markets we hold for it.
+	// How many of its markets we serve (what GET /v2/premium-odds/events/{id}/markets lists).
 	MarketCount int64 `json:"marketCount"`
-	// Our fixture whose odds references name this event; null when none does.
+	// Pre-match only (since 2026-12-21): how much of this event’s market list we hold — `main` only the main lines, `full` the full market list. Null in play, after the end, or while not known yet. It describes the market list, never how fresh the prices are.
+	Coverage *PremiumCoverage `json:"coverage"`
+	// Our fixture (an id of /v2/fixtures, another id space than the premium ids) whose odds references name this event; null when none does yet. Set once: it goes from null to an id (an `eventState` frame says so) and does not change after.
 	FixtureID *int64 `json:"fixtureId"`
-	// Ids of this event that were joined into it.
+	// Ids of this event that were joined into it. Not set on any event today.
 	MergedIDs []int64 `json:"mergedIds,omitempty"`
 	// The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
 	Refs *PremiumEventRefs `json:"refs,omitempty"`
 	// When we last saw the source change it (ISO 8601 UTC).
 	UpdatedAt string `json:"updatedAt"`
-	// In play only (since 2026-12-19): true while no fresh data comes from the source for this event (its prices are the last ones seen, not suspended by us). The `eventStale` frame updates it.
+	// In play (since 2026-12-19): true while no fresh data comes from the source for this event. Pre-match (since 2026-12-20): true while the event’s prices are past their expected refresh by the source, so they may no longer be current; a market can also be past its own refresh while the event is not (see the market’s `stale`). Either way its prices are the last ones seen, not suspended by us. The `eventStale` frame updates it. Absent on ended and removed events.
 	Stale *bool `json:"stale,omitempty"`
-	// In play only; while `stale`, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); null when not stale.
+	// While `stale`: in play, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); pre-match, since when its prices have been past their expected refresh. Null when not stale.
 	StaleSince *string `json:"staleSince,omitempty"`
 }
 
@@ -8699,7 +8720,7 @@ type PremiumLiveEventRefs struct {
 	Source1 *OddsEventRef `json:"source1,omitempty"`
 }
 
-// PremiumLiveEvent: An in-play premium odds event with its headline markets (GET /v2/premium-odds/events/live).
+// PremiumLiveEvent: An in-play premium odds event with its headline markets (GET /v2/premium-odds/events/live; the premiumOdds:live snapshot).
 type PremiumLiveEvent struct {
 	ID          int64                 `json:"id"`
 	Sport       PremiumSportRef       `json:"sport"`
@@ -8716,21 +8737,23 @@ type PremiumLiveEvent struct {
 	Score *PremiumScore `json:"score"`
 	// Null when the sport or phase has none.
 	Clock *PremiumClock `json:"clock"`
-	// How many markets we hold for it.
+	// How many of its markets we serve (what GET /v2/premium-odds/events/{id}/markets lists).
 	MarketCount int64 `json:"marketCount"`
-	// Our fixture whose odds references name this event; null when none does.
+	// Pre-match only (since 2026-12-21): how much of this event’s market list we hold — `main` only the main lines, `full` the full market list. Null in play, after the end, or while not known yet. It describes the market list, never how fresh the prices are.
+	Coverage *PremiumCoverage `json:"coverage"`
+	// Our fixture (an id of /v2/fixtures, another id space than the premium ids) whose odds references name this event; null when none does yet. Set once: it goes from null to an id (an `eventState` frame says so) and does not change after.
 	FixtureID *int64 `json:"fixtureId"`
-	// Ids of this event that were joined into it.
+	// Ids of this event that were joined into it. Not set on any event today.
 	MergedIDs []int64 `json:"mergedIds,omitempty"`
 	// The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
 	Refs *PremiumLiveEventRefs `json:"refs,omitempty"`
 	// When we last saw the source change it (ISO 8601 UTC).
 	UpdatedAt string `json:"updatedAt"`
-	// In play only (since 2026-12-19): true while no fresh data comes from the source for this event (its prices are the last ones seen, not suspended by us). The `eventStale` frame updates it.
+	// In play (since 2026-12-19): true while no fresh data comes from the source for this event. Pre-match (since 2026-12-20): true while the event’s prices are past their expected refresh by the source, so they may no longer be current; a market can also be past its own refresh while the event is not (see the market’s `stale`). Either way its prices are the last ones seen, not suspended by us. The `eventStale` frame updates it. Absent on ended and removed events.
 	Stale *bool `json:"stale,omitempty"`
-	// In play only; while `stale`, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); null when not stale.
+	// While `stale`: in play, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); pre-match, since when its prices have been past their expected refresh. Null when not stale.
 	StaleSince *string `json:"staleSince,omitempty"`
-	// The source’s headline markets for the sport (its in-play overview).
+	// The event’s main in-play markets, at most 3: the first of its in-play markets in the source’s own order (the match result or moneyline and the main lines come first) that the source shows open, never a collapsed (deep) one, nor one that is closed or not served. Kept current on premiumOdds:live / premiumOdds:live:{sport}: a market entering it arrives whole as `market`, its changes as `price` / `marketStatus` / `selectionRemoved`, and one leaving it as `marketRemoved`.
 	Headline []PremiumMarket `json:"headline"`
 }
 
@@ -8749,7 +8772,7 @@ type PremiumLinkedEventsMarkets struct {
 	Markets []PremiumMarket `json:"markets"`
 }
 
-// PremiumFixtureMarkets: The premium odds markets of our fixture: one linked event with its markets, or, when several events are linked, their list and every market.
+// PremiumFixtureMarkets: The premium odds markets of our fixture: `{ event, markets }` (a PremiumEventMarkets) when one event is linked, `{ events, markets }` (a PremiumLinkedEventsMarkets) when several are — tell them apart by which key is present.
 type PremiumFixtureMarkets json.RawMessage
 
 // PremiumPricePoint: One observed premium price change, in order; no resampling.
@@ -9063,7 +9086,7 @@ type PremiumRaceResult struct {
 	Dividends []PremiumRaceResultDividendsItem `json:"dividends"`
 }
 
-// WsPremiumOddsSnapshot: Premium odds channels (since 2026-12-18): the channel’s state, sent on subscribe and on resync in place of a snapshot frame. It comes right after a `subscribed` frame whose seq it is at and carries no seq of its own; the next frame has that seq + 1. Replace what you hold for the channel.
+// WsPremiumOddsSnapshot: Premium odds channels (since 2026-12-18): the channel’s state, sent on subscribe and on resync in place of a snapshot frame. It comes right after a `subscribed` frame whose seq it is at and carries no seq of its own; the next frame has that seq + 1. Replace what you hold for the channel and keep that `subscribed` seq as your last seq (the `lastSeq` of a reconnect). Not sent after a `lastSeq` replay: the replayed frames bring you up to date.
 type WsPremiumOddsSnapshot struct {
 	Type    string `json:"type"`
 	Channel string `json:"channel"`
@@ -9078,12 +9101,12 @@ type WsPremiumPriceChangesItem struct {
 	// Our premium odds selection id.
 	SelectionID int64        `json:"selectionId"`
 	Price       PremiumPrice `json:"price"`
-	// The line now.
+	// The line now; null: the selection has no line (not “unchanged”).
 	Line   *string                `json:"line"`
 	Status PremiumSelectionStatus `json:"status"`
 }
 
-// WsPremiumPrice: premiumOdds:event:{id}, and premiumOdds:live / premiumOdds:live:{sport} for a headline market of an in-play event: prices, lines or states of a market’s selections changed. Set those fields on each held selection; a moved line keeps its selection id.
+// WsPremiumPrice: premiumOdds:event:{id}, and premiumOdds:live / premiumOdds:live:{sport} for a headline market of an in-play event (no market is a headline one today, so these come on premiumOdds:event:{id} only): prices, lines or states of a market’s selections changed. Set those fields on each held selection (find it by `marketId` and `selectionId`); a moved line keeps its selection id. The frame has no `updatedAt`: a REST read gives the selection’s.
 type WsPremiumPrice struct {
 	Type    string `json:"type"`
 	Channel string `json:"channel"`
@@ -9095,11 +9118,11 @@ type WsPremiumPrice struct {
 	EventID int64 `json:"eventId"`
 	// Our premium odds market id.
 	MarketID int64 `json:"marketId"`
-	// The changed selections.
+	// The changed selections; each carries all four fields, whichever of them moved.
 	Changes []WsPremiumPriceChangesItem `json:"changes"`
 }
 
-// WsPremiumMarket: premiumOdds:event:{id}, and premiumOdds:live / premiumOdds:live:{sport} for a headline market of an in-play event: a new market, or one whose name, columns or selections changed — the WHOLE market. Upsert it by `market.id`.
+// WsPremiumMarket: premiumOdds:event:{id}, and premiumOdds:live / premiumOdds:live:{sport} for a headline market of an in-play event (no market is a headline one today, so these come on premiumOdds:event:{id} only): a new market, or one whose name, columns or selections changed — the WHOLE market. Upsert it by `market.id` (on the live channels into the `headline` of the event `eventId` names). On the live channels also a market entering the event’s `headline` (since 2026-12-21).
 type WsPremiumMarket struct {
 	Type    string `json:"type"`
 	Channel string `json:"channel"`
@@ -9112,7 +9135,7 @@ type WsPremiumMarket struct {
 	Market  PremiumMarket `json:"market"`
 }
 
-// WsPremiumMarketStatus: premiumOdds:event:{id}, and premiumOdds:live / premiumOdds:live:{sport} for a headline market of an in-play event: a whole market was suspended, reopened or closed. Set the market’s status.
+// WsPremiumMarketStatus: premiumOdds:event:{id}, and premiumOdds:live / premiumOdds:live:{sport} for a headline market of an in-play event (no market is a headline one today, so these come on premiumOdds:event:{id} only): a whole market was suspended, reopened or closed. Set the market’s status; closed means it is no longer offered (show it closed or remove it).
 type WsPremiumMarketStatus struct {
 	Type    string `json:"type"`
 	Channel string `json:"channel"`
@@ -9127,7 +9150,7 @@ type WsPremiumMarketStatus struct {
 	Status   PremiumMarketStatus `json:"status"`
 }
 
-// WsPremiumMarketRemoved: premiumOdds:event:{id}: a market is gone. Delete it (a market the source stops listing usually arrives as `marketStatus` closed).
+// WsPremiumMarketRemoved: premiumOdds:event:{id}: a market is gone. Not sent on premiumOdds:event:{id} today: a market the source stops listing arrives as `marketStatus` closed, which you may treat the same way. premiumOdds:live / premiumOdds:live:{sport} (since 2026-12-21): a market left the event’s `headline` (another main market now ranks ahead of it, or it closed or is no longer served); delete it from that event’s headline — it may still be on premiumOdds:event:{id}.
 type WsPremiumMarketRemoved struct {
 	Type    string `json:"type"`
 	Channel string `json:"channel"`
@@ -9141,7 +9164,7 @@ type WsPremiumMarketRemoved struct {
 	MarketID int64 `json:"marketId"`
 }
 
-// WsPremiumSelectionRemoved: premiumOdds:event:{id}, and premiumOdds:live / premiumOdds:live:{sport} for a headline market of an in-play event: a selection is no longer listed. Delete it from its market.
+// WsPremiumSelectionRemoved: premiumOdds:event:{id}, and premiumOdds:live / premiumOdds:live:{sport} for a headline market of an in-play event (no market is a headline one today, so these come on premiumOdds:event:{id} only): a selection is no longer listed. Delete it from its market.
 type WsPremiumSelectionRemoved struct {
 	Type    string `json:"type"`
 	Channel string `json:"channel"`
@@ -9157,7 +9180,7 @@ type WsPremiumSelectionRemoved struct {
 	SelectionID int64 `json:"selectionId"`
 }
 
-// WsPremiumEventState: premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport}: the event’s state changed. Merge the keys present (null sets null).
+// WsPremiumEventState: premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport}: the event’s state changed. Merge the keys present (null sets null); an absent key is unchanged. `fixtureId` comes alone when we link the event to our fixture. When the event leaves play, its `eventRemoved` comes first and this frame (with `phase` ended or removed) right after it: on the live channels skip event frames of an event you no longer hold.
 type WsPremiumEventState struct {
 	Type    string `json:"type"`
 	Channel string `json:"channel"`
@@ -9178,9 +9201,11 @@ type WsPremiumEventState struct {
 	StartsAt *string `json:"startsAt,omitempty"`
 	// Our fixture this event is now linked to.
 	FixtureID *int64 `json:"fixtureId,omitempty"`
+	// How much of the event’s market list we hold now (since 2026-12-21; see the event’s `coverage`).
+	Coverage *PremiumCoverage `json:"coverage,omitempty"`
 }
 
-// WsPremiumEventAdded: premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport}: the event went in play. On the live channels add it; its headline markets follow as `market` frames.
+// WsPremiumEventAdded: premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport}: the event went in play. Its `headline` is always empty here. On the live channels add it (a headline market would follow as a `market` frame; none is headline today). On premiumOdds:event:{id} take its event fields as the event’s new state and keep the markets you hold.
 type WsPremiumEventAdded struct {
 	Type    string `json:"type"`
 	Channel string `json:"channel"`
@@ -9191,7 +9216,7 @@ type WsPremiumEventAdded struct {
 	Event PremiumLiveEvent `json:"event"`
 }
 
-// WsPremiumEventRemoved: premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport}: the event left play (ended, or no longer listed). On the live channels drop it.
+// WsPremiumEventRemoved: premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport}: the event left play (ended, or no longer listed). On the live channels drop it; on premiumOdds:event:{id} the channel stays open, and an `eventState` with the new `phase` usually follows.
 type WsPremiumEventRemoved struct {
 	Type    string `json:"type"`
 	Channel string `json:"channel"`
@@ -9205,7 +9230,7 @@ type WsPremiumEventRemoved struct {
 	Reason string `json:"reason"`
 }
 
-// WsPremiumEventStale: premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport} (since 2026-12-19): an in-play event’s data stopped (`stale: true`) or comes again (`stale: false`), sent once on each change (an event may go stale again after another quiet spell). Set the event’s `stale` and `staleSince`. In play only: an event that leaves play while stale gets no `stale: false` (its `eventRemoved` ends it). Prices are not changed and markets not suspended by it: they are the last ones the source showed.
+// WsPremiumEventStale: premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport} (since 2026-12-19): an in-play event’s data stopped (`stale: true`) or comes again (`stale: false`), sent once on each change (an event may go stale again after another quiet spell). Set the event’s `stale` and `staleSince`. An event that leaves play while stale gets no `stale: false` (its `eventRemoved` ends it). Pre-match (since 2026-12-20, on premiumOdds:event:{id} only): the event’s prices went past their expected refresh (`stale: true`) or were refreshed (`stale: false`); a stale pre-match event that goes in play gets `stale: false` unless it is stale in play too. Markets’ own `stale` is not sent here: read it from REST. Prices are not changed and markets not suspended by it: they are the last ones the source showed.
 type WsPremiumEventStale struct {
 	Type    string `json:"type"`
 	Channel string `json:"channel"`
@@ -9215,8 +9240,8 @@ type WsPremiumEventStale struct {
 	Ts int64 `json:"ts"`
 	// Our premium odds event id.
 	EventID int64 `json:"eventId"`
-	// True: no fresh data comes from the source for this event; false: it comes again.
+	// True: in play, no fresh data comes from the source for this event; pre-match, its prices are past their expected refresh. False: fresh again.
 	Stale bool `json:"stale"`
-	// While stale: since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); null when not stale.
+	// While stale: in play, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); pre-match, since when its prices have been past their expected refresh. Null when not stale.
 	StaleSince *string `json:"staleSince"`
 }

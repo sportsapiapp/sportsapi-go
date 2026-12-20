@@ -190,9 +190,25 @@ type TrackingTimelineMeta struct {
 	Media *string `json:"media,omitempty"`
 }
 
-// Timeline: The match timeline (basketball, ice hockey, darts; football and tennis since 2026-11-23, recorded live only): shots with their location, saves, penalties, goals, set pieces and periods, oldest first; withdrawn events left out. Empty for a fixture without one. Since 2026-11-12. Enterprise plan only.
+// TrackingTimelineParams are the parameters of Tracking.Timeline(): required ones are plain fields, optional ones pointers (Ptr).
+type TrackingTimelineParams struct {
+	// Only these event types, comma-separated (up to 20; e.g. matchSituation,possession or goal,card). Without it: every type except football’s matchSituation and possession, which are served only when named here (since 2026-12-20).
+	Types *string `json:"-"`
+}
+
+// Timeline: The match timeline (basketball, ice hockey, darts; football and tennis since 2026-11-23, recorded live only): shots with their location, saves, penalties, goals, set pieces and periods, oldest first; withdrawn events left out. Football’s state events (matchSituation, possession; about 20 a minute in play) only when named in `types` (since 2026-12-20). Empty for a fixture without one. Since 2026-11-12. Enterprise plan only.
 //
 // GET /v2/fixtures/{id}/tracking/timeline (tracking.timeline).
-func (s *TrackingService) Timeline(ctx context.Context, id int64) (*Response[[]TimelineEvent, TrackingTimelineMeta], error) {
-	return call[[]TimelineEvent, TrackingTimelineMeta](ctx, s.c, request{method: "GET", path: "/v2/fixtures/" + pInt(id) + "/tracking/timeline"})
+//
+// params is variadic only so the call published without it still compiles: the first given is used, any further one is ignored.
+func (s *TrackingService) Timeline(ctx context.Context, id int64, params ...*TrackingTimelineParams) (*Response[[]TimelineEvent, TrackingTimelineMeta], error) {
+	p := firstParams(params)
+	if p == nil {
+		p = &TrackingTimelineParams{}
+	}
+	q := url.Values{}
+	if p.Types != nil {
+		qSet(q, "types", *p.Types)
+	}
+	return call[[]TimelineEvent, TrackingTimelineMeta](ctx, s.c, request{method: "GET", path: "/v2/fixtures/" + pInt(id) + "/tracking/timeline", query: q})
 }

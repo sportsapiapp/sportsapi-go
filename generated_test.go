@@ -86,6 +86,9 @@ func TestEveryGeneratedMethod(t *testing.T) {
 				mt := m.Type()
 				for i := 1; i < mt.NumIn(); i++ {
 					in := mt.In(i)
+					if mt.IsVariadic() && i == mt.NumIn()-1 {
+						in = in.Elem() // params ...*P (an operation that kept its parameterless call form): pass one
+					}
 					if in.Kind() == reflect.Pointer {
 						params := reflect.New(in.Elem())
 						for f := 0; f < in.Elem().NumField(); f++ {

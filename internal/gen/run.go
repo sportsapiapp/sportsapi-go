@@ -14,7 +14,11 @@ func Run(specPath, dir string, check bool) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	files, err := Generate(spec)
+	lockJSON, err := os.ReadFile(filepath.Join(dir, LockFile))
+	if err != nil && !os.IsNotExist(err) {
+		return nil, err
+	}
+	files, err := Generate(spec, lockJSON)
 	if err != nil {
 		return nil, err
 	}

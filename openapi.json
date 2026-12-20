@@ -3,7 +3,7 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "SportsAPI",
-    "version": "2026-12-19",
+    "version": "2026-12-21",
     "description": "Sports data REST API. Every response is `{ data, meta }`; errors are `{ error: { code, message } }`. Ids are SportsAPI ids. Field meanings, units and every enum value are in the component schemas (and the data dictionary at https://sportsapi.app/docs). The WebSocket stream is documented there too."
   },
   "servers": [
@@ -6658,7 +6658,7 @@
         "tags": [
           "tracking"
         ],
-        "summary": "The match timeline (basketball, ice hockey, darts; football and tennis since 2026-11-23, recorded live only): shots with their location, saves, penalties, goals, set pieces and periods, oldest first; withdrawn events left out. Empty for a fixture without one. Since 2026-11-12. Enterprise plan only.",
+        "summary": "The match timeline (basketball, ice hockey, darts; football and tennis since 2026-11-23, recorded live only): shots with their location, saves, penalties, goals, set pieces and periods, oldest first; withdrawn events left out. Football’s state events (matchSituation, possession; about 20 a minute in play) only when named in `types` (since 2026-12-20). Empty for a fixture without one. Since 2026-11-12. Enterprise plan only.",
         "x-plans": [
           "enterprise"
         ],
@@ -6676,6 +6676,15 @@
             "schema": {
               "type": "integer",
               "minimum": 1
+            }
+          },
+          {
+            "name": "types",
+            "in": "query",
+            "description": "Only these event types, comma-separated (up to 20; e.g. matchSituation,possession or goal,card). Without it: every type except football’s matchSituation and possession, which are served only when named here (since 2026-12-20).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9]{0,59}(,[A-Za-z][A-Za-z0-9]{0,59}){0,19}$"
             }
           }
         ],
@@ -27673,7 +27682,7 @@
         "tags": [
           "premium"
         ],
-        "summary": "Every sport with premium odds and its counts of in-play events, pre-match events and outrights. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.",
+        "summary": "Every sport with premium odds and its counts of in-play events, pre-match events and outrights. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
         "x-plans": [
           "business",
           "enterprise"
@@ -27801,7 +27810,7 @@
         "tags": [
           "premium"
         ],
-        "summary": "The competitions of one sport with premium odds (e.g. the Premier League, the NBA), by cursor. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.",
+        "summary": "The competitions of one sport with premium odds (e.g. the Premier League, the NBA), by cursor. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
         "x-plans": [
           "business",
           "enterprise"
@@ -27987,7 +27996,7 @@
         "tags": [
           "premium"
         ],
-        "summary": "One premium odds competition. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.",
+        "summary": "One premium odds competition. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
         "x-plans": [
           "business",
           "enterprise"
@@ -28123,7 +28132,7 @@
         "tags": [
           "premium"
         ],
-        "summary": "Premium odds events (no markets), pre-match and in play unless `phase` says, by cursor. `from` – `to` spans at most 14 days. Events before the plan’s history are left out (meta.historyFrom). Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.",
+        "summary": "Premium odds events (no markets), pre-match and in play unless `phase` says, by cursor. `from` – `to` spans at most 14 days. Events before the plan’s history are left out (meta.historyFrom). Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
         "x-plans": [
           "business",
           "enterprise"
@@ -28201,6 +28210,16 @@
             "schema": {
               "type": "string",
               "format": "date-time"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "A name search (since 2026-12-21; e.g. arsenal): events whose home team, away team, event name or competition name contains it, ignoring case and accents. 2–100 characters after whitespace is collapsed; combinable with every other filter.",
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100
             }
           },
           {
@@ -28360,7 +28379,7 @@
         "tags": [
           "premium"
         ],
-        "summary": "Every in-play premium odds event, each with its headline markets. The same state the premiumOdds:live WebSocket channels keep current. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.",
+        "summary": "Every in-play premium odds event, each with its headline markets. The same state the premiumOdds:live WebSocket channels keep current. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
         "x-plans": [
           "business",
           "enterprise"
@@ -28503,7 +28522,7 @@
         "tags": [
           "premium"
         ],
-        "summary": "One premium odds event. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.",
+        "summary": "One premium odds event. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
         "x-plans": [
           "business",
           "enterprise"
@@ -28639,7 +28658,7 @@
         "tags": [
           "premium"
         ],
-        "summary": "An event with every premium odds market we hold for it, both phases unless filtered. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.",
+        "summary": "An event with every premium odds market we hold for it, both phases unless filtered. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
         "x-plans": [
           "business",
           "enterprise"
@@ -28806,7 +28825,7 @@
         "tags": [
           "premium"
         ],
-        "summary": "One premium odds market of an event. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.",
+        "summary": "One premium odds market of an event. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
         "x-plans": [
           "business",
           "enterprise"
@@ -28952,7 +28971,7 @@
         "tags": [
           "premium"
         ],
-        "summary": "Every observed price change of an event, in order (no resampling), by cursor. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.",
+        "summary": "Every observed price change of an event, in order (no resampling), by cursor. Changes before meta.archivedBefore are read from our archive: the same points, maybe slower. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
         "x-plans": [
           "business",
           "enterprise"
@@ -29054,6 +29073,16 @@
                             }
                           ]
                         },
+                        "archivedBefore": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "media": {
                           "anyOf": [
                             {
@@ -29136,7 +29165,7 @@
             }
           },
           "503": {
-            "description": "Data temporarily unavailable (`upstream_unavailable`; `Retry-After` says when to try again). 503 since 2026-10-27: a 502 never reached clients as JSON — Cloudflare replaces an origin 502 with its own page.",
+            "description": "Data temporarily unavailable (`upstream_unavailable`; `Retry-After` says when to try again). 503 since 2026-10-27: a 502 never reached clients as JSON — Cloudflare replaces an origin 502 with its own page. On this route also `history_archive_unavailable`: the archived part (before `meta.archivedBefore`) could not be read in time — try again after `Retry-After`; never a shorter page.",
             "content": {
               "application/json": {
                 "schema": {
@@ -29154,7 +29183,7 @@
         "tags": [
           "premium"
         ],
-        "summary": "The last state of an event that left play: its final status text and score; settlements when the source publishes them. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.",
+        "summary": "The last state of an event that left play: its final status text and score; settlements when the source publishes them. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
         "x-plans": [
           "business",
           "enterprise"
@@ -29290,7 +29319,7 @@
         "tags": [
           "premium"
         ],
-        "summary": "The premium odds markets of one of our fixtures, by exact odds references (404 `no_premium_event` when none is linked). Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.",
+        "summary": "The premium odds markets of one of our fixtures, by exact odds references (404 `no_premium_event` when none is linked). Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
         "x-plans": [
           "business",
           "enterprise"
@@ -29426,7 +29455,7 @@
         "tags": [
           "premium"
         ],
-        "summary": "The premium odds market types of one sport, the same ids across events. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.",
+        "summary": "The premium odds market types of one sport, the same ids across events. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
         "x-plans": [
           "business",
           "enterprise"
@@ -29566,7 +29595,7 @@
         "tags": [
           "premium"
         ],
-        "summary": "The results of the premium odds events that ended on one UTC day, by cursor. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.",
+        "summary": "The results of the premium odds events that ended on one UTC day, by cursor. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
         "x-plans": [
           "business",
           "enterprise"
@@ -29752,7 +29781,7 @@
         "tags": [
           "premium"
         ],
-        "summary": "Premium odds outrights (no markets), by cursor. Outrights closed before the plan’s history are left out (meta.historyFrom). Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.",
+        "summary": "Premium odds outrights (no markets), by cursor. Outrights closed before the plan’s history are left out (meta.historyFrom). Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
         "x-plans": [
           "business",
           "enterprise"
@@ -29940,7 +29969,7 @@
         "tags": [
           "premium"
         ],
-        "summary": "One premium odds outright with its markets. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.",
+        "summary": "One premium odds outright with its markets. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
         "x-plans": [
           "business",
           "enterprise"
@@ -30076,7 +30105,7 @@
         "tags": [
           "premium"
         ],
-        "summary": "The racing meetings of one UTC day (e.g. Ascot, Flemington, Belmont Park), each with its races. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.",
+        "summary": "The racing meetings of one UTC day (e.g. Ascot, Flemington, Belmont Park), each with its races. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
         "x-plans": [
           "business",
           "enterprise"
@@ -30242,7 +30271,7 @@
         "tags": [
           "premium"
         ],
-        "summary": "One racing meeting with its races. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.",
+        "summary": "One racing meeting with its races. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
         "x-plans": [
           "business",
           "enterprise"
@@ -30378,7 +30407,7 @@
         "tags": [
           "premium"
         ],
-        "summary": "The races next to start. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.",
+        "summary": "The races next to start. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
         "x-plans": [
           "business",
           "enterprise"
@@ -30535,7 +30564,7 @@
         "tags": [
           "premium"
         ],
-        "summary": "One race card: runners, markets and status. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.",
+        "summary": "One race card: runners, markets and status. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
         "x-plans": [
           "business",
           "enterprise"
@@ -30671,7 +30700,7 @@
         "tags": [
           "premium"
         ],
-        "summary": "A race’s placings and published dividends. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.",
+        "summary": "A race’s placings and published dividends. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
         "x-plans": [
           "business",
           "enterprise"
@@ -30807,7 +30836,7 @@
         "tags": [
           "premium"
         ],
-        "summary": "The race results of one UTC day, by cursor. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.",
+        "summary": "The race results of one UTC day, by cursor. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
         "x-plans": [
           "business",
           "enterprise"
@@ -30996,7 +31025,7 @@
         "tags": [
           "premium"
         ],
-        "summary": "Ante-post races as outrights (no markets), by cursor. Those closed before the plan’s history are left out (meta.historyFrom). Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.",
+        "summary": "Ante-post races as outrights (no markets), by cursor. Those closed before the plan’s history are left out (meta.historyFrom). Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
         "x-plans": [
           "business",
           "enterprise"
@@ -36182,7 +36211,7 @@
                 "type": "null"
               }
             ],
-            "description": "American football (NFL): his status on the league’s injury report — out, questionable, injuredReserve, physicallyUnableToPerform, nonFootballInjury (the values seen); finer than `availability` (a player on injured reserve and one ruled out for this game are both `out`). Null in other sports, when the source gives none, and on lineups stored before 2026-12-11. Since 2026-12-11."
+            "description": "American football (NFL): his status on the league’s injury report — out, questionable, injuredReserve, physicallyUnableToPerform, nonFootballInjury (the values seen); finer than `availability` (a player on injured reserve and one ruled out for this game are both `out`). Null in other sports, when the source gives none or calls it unknown, and on lineups stored before 2026-12-11. Since 2026-12-11."
           }
         },
         "required": [
@@ -42952,7 +42981,7 @@
                 "type": "null"
               }
             ],
-            "description": "Out, day to day, …"
+            "description": "Out, day to day, …; null when the source gives none or calls it unknown."
           },
           "since": {
             "anyOf": [
@@ -60975,7 +61004,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "Timeline events (GET /v2/fixtures/{id}/tracking/timeline; basketball, ice hockey and darts; football and tennis since 2026-11-23, table tennis since 2026-11-24, live only)."
+            "description": "Timeline events (GET /v2/fixtures/{id}/tracking/timeline without types; basketball, ice hockey and darts; football and tennis since 2026-11-23, table tennis since 2026-11-24, live only). Football’s matchSituation / possession events are not counted (since 2026-12-20)."
           }
         },
         "required": [
@@ -61034,7 +61063,7 @@
                 "type": "null"
               }
             ],
-            "description": "Basketball scout spots: the side the source’s scout put the ball with (since 2026-12-12); null on earlier spots, when the source gives none, and in other sports."
+            "description": "The side the source gave the frame: football, the side in possession as the source’s scout keeps it (since 2026-12-20; it agrees with the possession events of the timeline on about 99 % of frames); basketball scout spots, the side the scout put the ball with (since 2026-12-12). null on earlier frames, when the source gives none, and in other sports (tennis)."
           }
         },
         "required": [
@@ -62628,6 +62657,20 @@
         "additionalProperties": false,
         "description": "Ice hockey detail of a timeline event (since 2026-12-15): the position of the player it names. Null on events naming no player or one without a position."
       },
+      "TimelineFootball": {
+        "type": "object",
+        "properties": {
+          "situation": {
+            "type": "string",
+            "description": "What the side in possession (TimelineEvent.side) is doing, in camelCase: safe (keeping the ball), attack, dangerous (a dangerous attack). New values can appear."
+          }
+        },
+        "required": [
+          "situation"
+        ],
+        "additionalProperties": false,
+        "description": "Football detail of a timeline event (since 2026-12-20): the state of play on a matchSituation event. Null on other football events."
+      },
       "TimelineEvent": {
         "type": "object",
         "properties": {
@@ -62637,7 +62680,7 @@
           },
           "type": {
             "type": "string",
-            "description": "The source’s event type in camelCase. Football (since 2026-11-23): goal, shotOnTarget, shotOffTarget, shotBlocked, goalkeeperSaved, corner, freeKick, freeKickTaken, throwIn, goalKick, offside, card (name: Yellow card, Red card …), substitution, videoAssistantReferee, possibleEvent, penaltyRewarded, injury, backFromInjury, temporaryInterruption, gameOn, injuryTimeShown, periodStart, periodBreak, periodScore, … Tennis (since 2026-11-23): serviceTaken, firstServeFault, scoreChangeTennis, ballInPlay, matchAboutToStart, matchEnded, periodStart, periodScore, … Basketball: goal (a made basket — see points), attemptMissed, foul, freeThrowsAwarded, rebound, timeout (side null: the officials’ timeout), timeoutOver (since 2026-12-04; served as a side-less timeout before), periodStart, periodScore, matchStarted, matchEnded, videoReview, … Basketball also turnoverBasket, stealBasket, block, wonJumpBall, tvTimeoutStart / tvTimeoutStop. Ice hockey: goal, shotOnTarget, shotOffTarget, shotBlocked, goalkeeperSaved, faceoff, hit, giveaway, takeaway, suspension (a penalty — see penaltyMinutes), suspensionOver, emptyNet, emptyNetOver, delayedPenalty, playResumesAfterGoal, timeout (side null: a timeout no team called), timeoutOver (since 2026-12-04, as basketball), periodStart, periodBreak (an intermission or a wait for overtime; period null), periodScore, canceledEvent (a goal taken back), penalty (a shoot-out attempt; homeScore / awayScore = the shoot-out’s tally after it), penaltyRewarded / penaltyMissed (a penalty shot), … Darts (since 2026-11-13; see darts): dartThrow (one dart), visit (a player’s turn of up to three darts), checkout (the visit that won a leg), legWon (homeScore / awayScore = legs), setWon, matchWon, throwsFirst, matchStarted, matchEnded, periodStart. Table tennis (since 2026-11-24; see tableTennis): point (side = who won it; homeScore / awayScore = games), gameWon, firstServer, let, timeout, timeoutOver, ballInPlay, periodStart, periodBreak, periodScore (the final summary: games), playersWarmingUp, playersOnPitch, matchAboutToStart, matchStarted, matchEnded, card. American football (since 2026-11-24; see americanFootball): pass, rush, sack, kickoff, punt, fieldGoal, extraPoint, twoPointConversion, touchdown (points 6), safety, goal (the score after a scoring play: homeScore / awayScore), interception, turnoverOnDowns, fumble, penalty, playStart, playOver, driveStart, driveOver, firstDown, kickoffWait / kickoffWaitOver (waiting for a kickoff; side = the kicking side), kickoffTeam, coinToss, timeout, timeoutOver, tvTimeoutStart / tvTimeoutStop, videoReview (name “Video review” / “Video review over”), challenge, periodStart, periodScore, matchStarted, matchEnded. Baseball (since 2026-11-27; see baseball): playStart, playOver (a plate appearance’s start and end), ball, strike, foulBall, ballInPlay, batterAdvance, runnerAdvance, batterOut, runnerOut, runScored, goal (the score after a run: homeScore / awayScore), runnerChecked, runnersInMotion, balk (since 2026-12-15; from → to), error (since 2026-12-15; kind = fielding, throwing, interference), halfInningStart (once per half), halfInningBreak (the pause after a half; since 2026-12-04 — served as a second halfInningStart before), firstPitch (side = who pitches first), periodStart (period = the inning), periodScore (period = the inning; since 2026-12-04 — the provider’s code 101, 102, … before), matchAboutToStart, matchStarted, matchEnded. New types can appear."
+            "description": "The source’s event type in camelCase. Football (since 2026-11-23): matchSituation (since 2026-12-20: the state of play changed — side = the side in possession, football.situation = safe, attack or dangerous, position = the ball’s spot; about 18 a minute in play), possession (since 2026-12-20: the ball changed sides — side = the side that won it; a few a minute) — these two only in timelineEvent frames and on GET /v2/fixtures/{id}/tracking/timeline when named in types, never in its default page or the tracking:{id} snapshot —, goal, shotOnTarget, shotOffTarget, shotBlocked, goalkeeperSaved, corner, freeKick, freeKickTaken, throwIn, goalKick, offside, card (name: Yellow card, Red card …), substitution, videoAssistantReferee, possibleEvent, penaltyRewarded, injury, backFromInjury, temporaryInterruption, gameOn, injuryTimeShown, periodStart, periodBreak, periodScore, … Tennis (since 2026-11-23): serviceTaken, firstServeFault, scoreChangeTennis, ballInPlay, matchAboutToStart, matchEnded, periodStart, periodScore, … Basketball: goal (a made basket — see points), attemptMissed, foul, freeThrowsAwarded, rebound, timeout (side null: the officials’ timeout), timeoutOver (since 2026-12-04; served as a side-less timeout before), periodStart, periodScore, matchStarted, matchEnded, videoReview, … Basketball also turnoverBasket, stealBasket, block, wonJumpBall, tvTimeoutStart / tvTimeoutStop. Ice hockey: goal, shotOnTarget, shotOffTarget, shotBlocked, goalkeeperSaved, faceoff, hit, giveaway, takeaway, suspension (a penalty — see penaltyMinutes), suspensionOver, emptyNet, emptyNetOver, delayedPenalty, playResumesAfterGoal, timeout (side null: a timeout no team called), timeoutOver (since 2026-12-04, as basketball), periodStart, periodBreak (an intermission or a wait for overtime; period null), periodScore, canceledEvent (a goal taken back), penalty (a shoot-out attempt; homeScore / awayScore = the shoot-out’s tally after it), penaltyRewarded / penaltyMissed (a penalty shot), … Darts (since 2026-11-13; see darts): dartThrow (one dart), visit (a player’s turn of up to three darts), checkout (the visit that won a leg), legWon (homeScore / awayScore = legs), setWon, matchWon, throwsFirst, matchStarted, matchEnded, periodStart. Table tennis (since 2026-11-24; see tableTennis): point (side = who won it; homeScore / awayScore = games), gameWon, firstServer, let, timeout, timeoutOver, ballInPlay, periodStart, periodBreak, periodScore (the final summary: games), playersWarmingUp, playersOnPitch, matchAboutToStart, matchStarted, matchEnded, card. American football (since 2026-11-24; see americanFootball): pass, rush, sack, kickoff, punt, fieldGoal, extraPoint, twoPointConversion, touchdown (points 6), safety, goal (the score after a scoring play: homeScore / awayScore), interception, turnoverOnDowns, fumble, penalty, playStart, playOver, driveStart, driveOver, firstDown, kickoffWait / kickoffWaitOver (waiting for a kickoff; side = the kicking side), kickoffTeam, coinToss, timeout, timeoutOver, tvTimeoutStart / tvTimeoutStop, videoReview (name “Video review” / “Video review over”), challenge, periodStart, periodScore, matchStarted, matchEnded. Baseball (since 2026-11-27; see baseball): playStart, playOver (a plate appearance’s start and end), ball, strike, foulBall, ballInPlay, batterAdvance, runnerAdvance, batterOut, runnerOut, runScored, goal (the score after a run: homeScore / awayScore), runnerChecked, runnersInMotion, balk (since 2026-12-15; from → to), error (since 2026-12-15; kind = fielding, throwing, interference), halfInningStart (once per half), halfInningBreak (the pause after a half; since 2026-12-04 — served as a second halfInningStart before), firstPitch (side = who pitches first), periodStart (period = the inning), periodScore (period = the inning; since 2026-12-04 — the provider’s code 101, 102, … before), matchAboutToStart, matchStarted, matchEnded. New types can appear."
           },
           "name": {
             "anyOf": [
@@ -62886,6 +62929,17 @@
               }
             ],
             "description": "Ice hockey: the position of the player the event names, as the source’s tracker prints it after the name (since 2026-12-15); null in other sports and on ice hockey events naming no player or one without a position."
+          },
+          "football": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimelineFootball"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Football: the state of play on a matchSituation event (since 2026-12-20); null in other sports and on other football events."
           }
         },
         "required": [
@@ -62911,10 +62965,11 @@
           "baseball",
           "freeThrow",
           "basketball",
-          "iceHockey"
+          "iceHockey",
+          "football"
         ],
         "additionalProperties": false,
-        "description": "One event of the match timeline (basketball, ice hockey, darts; football and tennis since 2026-11-23; table tennis since 2026-11-24): shots with their location, saves, penalties, goals, set pieces, periods; in darts every dart and visit. Live since 2026-11-13, about 5 seconds after it happens (football and tennis about 1–2 seconds; the tracking:{id} timelineEvent frame); the source may revise or withdraw an event later. Withdrawn events are left out, and so is a football goal a VAR review overturned (the source keeps it; since 2026-11-28). A goal, period score, timeout, card, penalty or injury row the source posts again at the same second with the same content (and, where it has one, the same player) appears once (since 2026-11-29). A match end the source posts again with the same content and no period start between appears once too (since 2026-11-30). Football and tennis timelines are recorded live only: a match not recorded live has none."
+        "description": "One event of the match timeline (basketball, ice hockey, darts; football and tennis since 2026-11-23; table tennis since 2026-11-24): shots with their location, saves, penalties, goals, set pieces, periods; in darts every dart and visit. Live since 2026-11-13, about 5 seconds after it happens (football and tennis about 2 seconds behind play, up to 4 seconds; the tracking:{id} timelineEvent frame); the source may revise or withdraw an event later. Withdrawn events are left out, and so is a football goal a VAR review overturned (the source keeps it; since 2026-11-28). A goal, period score, timeout, card, penalty or injury row the source posts again at the same second with the same content (and, where it has one, the same player) appears once (since 2026-11-29); so does a football matchSituation or possession event (since 2026-12-20). A match end the source posts again with the same content and no period start between appears once too (since 2026-11-30). Football and tennis timelines are recorded live only: a match not recorded live has none."
       },
       "TrackingSnapshot": {
         "type": "object",
@@ -62955,7 +63010,7 @@
             "items": {
               "$ref": "#/components/schemas/TimelineEvent"
             },
-            "description": "The newest timeline events (up to 100), oldest first — basketball, ice hockey and darts (since 2026-11-13), football and tennis (since 2026-11-23), table tennis (since 2026-11-24); [] without a timeline."
+            "description": "The newest timeline events (up to 100), oldest first — basketball, ice hockey and darts (since 2026-11-13), football and tennis (since 2026-11-23), table tennis (since 2026-11-24); [] without a timeline. Never football’s matchSituation / possession events (since 2026-12-20; about 20 a minute, they would push the goals, cards and shots out): they arrive as timelineEvent frames, and GET /v2/fixtures/{id}/tracking/timeline?types=matchSituation,possession serves the earlier ones."
           },
           "spots": {
             "anyOf": [
@@ -62999,7 +63054,7 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Protocol version — 4 since 2026-10-23 evening (a fixture entering a list channel arrives as a `fixture` frame); 3 from 2026-10-23, 2 from 2026-10-19. New channels and frame types are added without a bump (odds:{id} 2026-11-04, tracking:{id} 2026-11-12, timelineEvent on tracking:{id} 2026-11-13): skip frame types you do not know."
+            "description": "Protocol version — 5 since 2026-11-19 (race:{id} sessions in their own frame); 4 from 2026-10-23 evening (a fixture entering a list channel arrives as a `fixture` frame), 3 earlier that day, 2 from 2026-10-19. New channels and frame types are added without a bump (odds:{id} 2026-11-04, tracking:{id} 2026-11-12, the scout channels 2026-12-16, the premium odds channels 2026-12-18): skip frame types you do not know."
           },
           "heartbeatMs": {
             "type": "integer",
@@ -63289,7 +63344,7 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "The channel’s current seq after the replay — the next delta has seq + 1."
+            "description": "The channel’s seq you are at (after a replay: the last replayed frame’s) — the next frame has seq + 1. Keep it as your last seq."
           },
           "ts": {
             "type": "integer",
@@ -63312,7 +63367,7 @@
           "replayed"
         ],
         "additionalProperties": false,
-        "description": "Confirms a subscribe that did not send a snapshot: a `lastSeq` replay (after the replayed frames), or a second subscribe to a channel you are already on."
+        "description": "Confirms a subscribe: after a `lastSeq` replay (after the replayed frames), on a second subscribe to a channel you are already on, and on the scout and premium odds channels before their state: there every snapshot (a subscribe, a resync, a gap too old to replay) is this frame followed at once by a seq-less `scoutSnapshot` / `premiumOddsSnapshot` at its seq."
       },
       "WsEvents": {
         "type": "object",
@@ -64818,6 +64873,18 @@
           "removed": "No longer listed by the source."
         }
       },
+      "PremiumCoverage": {
+        "type": "string",
+        "enum": [
+          "main",
+          "full"
+        ],
+        "description": "How much of a pre-match event’s market list we hold. It says nothing about how fresh the prices are.",
+        "x-enumDescriptions": {
+          "main": "We hold only the main lines of the event.",
+          "full": "We hold the event’s full market list."
+        }
+      },
       "PremiumMarketPhase": {
         "type": "string",
         "enum": [
@@ -65049,6 +65116,10 @@
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "When we last saw the source change it (ISO 8601 UTC)."
+          },
+          "stale": {
+            "description": "An event’s pre-match market only (since 2026-12-20; on REST and channel snapshots, not on `market` frames): true while its prices are past their expected refresh by the source, so they may no longer be current (not suspended by us). False while the market’s own refresh schedule is not known yet: then the event’s `stale` covers it. Absent on in-play, outright and race markets.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -65350,7 +65421,18 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "How many markets we hold for it."
+            "description": "How many of its markets we serve (what GET /v2/premium-odds/events/{id}/markets lists)."
+          },
+          "coverage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PremiumCoverage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pre-match only (since 2026-12-21): how much of this event’s market list we hold — `main` only the main lines, `full` the full market list. Null in play, after the end, or while not known yet. It describes the market list, never how fresh the prices are."
           },
           "fixtureId": {
             "anyOf": [
@@ -65363,10 +65445,10 @@
                 "type": "null"
               }
             ],
-            "description": "Our fixture whose odds references name this event; null when none does."
+            "description": "Our fixture (an id of /v2/fixtures, another id space than the premium ids) whose odds references name this event; null when none does yet. Set once: it goes from null to an id (an `eventState` frame says so) and does not change after."
           },
           "mergedIds": {
-            "description": "Ids of this event that were joined into it.",
+            "description": "Ids of this event that were joined into it. Not set on any event today.",
             "type": "array",
             "items": {
               "type": "integer",
@@ -65392,11 +65474,11 @@
             "description": "When we last saw the source change it (ISO 8601 UTC)."
           },
           "stale": {
-            "description": "In play only (since 2026-12-19): true while no fresh data comes from the source for this event (its prices are the last ones seen, not suspended by us). The `eventStale` frame updates it.",
+            "description": "In play (since 2026-12-19): true while no fresh data comes from the source for this event. Pre-match (since 2026-12-20): true while the event’s prices are past their expected refresh by the source, so they may no longer be current; a market can also be past its own refresh while the event is not (see the market’s `stale`). Either way its prices are the last ones seen, not suspended by us. The `eventStale` frame updates it. Absent on ended and removed events.",
             "type": "boolean"
           },
           "staleSince": {
-            "description": "In play only; while `stale`, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); null when not stale.",
+            "description": "While `stale`: in play, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); pre-match, since when its prices have been past their expected refresh. Null when not stale.",
             "anyOf": [
               {
                 "type": "string",
@@ -65422,6 +65504,7 @@
           "score",
           "clock",
           "marketCount",
+          "coverage",
           "fixtureId",
           "updatedAt"
         ],
@@ -65643,7 +65726,18 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "How many markets we hold for it."
+            "description": "How many of its markets we serve (what GET /v2/premium-odds/events/{id}/markets lists)."
+          },
+          "coverage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PremiumCoverage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pre-match only (since 2026-12-21): how much of this event’s market list we hold — `main` only the main lines, `full` the full market list. Null in play, after the end, or while not known yet. It describes the market list, never how fresh the prices are."
           },
           "fixtureId": {
             "anyOf": [
@@ -65656,10 +65750,10 @@
                 "type": "null"
               }
             ],
-            "description": "Our fixture whose odds references name this event; null when none does."
+            "description": "Our fixture (an id of /v2/fixtures, another id space than the premium ids) whose odds references name this event; null when none does yet. Set once: it goes from null to an id (an `eventState` frame says so) and does not change after."
           },
           "mergedIds": {
-            "description": "Ids of this event that were joined into it.",
+            "description": "Ids of this event that were joined into it. Not set on any event today.",
             "type": "array",
             "items": {
               "type": "integer",
@@ -65685,11 +65779,11 @@
             "description": "When we last saw the source change it (ISO 8601 UTC)."
           },
           "stale": {
-            "description": "In play only (since 2026-12-19): true while no fresh data comes from the source for this event (its prices are the last ones seen, not suspended by us). The `eventStale` frame updates it.",
+            "description": "In play (since 2026-12-19): true while no fresh data comes from the source for this event. Pre-match (since 2026-12-20): true while the event’s prices are past their expected refresh by the source, so they may no longer be current; a market can also be past its own refresh while the event is not (see the market’s `stale`). Either way its prices are the last ones seen, not suspended by us. The `eventStale` frame updates it. Absent on ended and removed events.",
             "type": "boolean"
           },
           "staleSince": {
-            "description": "In play only; while `stale`, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); null when not stale.",
+            "description": "While `stale`: in play, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); pre-match, since when its prices have been past their expected refresh. Null when not stale.",
             "anyOf": [
               {
                 "type": "string",
@@ -65706,7 +65800,7 @@
             "items": {
               "$ref": "#/components/schemas/PremiumMarket"
             },
-            "description": "The source’s headline markets for the sport (its in-play overview)."
+            "description": "The event’s main in-play markets, at most 3: the first of its in-play markets in the source’s own order (the match result or moneyline and the main lines come first) that the source shows open, never a collapsed (deep) one, nor one that is closed or not served. Kept current on premiumOdds:live / premiumOdds:live:{sport}: a market entering it arrives whole as `market`, its changes as `price` / `marketStatus` / `selectionRemoved`, and one leaving it as `marketRemoved`."
           }
         },
         "required": [
@@ -65722,12 +65816,13 @@
           "score",
           "clock",
           "marketCount",
+          "coverage",
           "fixtureId",
           "updatedAt",
           "headline"
         ],
         "additionalProperties": false,
-        "description": "An in-play premium odds event with its headline markets (GET /v2/premium-odds/events/live)."
+        "description": "An in-play premium odds event with its headline markets (GET /v2/premium-odds/events/live; the premiumOdds:live snapshot)."
       },
       "PremiumEventMarkets": {
         "type": "object",
@@ -65784,7 +65879,7 @@
             "$ref": "#/components/schemas/PremiumLinkedEventsMarkets"
           }
         ],
-        "description": "The premium odds markets of our fixture: one linked event with its markets, or, when several events are linked, their list and every market."
+        "description": "The premium odds markets of our fixture: `{ event, markets }` (a PremiumEventMarkets) when one event is linked, `{ events, markets }` (a PremiumLinkedEventsMarkets) when several are — tell them apart by which key is present."
       },
       "PremiumPricePoint": {
         "type": "object",
@@ -67043,7 +67138,7 @@
           "data"
         ],
         "additionalProperties": false,
-        "description": "Premium odds channels (since 2026-12-18): the channel’s state, sent on subscribe and on resync in place of a snapshot frame. It comes right after a `subscribed` frame whose seq it is at and carries no seq of its own; the next frame has that seq + 1. Replace what you hold for the channel."
+        "description": "Premium odds channels (since 2026-12-18): the channel’s state, sent on subscribe and on resync in place of a snapshot frame. It comes right after a `subscribed` frame whose seq it is at and carries no seq of its own; the next frame has that seq + 1. Replace what you hold for the channel and keep that `subscribed` seq as your last seq (the `lastSeq` of a reconnect). Not sent after a `lastSeq` replay: the replayed frames bring you up to date."
       },
       "WsPremiumPrice": {
         "type": "object",
@@ -67102,7 +67197,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "The line now."
+                  "description": "The line now; null: the selection has no line (not “unchanged”)."
                 },
                 "status": {
                   "$ref": "#/components/schemas/PremiumSelectionStatus"
@@ -67116,7 +67211,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "The changed selections."
+            "description": "The changed selections; each carries all four fields, whichever of them moved."
           }
         },
         "required": [
@@ -67129,7 +67224,7 @@
           "changes"
         ],
         "additionalProperties": false,
-        "description": "premiumOdds:event:{id}, and premiumOdds:live / premiumOdds:live:{sport} for a headline market of an in-play event: prices, lines or states of a market’s selections changed. Set those fields on each held selection; a moved line keeps its selection id."
+        "description": "premiumOdds:event:{id}, and premiumOdds:live / premiumOdds:live:{sport} for a headline market of an in-play event (no market is a headline one today, so these come on premiumOdds:event:{id} only): prices, lines or states of a market’s selections changed. Set those fields on each held selection (find it by `marketId` and `selectionId`); a moved line keeps its selection id. The frame has no `updatedAt`: a REST read gives the selection’s."
       },
       "WsPremiumMarket": {
         "type": "object",
@@ -67172,7 +67267,7 @@
           "market"
         ],
         "additionalProperties": false,
-        "description": "premiumOdds:event:{id}, and premiumOdds:live / premiumOdds:live:{sport} for a headline market of an in-play event: a new market, or one whose name, columns or selections changed — the WHOLE market. Upsert it by `market.id`."
+        "description": "premiumOdds:event:{id}, and premiumOdds:live / premiumOdds:live:{sport} for a headline market of an in-play event (no market is a headline one today, so these come on premiumOdds:event:{id} only): a new market, or one whose name, columns or selections changed — the WHOLE market. Upsert it by `market.id` (on the live channels into the `headline` of the event `eventId` names). On the live channels also a market entering the event’s `headline` (since 2026-12-21)."
       },
       "WsPremiumMarketStatus": {
         "type": "object",
@@ -67222,7 +67317,7 @@
           "status"
         ],
         "additionalProperties": false,
-        "description": "premiumOdds:event:{id}, and premiumOdds:live / premiumOdds:live:{sport} for a headline market of an in-play event: a whole market was suspended, reopened or closed. Set the market’s status."
+        "description": "premiumOdds:event:{id}, and premiumOdds:live / premiumOdds:live:{sport} for a headline market of an in-play event (no market is a headline one today, so these come on premiumOdds:event:{id} only): a whole market was suspended, reopened or closed. Set the market’s status; closed means it is no longer offered (show it closed or remove it)."
       },
       "WsPremiumMarketRemoved": {
         "type": "object",
@@ -67268,7 +67363,7 @@
           "marketId"
         ],
         "additionalProperties": false,
-        "description": "premiumOdds:event:{id}: a market is gone. Delete it (a market the source stops listing usually arrives as `marketStatus` closed)."
+        "description": "premiumOdds:event:{id}: a market is gone. Not sent on premiumOdds:event:{id} today: a market the source stops listing arrives as `marketStatus` closed, which you may treat the same way. premiumOdds:live / premiumOdds:live:{sport} (since 2026-12-21): a market left the event’s `headline` (another main market now ranks ahead of it, or it closed or is no longer served); delete it from that event’s headline — it may still be on premiumOdds:event:{id}."
       },
       "WsPremiumSelectionRemoved": {
         "type": "object",
@@ -67321,7 +67416,7 @@
           "selectionId"
         ],
         "additionalProperties": false,
-        "description": "premiumOdds:event:{id}, and premiumOdds:live / premiumOdds:live:{sport} for a headline market of an in-play event: a selection is no longer listed. Delete it from its market."
+        "description": "premiumOdds:event:{id}, and premiumOdds:live / premiumOdds:live:{sport} for a headline market of an in-play event (no market is a headline one today, so these come on premiumOdds:event:{id} only): a selection is no longer listed. Delete it from its market."
       },
       "WsPremiumEventState": {
         "type": "object",
@@ -67412,6 +67507,17 @@
                 "type": "null"
               }
             ]
+          },
+          "coverage": {
+            "description": "How much of the event’s market list we hold now (since 2026-12-21; see the event’s `coverage`).",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PremiumCoverage"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -67422,7 +67528,7 @@
           "eventId"
         ],
         "additionalProperties": false,
-        "description": "premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport}: the event’s state changed. Merge the keys present (null sets null)."
+        "description": "premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport}: the event’s state changed. Merge the keys present (null sets null); an absent key is unchanged. `fixtureId` comes alone when we link the event to our fixture. When the event leaves play, its `eventRemoved` comes first and this frame (with `phase` ended or removed) right after it: on the live channels skip event frames of an event you no longer hold."
       },
       "WsPremiumEventAdded": {
         "type": "object",
@@ -67458,7 +67564,7 @@
           "event"
         ],
         "additionalProperties": false,
-        "description": "premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport}: the event went in play. On the live channels add it; its headline markets follow as `market` frames."
+        "description": "premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport}: the event went in play. Its `headline` is always empty here. On the live channels add it (a headline market would follow as a `market` frame; none is headline today). On premiumOdds:event:{id} take its event fields as the event’s new state and keep the markets you hold."
       },
       "WsPremiumEventRemoved": {
         "type": "object",
@@ -67506,7 +67612,7 @@
           "reason"
         ],
         "additionalProperties": false,
-        "description": "premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport}: the event left play (ended, or no longer listed). On the live channels drop it."
+        "description": "premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport}: the event left play (ended, or no longer listed). On the live channels drop it; on premiumOdds:event:{id} the channel stays open, and an `eventState` with the new `phase` usually follows."
       },
       "WsPremiumEventStale": {
         "type": "object",
@@ -67538,7 +67644,7 @@
           },
           "stale": {
             "type": "boolean",
-            "description": "True: no fresh data comes from the source for this event; false: it comes again."
+            "description": "True: in play, no fresh data comes from the source for this event; pre-match, its prices are past their expected refresh. False: fresh again."
           },
           "staleSince": {
             "anyOf": [
@@ -67551,7 +67657,7 @@
                 "type": "null"
               }
             ],
-            "description": "While stale: since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); null when not stale."
+            "description": "While stale: in play, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); pre-match, since when its prices have been past their expected refresh. Null when not stale."
           }
         },
         "required": [
@@ -67564,7 +67670,7 @@
           "staleSince"
         ],
         "additionalProperties": false,
-        "description": "premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport} (since 2026-12-19): an in-play event’s data stopped (`stale: true`) or comes again (`stale: false`), sent once on each change (an event may go stale again after another quiet spell). Set the event’s `stale` and `staleSince`. In play only: an event that leaves play while stale gets no `stale: false` (its `eventRemoved` ends it). Prices are not changed and markets not suspended by it: they are the last ones the source showed."
+        "description": "premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport} (since 2026-12-19): an in-play event’s data stopped (`stale: true`) or comes again (`stale: false`), sent once on each change (an event may go stale again after another quiet spell). Set the event’s `stale` and `staleSince`. An event that leaves play while stale gets no `stale: false` (its `eventRemoved` ends it). Pre-match (since 2026-12-20, on premiumOdds:event:{id} only): the event’s prices went past their expected refresh (`stale: true`) or were refreshed (`stale: false`); a stale pre-match event that goes in play gets `stale: false` unless it is stale in play too. Markets’ own `stale` is not sent here: read it from REST. Prices are not changed and markets not suspended by it: they are the last ones the source showed."
       },
       "Error": {
         "type": "object",

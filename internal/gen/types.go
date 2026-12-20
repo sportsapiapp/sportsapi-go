@@ -50,6 +50,7 @@ type typer struct {
 	spec  *Spec
 	names map[string]bool // every declared type name, to catch collisions
 	out   *file
+	lock  *paramless // the operations whose call form is kept (lock.go)
 }
 
 func (t *typer) claim(name string) error {

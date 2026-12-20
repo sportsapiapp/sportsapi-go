@@ -1,8 +1,10 @@
 package gen
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -28,11 +30,11 @@ func TestGenerateIsDeterministic(t *testing.T) {
 	if err != nil {
 		t.Skip("no spec")
 	}
-	a, err := Generate(spec)
+	a, err := Generate(spec, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, _ := Generate(spec)
+	b, _ := Generate(spec, nil)
 	for name := range a {
 		if string(a[name]) != string(b[name]) {
 			t.Errorf("%s differs between runs", name)
@@ -68,5 +70,74 @@ func TestStaleFileIsReported(t *testing.T) {
 	}
 	if len(stale) != 2 || stale[0] != "fixtures_gen.go" || stale[1] != "old_gen.go" {
 		t.Errorf("stale = %v", stale)
+	}
+}
+
+// callFormSpec is a minimal document: one operation with the given query parameters.
+func callFormSpec(query string) []byte {
+	return []byte(`{"paths":{"/v2/things/{id}":{"get":{"operationId":"things.get","summary":"A thing.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}` + query + `],` +
+		`"responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"data":{"type":"string"},"meta":{"type":"object","properties":{}}}}}}}}}}},` +
+		`"components":{"schemas":{"WsPing":{"type":"object","properties":{"type":{"type":"string","const":"ping"}}}}}}`)
+}
+
+// An operation generated without parameters keeps that call form when it gains optional ones; one that had
+// parameters from the start, or gains a required one, takes a plain pointer.
+func TestCallFormIsKept(t *testing.T) {
+	const optional = `,{"name":"types","in":"query","schema":{"type":"string"}}`
+	const required = `,{"name":"types","in":"query","required":true,"schema":{"type":"string"}}`
+	locked := []byte(`{"operations":["things.get","gone.op"]}`)
+	cases := []struct {
+		name, query string
+		lock        []byte
+		want        string
+	}{
+		{"published without params, gains an optional one", optional, locked, "id int64, params ...*ThingsGetParams)"},
+		{"never published without params", optional, nil, "id int64, params *ThingsGetParams)"},
+		{"gains a required one", required, locked, "id int64, params *ThingsGetParams)"},
+		{"no params", "", nil, "Get(ctx context.Context, id int64) ("},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			files, err := Generate(callFormSpec(tc.query), tc.lock)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if src := string(files["things_gen.go"]); !strings.Contains(src, tc.want) {
+				t.Errorf("want %q in:\n%s", tc.want, src)
+			}
+		})
+	}
+	files, err := Generate(callFormSpec(""), locked)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var l lock
+	if err := json.Unmarshal(files[LockFile], &l); err != nil {
+		t.Fatal(err)
+	}
+	if len(l.Operations) != 2 || l.Operations[0] != "gone.op" || l.Operations[1] != "things.get" {
+		t.Errorf("lock operations = %v, want the gone one kept: an entry never leaves", l.Operations)
+	}
+	// Removed, then brought back with an optional parameter: the kept entry keeps the published call form.
+	removed := []byte(`{"paths":{},"components":{"schemas":{"WsPing":{"type":"object","properties":{"type":{"type":"string","const":"ping"}}}}}}`)
+	if files, err = Generate(removed, []byte(`{"operations":["things.get"]}`)); err != nil {
+		t.Fatal(err)
+	}
+	files, err = Generate(callFormSpec(optional), files[LockFile])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if src := string(files["things_gen.go"]); !strings.Contains(src, "id int64, params ...*ThingsGetParams)") || !strings.Contains(src, "the first given is used") {
+		t.Errorf("re-added operation lost its kept call form or its doc:\n%s", src)
+	}
+	files, err = Generate(callFormSpec(optional), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(files[LockFile], &l); err != nil {
+		t.Fatal(err)
+	}
+	if len(l.Operations) != 0 {
+		t.Errorf("lock operations = %v, want none: the operation has parameters", l.Operations)
 	}
 }

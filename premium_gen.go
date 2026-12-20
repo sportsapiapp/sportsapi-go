@@ -16,7 +16,7 @@ type PremiumSportsMeta struct {
 	Media *string `json:"media,omitempty"`
 }
 
-// Sports: Every sport with premium odds and its counts of in-play events, pre-match events and outrights. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.
+// Sports: Every sport with premium odds and its counts of in-play events, pre-match events and outrights. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
 //
 // GET /v2/premium-odds/sports (premium.sports).
 func (s *PremiumService) Sports(ctx context.Context) (*Response[[]PremiumSport, PremiumSportsMeta], error) {
@@ -44,7 +44,7 @@ type PremiumCompetitionsParams struct {
 	Limit *int64 `json:"-"`
 }
 
-// Competitions: The competitions of one sport with premium odds (e.g. the Premier League, the NBA), by cursor. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.
+// Competitions: The competitions of one sport with premium odds (e.g. the Premier League, the NBA), by cursor. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
 //
 // GET /v2/premium-odds/competitions (premium.competitions).
 func (s *PremiumService) Competitions(ctx context.Context, params *PremiumCompetitionsParams) (*Response[[]PremiumCompetition, PremiumCompetitionsMeta], error) {
@@ -71,7 +71,7 @@ type PremiumCompetitionMeta struct {
 	Media *string `json:"media,omitempty"`
 }
 
-// Competition: One premium odds competition. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.
+// Competition: One premium odds competition. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
 //
 // GET /v2/premium-odds/competitions/{id} (premium.competition).
 func (s *PremiumService) Competition(ctx context.Context, id int64) (*Response[PremiumCompetition, PremiumCompetitionMeta], error) {
@@ -104,13 +104,15 @@ type PremiumEventsParams struct {
 	To *string `json:"-"`
 	// Only events changed since (ISO 8601).
 	UpdatedSince *string `json:"-"`
+	// A name search (since 2026-12-21; e.g. arsenal): events whose home team, away team, event name or competition name contains it, ignoring case and accents. 2–100 characters after whitespace is collapsed; combinable with every other filter.
+	Q *string `json:"-"`
 	// The previous page’s meta.nextCursor.
 	Cursor *string `json:"-"`
 	// Rows per page, 1–200. Default 50.
 	Limit *int64 `json:"-"`
 }
 
-// Events: Premium odds events (no markets), pre-match and in play unless `phase` says, by cursor. `from` – `to` spans at most 14 days. Events before the plan’s history are left out (meta.historyFrom). Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.
+// Events: Premium odds events (no markets), pre-match and in play unless `phase` says, by cursor. `from` – `to` spans at most 14 days. Events before the plan’s history are left out (meta.historyFrom). Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
 //
 // GET /v2/premium-odds/events (premium.events).
 func (s *PremiumService) Events(ctx context.Context, params *PremiumEventsParams) (*Response[[]PremiumEvent, PremiumEventsMeta], error) {
@@ -139,6 +141,9 @@ func (s *PremiumService) Events(ctx context.Context, params *PremiumEventsParams
 	if params.UpdatedSince != nil {
 		qSet(q, "updatedSince", *params.UpdatedSince)
 	}
+	if params.Q != nil {
+		qSet(q, "q", *params.Q)
+	}
 	if params.Cursor != nil {
 		qSet(q, "cursor", *params.Cursor)
 	}
@@ -161,7 +166,7 @@ type PremiumLiveEventsParams struct {
 	Sport *string `json:"-"`
 }
 
-// LiveEvents: Every in-play premium odds event, each with its headline markets. The same state the premiumOdds:live WebSocket channels keep current. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.
+// LiveEvents: Every in-play premium odds event, each with its headline markets. The same state the premiumOdds:live WebSocket channels keep current. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
 //
 // GET /v2/premium-odds/events/live (premium.liveEvents).
 func (s *PremiumService) LiveEvents(ctx context.Context, params *PremiumLiveEventsParams) (*Response[[]PremiumLiveEvent, PremiumLiveEventsMeta], error) {
@@ -181,7 +186,7 @@ type PremiumEventMeta struct {
 	Media *string `json:"media,omitempty"`
 }
 
-// Event: One premium odds event. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.
+// Event: One premium odds event. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
 //
 // GET /v2/premium-odds/events/{id} (premium.event).
 func (s *PremiumService) Event(ctx context.Context, id int64) (*Response[PremiumEvent, PremiumEventMeta], error) {
@@ -204,7 +209,7 @@ type PremiumEventMarketsParams struct {
 	Type *int64 `json:"-"`
 }
 
-// EventMarkets: An event with every premium odds market we hold for it, both phases unless filtered. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.
+// EventMarkets: An event with every premium odds market we hold for it, both phases unless filtered. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
 //
 // GET /v2/premium-odds/events/{id}/markets (premium.eventMarkets).
 func (s *PremiumService) EventMarkets(ctx context.Context, id int64, params *PremiumEventMarketsParams) (*Response[PremiumEventMarkets, PremiumEventMarketsMeta], error) {
@@ -230,7 +235,7 @@ type PremiumEventMarketMeta struct {
 	Media *string `json:"media,omitempty"`
 }
 
-// EventMarket: One premium odds market of an event. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.
+// EventMarket: One premium odds market of an event. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
 //
 // GET /v2/premium-odds/events/{id}/markets/{marketId} (premium.eventMarket).
 func (s *PremiumService) EventMarket(ctx context.Context, id int64, marketID int64) (*Response[PremiumMarket, PremiumEventMarketMeta], error) {
@@ -239,9 +244,10 @@ func (s *PremiumService) EventMarket(ctx context.Context, id int64, marketID int
 
 // PremiumEventHistoryMeta is the meta of premium.eventHistory.
 type PremiumEventHistoryMeta struct {
-	Limit      *int64  `json:"limit,omitempty"`
-	Count      *int64  `json:"count,omitempty"`
-	NextCursor *string `json:"nextCursor,omitempty"`
+	Limit          *int64  `json:"limit,omitempty"`
+	Count          *int64  `json:"count,omitempty"`
+	NextCursor     *string `json:"nextCursor,omitempty"`
+	ArchivedBefore *string `json:"archivedBefore,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
 }
@@ -260,7 +266,7 @@ type PremiumEventHistoryParams struct {
 	Limit *int64 `json:"-"`
 }
 
-// EventHistory: Every observed price change of an event, in order (no resampling), by cursor. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.
+// EventHistory: Every observed price change of an event, in order (no resampling), by cursor. Changes before meta.archivedBefore are read from our archive: the same points, maybe slower. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
 //
 // GET /v2/premium-odds/events/{id}/history (premium.eventHistory).
 func (s *PremiumService) EventHistory(ctx context.Context, id int64, params *PremiumEventHistoryParams) (*Response[[]PremiumPricePoint, PremiumEventHistoryMeta], error) {
@@ -292,7 +298,7 @@ type PremiumEventResultMeta struct {
 	Media *string `json:"media,omitempty"`
 }
 
-// EventResult: The last state of an event that left play: its final status text and score; settlements when the source publishes them. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.
+// EventResult: The last state of an event that left play: its final status text and score; settlements when the source publishes them. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
 //
 // GET /v2/premium-odds/events/{id}/result (premium.eventResult).
 func (s *PremiumService) EventResult(ctx context.Context, id int64) (*Response[PremiumEventResult, PremiumEventResultMeta], error) {
@@ -305,7 +311,7 @@ type PremiumFixtureMarketsMeta struct {
 	Media *string `json:"media,omitempty"`
 }
 
-// FixtureMarkets: The premium odds markets of one of our fixtures, by exact odds references (404 `no_premium_event` when none is linked). Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.
+// FixtureMarkets: The premium odds markets of one of our fixtures, by exact odds references (404 `no_premium_event` when none is linked). Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
 //
 // GET /v2/premium-odds/fixtures/{id}/markets (premium.fixtureMarkets).
 func (s *PremiumService) FixtureMarkets(ctx context.Context, id int64) (*Response[PremiumFixtureMarkets, PremiumFixtureMarketsMeta], error) {
@@ -324,7 +330,7 @@ type PremiumMarketTypesParams struct {
 	Sport string `json:"-"`
 }
 
-// MarketTypes: The premium odds market types of one sport, the same ids across events. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.
+// MarketTypes: The premium odds market types of one sport, the same ids across events. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
 //
 // GET /v2/premium-odds/market-types (premium.marketTypes).
 func (s *PremiumService) MarketTypes(ctx context.Context, params *PremiumMarketTypesParams) (*Response[[]PremiumMarketType, PremiumMarketTypesMeta], error) {
@@ -357,7 +363,7 @@ type PremiumResultsParams struct {
 	Limit *int64 `json:"-"`
 }
 
-// Results: The results of the premium odds events that ended on one UTC day, by cursor. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.
+// Results: The results of the premium odds events that ended on one UTC day, by cursor. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
 //
 // GET /v2/premium-odds/results (premium.results).
 func (s *PremiumService) Results(ctx context.Context, params *PremiumResultsParams) (*Response[[]PremiumEventResult, PremiumResultsMeta], error) {
@@ -400,7 +406,7 @@ type PremiumOutrightsParams struct {
 	Limit *int64 `json:"-"`
 }
 
-// Outrights: Premium odds outrights (no markets), by cursor. Outrights closed before the plan’s history are left out (meta.historyFrom). Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.
+// Outrights: Premium odds outrights (no markets), by cursor. Outrights closed before the plan’s history are left out (meta.historyFrom). Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
 //
 // GET /v2/premium-odds/outrights (premium.outrights).
 func (s *PremiumService) Outrights(ctx context.Context, params *PremiumOutrightsParams) (*Response[[]PremiumOutrightRow, PremiumOutrightsMeta], error) {
@@ -429,7 +435,7 @@ type PremiumOutrightMeta struct {
 	Media *string `json:"media,omitempty"`
 }
 
-// Outright: One premium odds outright with its markets. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.
+// Outright: One premium odds outright with its markets. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
 //
 // GET /v2/premium-odds/outrights/{id} (premium.outright).
 func (s *PremiumService) Outright(ctx context.Context, id int64) (*Response[PremiumOutright, PremiumOutrightMeta], error) {
@@ -453,7 +459,7 @@ type PremiumRacingMeetingsParams struct {
 	Region *string `json:"-"`
 }
 
-// RacingMeetings: The racing meetings of one UTC day (e.g. Ascot, Flemington, Belmont Park), each with its races. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.
+// RacingMeetings: The racing meetings of one UTC day (e.g. Ascot, Flemington, Belmont Park), each with its races. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
 //
 // GET /v2/premium-odds/racing/meetings (premium.racingMeetings).
 func (s *PremiumService) RacingMeetings(ctx context.Context, params *PremiumRacingMeetingsParams) (*Response[[]PremiumMeeting, PremiumRacingMeetingsMeta], error) {
@@ -475,7 +481,7 @@ type PremiumRacingMeetingMeta struct {
 	Media *string `json:"media,omitempty"`
 }
 
-// RacingMeeting: One racing meeting with its races. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.
+// RacingMeeting: One racing meeting with its races. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
 //
 // GET /v2/premium-odds/racing/meetings/{id} (premium.racingMeeting).
 func (s *PremiumService) RacingMeeting(ctx context.Context, id int64) (*Response[PremiumMeeting, PremiumRacingMeetingMeta], error) {
@@ -497,7 +503,7 @@ type PremiumNextRacesParams struct {
 	Limit *int64 `json:"-"`
 }
 
-// NextRaces: The races next to start. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.
+// NextRaces: The races next to start. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
 //
 // GET /v2/premium-odds/racing/races/next (premium.nextRaces).
 func (s *PremiumService) NextRaces(ctx context.Context, params *PremiumNextRacesParams) (*Response[[]PremiumRace, PremiumNextRacesMeta], error) {
@@ -520,7 +526,7 @@ type PremiumRaceMeta struct {
 	Media *string `json:"media,omitempty"`
 }
 
-// Race: One race card: runners, markets and status. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.
+// Race: One race card: runners, markets and status. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
 //
 // GET /v2/premium-odds/racing/races/{id} (premium.race).
 func (s *PremiumService) Race(ctx context.Context, id int64) (*Response[PremiumRace, PremiumRaceMeta], error) {
@@ -533,7 +539,7 @@ type PremiumRaceResultMeta struct {
 	Media *string `json:"media,omitempty"`
 }
 
-// RaceResult: A race’s placings and published dividends. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.
+// RaceResult: A race’s placings and published dividends. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
 //
 // GET /v2/premium-odds/racing/races/{id}/result (premium.raceResult).
 func (s *PremiumService) RaceResult(ctx context.Context, id int64) (*Response[PremiumRaceResult, PremiumRaceResultMeta], error) {
@@ -561,7 +567,7 @@ type PremiumRaceResultsParams struct {
 	Limit *int64 `json:"-"`
 }
 
-// RaceResults: The race results of one UTC day, by cursor. Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.
+// RaceResults: The race results of one UTC day, by cursor. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
 //
 // GET /v2/premium-odds/racing/results (premium.raceResults).
 func (s *PremiumService) RaceResults(ctx context.Context, params *PremiumRaceResultsParams) (*Response[[]PremiumRaceResult, PremiumRaceResultsMeta], error) {
@@ -600,7 +606,7 @@ type PremiumAntepostParams struct {
 	Limit *int64 `json:"-"`
 }
 
-// Antepost: Ante-post races as outrights (no markets), by cursor. Those closed before the plan’s history are left out (meta.historyFrom). Premium odds: included on Business and Enterprise during the trial; 403 `entitlement_required` otherwise.
+// Antepost: Ante-post races as outrights (no markets), by cursor. Those closed before the plan’s history are left out (meta.historyFrom). Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
 //
 // GET /v2/premium-odds/racing/antepost (premium.antepost).
 func (s *PremiumService) Antepost(ctx context.Context, params *PremiumAntepostParams) (*Response[[]PremiumOutrightRow, PremiumAntepostMeta], error) {

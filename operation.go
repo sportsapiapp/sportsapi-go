@@ -169,3 +169,12 @@ func pInt(v int64) string  { return strconv.FormatInt(v, 10) }
 func pStr(v string) string { return url.PathEscape(v) }
 
 func missing(op, name string) error { return fmt.Errorf("sportsapi: %s: %s is required", op, name) }
+
+// firstParams is the params of a method that takes them variadic (an operation published without parameters keeps
+// that call form after gaining optional ones): the first given, or nil.
+func firstParams[P any](params []*P) *P {
+	if len(params) == 0 {
+		return nil
+	}
+	return params[0]
+}

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.8.0 — 2026-12-20
+
+Regenerated from the API contract of 2026-12-21.
+
+- New field `meta.archivedBefore` in the response of one operation.
+- New fields: `TimelineEvent.football`, `PremiumMarket.stale`, `PremiumEvent.coverage`, `PremiumLiveEvent.coverage`, `WsPremiumEventState.coverage`.
+- New types: `TimelineFootball`, `PremiumCoverage`.
+- Also added: parameter GET /v2/fixtures/{id}/tracking/timeline types; parameter GET /v2/premium-odds/events q.
+- Documentation of 39 types and operations updated.
+- `Tracking.Timeline` accepts an optional `types` filter (football's state events, since 2026-12-20): `client.Tracking.Timeline(ctx, id, &sportsapi.TrackingTimelineParams{Types: sportsapi.Ptr("matchSituation,possession")})`. `Timeline(ctx, id)` compiles as before: an operation published without parameters keeps that call form when it gains optional ones (its params are variadic).
+
 ## 2.7.0 — 2026-12-20
 
 Regenerated from the API contract of 2026-12-19.
