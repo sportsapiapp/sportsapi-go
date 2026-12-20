@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.7.0 — 2026-12-20
+
+Regenerated from the API contract of 2026-12-19.
+
+- New fields: `PremiumEvent.stale`, `PremiumEvent.staleSince`, `PremiumLiveEvent.stale`, `PremiumLiveEvent.staleSince`.
+- New types: `WsPremiumEventStale`.
+
 ## 2.6.0 — 2026-12-19
 
 Regenerated from the API contract of 2026-12-18.

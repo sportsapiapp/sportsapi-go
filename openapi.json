@@ -3,7 +3,7 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "SportsAPI",
-    "version": "2026-12-18",
+    "version": "2026-12-19",
     "description": "Sports data REST API. Every response is `{ data, meta }`; errors are `{ error: { code, message } }`. Ids are SportsAPI ids. Field meanings, units and every enum value are in the component schemas (and the data dictionary at https://sportsapi.app/docs). The WebSocket stream is documented there too."
   },
   "servers": [
@@ -65390,6 +65390,23 @@
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "When we last saw the source change it (ISO 8601 UTC)."
+          },
+          "stale": {
+            "description": "In play only (since 2026-12-19): true while no fresh data comes from the source for this event (its prices are the last ones seen, not suspended by us). The `eventStale` frame updates it.",
+            "type": "boolean"
+          },
+          "staleSince": {
+            "description": "In play only; while `stale`, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); null when not stale.",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -65666,6 +65683,23 @@
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "When we last saw the source change it (ISO 8601 UTC)."
+          },
+          "stale": {
+            "description": "In play only (since 2026-12-19): true while no fresh data comes from the source for this event (its prices are the last ones seen, not suspended by us). The `eventStale` frame updates it.",
+            "type": "boolean"
+          },
+          "staleSince": {
+            "description": "In play only; while `stale`, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); null when not stale.",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "headline": {
             "type": "array",
@@ -67473,6 +67507,64 @@
         ],
         "additionalProperties": false,
         "description": "premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport}: the event left play (ended, or no longer listed). On the live channels drop it."
+      },
+      "WsPremiumEventStale": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "eventStale"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Previous seq + 1 on this channel."
+          },
+          "ts": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Server time, Unix milliseconds."
+          },
+          "eventId": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Our premium odds event id."
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "True: no fresh data comes from the source for this event; false: it comes again."
+          },
+          "staleSince": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "While stale: since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); null when not stale."
+          }
+        },
+        "required": [
+          "type",
+          "channel",
+          "seq",
+          "ts",
+          "eventId",
+          "stale",
+          "staleSince"
+        ],
+        "additionalProperties": false,
+        "description": "premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport} (since 2026-12-19): an in-play event’s data stopped (`stale: true`) or comes again (`stale: false`), sent once on each change (an event may go stale again after another quiet spell). Set the event’s `stale` and `staleSince`. In play only: an event that leaves play while stale gets no `stale: false` (its `eventRemoved` ends it). Prices are not changed and markets not suspended by it: they are the last ones the source showed."
       },
       "Error": {
         "type": "object",
