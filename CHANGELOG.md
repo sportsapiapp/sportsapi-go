@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.9.0 — 2026-12-21
+
+Regenerated from the API contract of 2026-12-21.
+
+- New fields: `PremiumEvent.sidesSwapped`, `PremiumLiveEvent.sidesSwapped`, `WsPremiumEventState.sidesSwapped`.
+- New types: `WsPremiumEventUnlinked`.
+- Documentation of 3 types and operations updated.
+
 ## 2.8.0 — 2026-12-20
 
 Regenerated from the API contract of 2026-12-21.

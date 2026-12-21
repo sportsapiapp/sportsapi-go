@@ -28206,7 +28206,7 @@
           {
             "name": "updatedSince",
             "in": "query",
-            "description": "Only events changed since (ISO 8601).",
+            "description": "Only events changed since (ISO 8601); a fixture link change (`fixtureId`, `sidesSwapped`) counts.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -65421,7 +65421,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "How many of its markets we serve (what GET /v2/premium-odds/events/{id}/markets lists)."
+            "description": "How many of its served markets are not closed (GET /v2/premium-odds/events/{id}/markets also lists the closed ones, with status closed)."
           },
           "coverage": {
             "anyOf": [
@@ -65445,7 +65445,11 @@
                 "type": "null"
               }
             ],
-            "description": "Our fixture (an id of /v2/fixtures, another id space than the premium ids) whose odds references name this event; null when none does yet. Set once: it goes from null to an id (an `eventState` frame says so) and does not change after."
+            "description": "Our fixture (an id of /v2/fixtures, another id space than the premium ids) whose odds references name this event; null when none does yet. It goes from null to an id (an `eventState` frame says so); a boxing or MMA event linked by fighter names can be withdrawn (`eventUnlinked`, then null) or moved."
+          },
+          "sidesSwapped": {
+            "description": "Present and true when this event’s home is our fixture’s away side and its away our home side (boxing and MMA events linked to our fixture by fighter names, since 2026-12-21): read `home`, `away`, scores and side-named selections the other way round to show them by our fixture. Absent (or false) otherwise; the event’s own names, scores and selections are never reordered.",
+            "type": "boolean"
           },
           "mergedIds": {
             "description": "Ids of this event that were joined into it. Not set on any event today.",
@@ -65726,7 +65730,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "How many of its markets we serve (what GET /v2/premium-odds/events/{id}/markets lists)."
+            "description": "How many of its served markets are not closed (GET /v2/premium-odds/events/{id}/markets also lists the closed ones, with status closed)."
           },
           "coverage": {
             "anyOf": [
@@ -65750,7 +65754,11 @@
                 "type": "null"
               }
             ],
-            "description": "Our fixture (an id of /v2/fixtures, another id space than the premium ids) whose odds references name this event; null when none does yet. Set once: it goes from null to an id (an `eventState` frame says so) and does not change after."
+            "description": "Our fixture (an id of /v2/fixtures, another id space than the premium ids) whose odds references name this event; null when none does yet. It goes from null to an id (an `eventState` frame says so); a boxing or MMA event linked by fighter names can be withdrawn (`eventUnlinked`, then null) or moved."
+          },
+          "sidesSwapped": {
+            "description": "Present and true when this event’s home is our fixture’s away side and its away our home side (boxing and MMA events linked to our fixture by fighter names, since 2026-12-21): read `home`, `away`, scores and side-named selections the other way round to show them by our fixture. Absent (or false) otherwise; the event’s own names, scores and selections are never reordered.",
+            "type": "boolean"
           },
           "mergedIds": {
             "description": "Ids of this event that were joined into it. Not set on any event today.",
@@ -66484,7 +66492,7 @@
                 "type": "null"
               }
             ],
-            "description": "Career runs and placings."
+            "description": "Career runs and placings; null while the source gives none (not yet available)."
           },
           "courseDistanceRecord": {
             "anyOf": [
@@ -66524,7 +66532,7 @@
                 "type": "null"
               }
             ],
-            "description": "Runs and placings at this course and distance."
+            "description": "Runs and placings at this course and distance; null while the source gives none (not yet available)."
           },
           "description": {
             "anyOf": [
@@ -66547,7 +66555,7 @@
                 "type": "null"
               }
             ],
-            "description": "Our CDN copy of the silks."
+            "description": "Our CDN copy of the silks; null until we copy them (not yet available)."
           },
           "status": {
             "type": "string",
@@ -66769,7 +66777,7 @@
                 "type": "null"
               }
             ],
-            "description": "Each-way terms; null when none."
+            "description": "Each-way terms as stated; null when none (win only) or when no fraction is stated."
           },
           "preview": {
             "anyOf": [
@@ -66884,7 +66892,7 @@
             "type": "string",
             "format": "date",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-            "description": "The meeting’s local date as the source groups it."
+            "description": "The UTC day of the meeting’s first race (the source gives no meeting dates yet: a meeting is the races of one course close in time)."
           },
           "going": {
             "anyOf": [
@@ -66895,7 +66903,7 @@
                 "type": "null"
               }
             ],
-            "description": "The going as shown (\"Good\")."
+            "description": "The going as shown (\"Good\"); null while the source gives none (not yet available)."
           },
           "surface": {
             "anyOf": [
@@ -66906,7 +66914,7 @@
                 "type": "null"
               }
             ],
-            "description": "The surface as shown (\"Turf\", \"All Weather\")."
+            "description": "The surface as shown (\"Turf\", \"All Weather\"); null while the source gives none (not yet available)."
           },
           "races": {
             "type": "array",
@@ -67496,7 +67504,7 @@
             ]
           },
           "fixtureId": {
-            "description": "Our fixture this event is now linked to.",
+            "description": "Our fixture this event is now linked to; null when a link is withdrawn (a boxing or MMA name link that no longer matches). A withdrawn or moved link is preceded by `eventUnlinked` naming the fixture it left.",
             "anyOf": [
               {
                 "type": "integer",
@@ -67507,6 +67515,10 @@
                 "type": "null"
               }
             ]
+          },
+          "sidesSwapped": {
+            "description": "With `fixtureId`: Present and true when this event’s home is our fixture’s away side and its away our home side (boxing and MMA events linked to our fixture by fighter names, since 2026-12-21): read `home`, `away`, scores and side-named selections the other way round to show them by our fixture. Absent (or false) otherwise; the event’s own names, scores and selections are never reordered.",
+            "type": "boolean"
           },
           "coverage": {
             "description": "How much of the event’s market list we hold now (since 2026-12-21; see the event’s `coverage`).",
@@ -67671,6 +67683,61 @@
         ],
         "additionalProperties": false,
         "description": "premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport} (since 2026-12-19): an in-play event’s data stopped (`stale: true`) or comes again (`stale: false`), sent once on each change (an event may go stale again after another quiet spell). Set the event’s `stale` and `staleSince`. An event that leaves play while stale gets no `stale: false` (its `eventRemoved` ends it). Pre-match (since 2026-12-20, on premiumOdds:event:{id} only): the event’s prices went past their expected refresh (`stale: true`) or were refreshed (`stale: false`); a stale pre-match event that goes in play gets `stale: false` unless it is stale in play too. Markets’ own `stale` is not sent here: read it from REST. Prices are not changed and markets not suspended by it: they are the last ones the source showed."
+      },
+      "WsPremiumEventUnlinked": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "eventUnlinked"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Previous seq + 1 on this channel."
+          },
+          "ts": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Server time, Unix milliseconds."
+          },
+          "eventId": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Our premium odds event id."
+          },
+          "fixtureId": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Our fixture the event no longer belongs to."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "unlinked",
+              "moved"
+            ],
+            "description": "Its boxing or MMA name link no longer matches (`unlinked`), or the event now belongs to another fixture (`moved`)."
+          }
+        },
+        "required": [
+          "type",
+          "channel",
+          "seq",
+          "ts",
+          "eventId",
+          "fixtureId",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "description": "premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport} (since 2026-12-21): the event left our fixture `fixtureId`. A client holding premium odds by our fixture drops this event, its markets and its prices from that fixture: they were never that bout’s. An `eventState` with the event’s new `fixtureId` (null when none) follows at once. The event itself stays: its channel, its markets and `GET /v2/premium-odds/events/{id}` go on as before."
       },
       "Error": {
         "type": "object",

@@ -102,7 +102,7 @@ type PremiumEventsParams struct {
 	From *string `json:"-"`
 	// Start time to (ISO 8601).
 	To *string `json:"-"`
-	// Only events changed since (ISO 8601).
+	// Only events changed since (ISO 8601); a fixture link change (`fixtureId`, `sidesSwapped`) counts.
 	UpdatedSince *string `json:"-"`
 	// A name search (since 2026-12-21; e.g. arsenal): events whose home team, away team, event name or competition name contains it, ignoring case and accents. 2–100 characters after whitespace is collapsed; combinable with every other filter.
 	Q *string `json:"-"`

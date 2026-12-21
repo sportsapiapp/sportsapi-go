@@ -8662,12 +8662,14 @@ type PremiumEvent struct {
 	Score *PremiumScore `json:"score"`
 	// Null when the sport or phase has none.
 	Clock *PremiumClock `json:"clock"`
-	// How many of its markets we serve (what GET /v2/premium-odds/events/{id}/markets lists).
+	// How many of its served markets are not closed (GET /v2/premium-odds/events/{id}/markets also lists the closed ones, with status closed).
 	MarketCount int64 `json:"marketCount"`
 	// Pre-match only (since 2026-12-21): how much of this event’s market list we hold — `main` only the main lines, `full` the full market list. Null in play, after the end, or while not known yet. It describes the market list, never how fresh the prices are.
 	Coverage *PremiumCoverage `json:"coverage"`
-	// Our fixture (an id of /v2/fixtures, another id space than the premium ids) whose odds references name this event; null when none does yet. Set once: it goes from null to an id (an `eventState` frame says so) and does not change after.
+	// Our fixture (an id of /v2/fixtures, another id space than the premium ids) whose odds references name this event; null when none does yet. It goes from null to an id (an `eventState` frame says so); a boxing or MMA event linked by fighter names can be withdrawn (`eventUnlinked`, then null) or moved.
 	FixtureID *int64 `json:"fixtureId"`
+	// Present and true when this event’s home is our fixture’s away side and its away our home side (boxing and MMA events linked to our fixture by fighter names, since 2026-12-21): read `home`, `away`, scores and side-named selections the other way round to show them by our fixture. Absent (or false) otherwise; the event’s own names, scores and selections are never reordered.
+	SidesSwapped *bool `json:"sidesSwapped,omitempty"`
 	// Ids of this event that were joined into it. Not set on any event today.
 	MergedIDs []int64 `json:"mergedIds,omitempty"`
 	// The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
@@ -8737,12 +8739,14 @@ type PremiumLiveEvent struct {
 	Score *PremiumScore `json:"score"`
 	// Null when the sport or phase has none.
 	Clock *PremiumClock `json:"clock"`
-	// How many of its markets we serve (what GET /v2/premium-odds/events/{id}/markets lists).
+	// How many of its served markets are not closed (GET /v2/premium-odds/events/{id}/markets also lists the closed ones, with status closed).
 	MarketCount int64 `json:"marketCount"`
 	// Pre-match only (since 2026-12-21): how much of this event’s market list we hold — `main` only the main lines, `full` the full market list. Null in play, after the end, or while not known yet. It describes the market list, never how fresh the prices are.
 	Coverage *PremiumCoverage `json:"coverage"`
-	// Our fixture (an id of /v2/fixtures, another id space than the premium ids) whose odds references name this event; null when none does yet. Set once: it goes from null to an id (an `eventState` frame says so) and does not change after.
+	// Our fixture (an id of /v2/fixtures, another id space than the premium ids) whose odds references name this event; null when none does yet. It goes from null to an id (an `eventState` frame says so); a boxing or MMA event linked by fighter names can be withdrawn (`eventUnlinked`, then null) or moved.
 	FixtureID *int64 `json:"fixtureId"`
+	// Present and true when this event’s home is our fixture’s away side and its away our home side (boxing and MMA events linked to our fixture by fighter names, since 2026-12-21): read `home`, `away`, scores and side-named selections the other way round to show them by our fixture. Absent (or false) otherwise; the event’s own names, scores and selections are never reordered.
+	SidesSwapped *bool `json:"sidesSwapped,omitempty"`
 	// Ids of this event that were joined into it. Not set on any event today.
 	MergedIDs []int64 `json:"mergedIds,omitempty"`
 	// The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
@@ -8951,13 +8955,13 @@ type PremiumRunner struct {
 	Weight *string `json:"weight"`
 	// Recent form as shown ("x4713").
 	Form *string `json:"form"`
-	// Career runs and placings.
+	// Career runs and placings; null while the source gives none (not yet available).
 	Record *PremiumRunnerRecord `json:"record"`
-	// Runs and placings at this course and distance.
+	// Runs and placings at this course and distance; null while the source gives none (not yet available).
 	CourseDistanceRecord *PremiumRunnerCourseDistanceRecord `json:"courseDistanceRecord"`
 	// As shown ("Bay - Gelding").
 	Description *string `json:"description"`
-	// Our CDN copy of the silks.
+	// Our CDN copy of the silks; null until we copy them (not yet available).
 	SilkURL *string `json:"silkUrl"`
 	// Runner, non-runner or withdrawn.
 	Status string `json:"status"`
@@ -9007,7 +9011,7 @@ type PremiumRace struct {
 	RaceClass *string `json:"raceClass"`
 	// Scheduled, off (running), finished or abandoned.
 	Status string `json:"status"`
-	// Each-way terms; null when none.
+	// Each-way terms as stated; null when none (win only) or when no fraction is stated.
 	EachWay *PremiumEachWay `json:"eachWay"`
 	// The source’s written verdict, when it gives one.
 	Preview *string `json:"preview"`
@@ -9042,11 +9046,11 @@ type PremiumMeeting struct {
 	Name  string          `json:"name"`
 	// The region or country as shown; null when none.
 	Region *string `json:"region"`
-	// The meeting’s local date as the source groups it.
+	// The UTC day of the meeting’s first race (the source gives no meeting dates yet: a meeting is the races of one course close in time).
 	Date string `json:"date"`
-	// The going as shown ("Good").
+	// The going as shown ("Good"); null while the source gives none (not yet available).
 	Going *string `json:"going"`
-	// The surface as shown ("Turf", "All Weather").
+	// The surface as shown ("Turf", "All Weather"); null while the source gives none (not yet available).
 	Surface *string `json:"surface"`
 	// Its races, in order.
 	Races []PremiumRaceRef `json:"races"`
@@ -9199,8 +9203,10 @@ type WsPremiumEventState struct {
 	Clock *PremiumClock `json:"clock,omitempty"`
 	// Scheduled start.
 	StartsAt *string `json:"startsAt,omitempty"`
-	// Our fixture this event is now linked to.
+	// Our fixture this event is now linked to; null when a link is withdrawn (a boxing or MMA name link that no longer matches). A withdrawn or moved link is preceded by `eventUnlinked` naming the fixture it left.
 	FixtureID *int64 `json:"fixtureId,omitempty"`
+	// With `fixtureId`: Present and true when this event’s home is our fixture’s away side and its away our home side (boxing and MMA events linked to our fixture by fighter names, since 2026-12-21): read `home`, `away`, scores and side-named selections the other way round to show them by our fixture. Absent (or false) otherwise; the event’s own names, scores and selections are never reordered.
+	SidesSwapped *bool `json:"sidesSwapped,omitempty"`
 	// How much of the event’s market list we hold now (since 2026-12-21; see the event’s `coverage`).
 	Coverage *PremiumCoverage `json:"coverage,omitempty"`
 }
@@ -9244,4 +9250,20 @@ type WsPremiumEventStale struct {
 	Stale bool `json:"stale"`
 	// While stale: in play, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); pre-match, since when its prices have been past their expected refresh. Null when not stale.
 	StaleSince *string `json:"staleSince"`
+}
+
+// WsPremiumEventUnlinked: premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport} (since 2026-12-21): the event left our fixture `fixtureId`. A client holding premium odds by our fixture drops this event, its markets and its prices from that fixture: they were never that bout’s. An `eventState` with the event’s new `fixtureId` (null when none) follows at once. The event itself stays: its channel, its markets and `GET /v2/premium-odds/events/{id}` go on as before.
+type WsPremiumEventUnlinked struct {
+	Type    string `json:"type"`
+	Channel string `json:"channel"`
+	// Previous seq + 1 on this channel.
+	Seq int64 `json:"seq"`
+	// Server time, Unix milliseconds.
+	Ts int64 `json:"ts"`
+	// Our premium odds event id.
+	EventID int64 `json:"eventId"`
+	// Our fixture the event no longer belongs to.
+	FixtureID int64 `json:"fixtureId"`
+	// Its boxing or MMA name link no longer matches (`unlinked`), or the event now belongs to another fixture (`moved`).
+	Reason string `json:"reason"`
 }
