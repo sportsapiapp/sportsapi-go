@@ -25,7 +25,7 @@ type LeaguesShootingZonesMeta struct {
 type LeaguesShootingZonesParams struct {
 	// A season id from /v2/leagues/{id}/seasons. Required.
 	Season int64 `json:"-"`
-	// Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …); the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying. One of: overall, home, away, regularSeason, playoffs, mainDraw, top16, qualification.
+	// Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …), else playoffs; the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying. One of: overall, home, away, regularSeason, playoffs, mainDraw, top16, qualification.
 	Type *string `json:"-"`
 	// player (default) or game. One of: player, game. Default player.
 	Per *string `json:"-"`
@@ -276,7 +276,7 @@ type LeaguesTopPlayersMeta struct {
 type LeaguesTopPlayersParams struct {
 	// A season id from /v2/leagues/{id}/seasons. Required.
 	Season int64 `json:"-"`
-	// Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …); the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying. One of: overall, home, away, regularSeason, playoffs, mainDraw, top16, qualification.
+	// Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …), else playoffs; the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying. One of: overall, home, away, regularSeason, playoffs, mainDraw, top16, qualification.
 	Type *string `json:"-"`
 	// One leaderboard only (a `category` value of this season, e.g. goals); unknown → 400 listing them.
 	Category *string `json:"-"`
@@ -341,7 +341,7 @@ type LeaguesTopPerformancesMeta struct {
 type LeaguesTopPerformancesParams struct {
 	// A season id from /v2/leagues/{id}/seasons. Required.
 	Season int64 `json:"-"`
-	// Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …); the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying. One of: overall, home, away, regularSeason, playoffs, mainDraw, top16, qualification.
+	// Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …), else playoffs; the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying. One of: overall, home, away, regularSeason, playoffs, mainDraw, top16, qualification.
 	Type *string `json:"-"`
 	// One statistic only (a key from the list, e.g. topSpeed).
 	Category *string `json:"-"`
@@ -752,7 +752,7 @@ type LeaguesTopTeamsMeta struct {
 type LeaguesTopTeamsParams struct {
 	// A season id from /v2/leagues/{id}/seasons. Required.
 	Season int64 `json:"-"`
-	// Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …); the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying. One of: overall, home, away, regularSeason, playoffs, mainDraw, top16, qualification.
+	// Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …), else playoffs; the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying. One of: overall, home, away, regularSeason, playoffs, mainDraw, top16, qualification.
 	Type *string `json:"-"`
 	// One leaderboard only (a `category` value of this season, e.g. goals); unknown → 400 listing them.
 	Category *string `json:"-"`

@@ -3,7 +3,7 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "SportsAPI",
-    "version": "2026-12-21",
+    "version": "2026-12-22",
     "description": "Sports data REST API. Every response is `{ data, meta }`; errors are `{ error: { code, message } }`. Ids are SportsAPI ids. Field meanings, units and every enum value are in the component schemas (and the data dictionary at https://sportsapi.app/docs). The WebSocket stream is documented there too."
   },
   "servers": [
@@ -8852,7 +8852,7 @@
           {
             "name": "type",
             "in": "query",
-            "description": "Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …); the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying.",
+            "description": "Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …), else playoffs; the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying.",
             "schema": {
               "type": "string",
               "enum": [
@@ -9031,7 +9031,7 @@
           {
             "name": "type",
             "in": "query",
-            "description": "Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …); the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying.",
+            "description": "Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …), else playoffs; the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying.",
             "schema": {
               "type": "string",
               "enum": [
@@ -9210,7 +9210,7 @@
           {
             "name": "type",
             "in": "query",
-            "description": "Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …); the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying.",
+            "description": "Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …), else playoffs; the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying.",
             "schema": {
               "type": "string",
               "enum": [
@@ -9405,7 +9405,7 @@
           {
             "name": "type",
             "in": "query",
-            "description": "Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …); the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying.",
+            "description": "Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …), else playoffs; the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying.",
             "schema": {
               "type": "string",
               "enum": [
@@ -9580,7 +9580,7 @@
           {
             "name": "type",
             "in": "query",
-            "description": "Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …); the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying.",
+            "description": "Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …), else playoffs; the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying.",
             "schema": {
               "type": "string",
               "enum": [
@@ -10568,7 +10568,7 @@
         "tags": [
           "players"
         ],
-        "summary": "Season statistics in one league.",
+        "summary": "Season statistics in one league, over every club the player had in it.",
         "security": [
           {
             "apiKey": []
@@ -10608,7 +10608,7 @@
           {
             "name": "type",
             "in": "query",
-            "description": "Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …); the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying.",
+            "description": "Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …), else playoffs; the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying.",
             "schema": {
               "type": "string",
               "enum": [
@@ -11982,7 +11982,7 @@
           {
             "name": "type",
             "in": "query",
-            "description": "Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …); the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying.",
+            "description": "Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …), else playoffs; the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying.",
             "schema": {
               "type": "string",
               "enum": [
@@ -12209,7 +12209,7 @@
           {
             "name": "type",
             "in": "query",
-            "description": "Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …); the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying.",
+            "description": "Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …), else playoffs; the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying.",
             "schema": {
               "type": "string",
               "enum": [
@@ -14410,7 +14410,7 @@
           {
             "name": "type",
             "in": "query",
-            "description": "Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …); the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying.",
+            "description": "Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …), else playoffs; the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying.",
             "schema": {
               "type": "string",
               "enum": [
@@ -17240,7 +17240,7 @@
           {
             "name": "type",
             "in": "query",
-            "description": "Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …); the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying.",
+            "description": "Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …), else playoffs; the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying.",
             "schema": {
               "type": "string",
               "enum": [
@@ -19927,7 +19927,7 @@
         "tags": [
           "players"
         ],
-        "summary": "A player’s career table: his statistics per competition, season and type (club and international), newest season first. Seasons that ended before the plan’s history are left out (meta.historyFrom).",
+        "summary": "A player’s career table: his statistics per competition, season and type (club and international), newest season first. A season with several clubs has a row per club; baseball adds a total row with team null to every season, so summing all rows counts it twice. Seasons that ended before the plan’s history are left out (meta.historyFrom).",
         "security": [
           {
             "apiKey": []
@@ -20251,7 +20251,7 @@
           {
             "name": "type",
             "in": "query",
-            "description": "Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …); the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying.",
+            "description": "Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …), else playoffs; the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying.",
             "schema": {
               "type": "string",
               "enum": [
@@ -32115,7 +32115,7 @@
             "additionalProperties": {
               "type": "number"
             },
-            "description": "Score per period, keyed by PeriodKey: goals per half / quarter / period, games per set (tennis), points per set (volleyball, table tennis), runs per inning (baseball). Extra time is here too: `extra1` / `extra2` (football, futsal), `overtime` (basketball, ice hockey, handball, American football, water polo, …), `period10`… (baseball extra innings; `overtime` only when the source gives the extra-innings runs as a total — likewise a football / futsal side whose extra time the source gives only as a total has `overtime`, not `extra1` / `extra2`). The values add up to `current` when the source’s breakdown is complete; a figure can be negative where the source corrects a period (period1 2, period2 -1 for a current of 1), so that they still add up (it sometimes is not: some baseball leagues send no innings, a few futsal matches miss a half) — ice hockey and floorball after a shoot-out are one goal short by design (see `current`). Rugby: the source gives the half scores only at full time; while live, period1 is filled at half-time (the score then) and period2 = current − period1 in the second half — a fixture first read in its second half has neither until full time (the half-time score is the period row of /fixtures/{id}/events). Esports: one key per game (map); what the source counts there follows its coverage of the match, not the title — Fixture.matchFormat.periodScores says which: gamesWon, 1 for the side that won game N and 0 otherwise (games not played 0, up to period5 in a best of 3), or inGame, the game’s own score — the rounds the side won on Counter-Strike map N (13 / 6; on a map that went to overtime the source’s figure can stop short of the round total — 13 v 15 for a map /games scores 13–16), the side’s kills in Dota 2 or League of Legends game N (so they do not add up to `current`, which counts games won); read /fixtures/{id}/games for each game’s winner and score. Empty when the source has none."
+            "description": "Score per period, keyed by PeriodKey: goals per half / quarter / period, games per set (tennis), points per set (volleyball, table tennis), runs per inning (baseball). Extra time is here too: `extra1` / `extra2` (football, futsal), `overtime` (basketball, ice hockey, handball, American football, water polo, …), `period10`… (baseball extra innings; `overtime` only when the source gives the extra-innings runs as a total — likewise a football / futsal side whose extra time the source gives only as a total has `overtime`, not `extra1` / `extra2`). The values add up to `current` when the source’s breakdown is complete; a figure can be negative where the source corrects a period (period1 2, period2 -1 for a current of 1), so that they still add up (it sometimes is not: some baseball leagues send no innings, a few futsal matches miss a half) — ice hockey and floorball after a shoot-out are one goal short by design (see `current`). Darts not played in sets: `period1` repeats `current`, and is empty after the finish once the source has taken it out. Rugby: the source gives the half scores only at full time; while live, period1 is filled at half-time (the score then) and period2 = current − period1 in the second half — a fixture first read in its second half has neither until full time (the half-time score is the period row of /fixtures/{id}/events). Esports: one key per game (map); what the source counts there follows its coverage of the match, not the title — Fixture.matchFormat.periodScores says which: gamesWon, 1 for the side that won game N and 0 otherwise (games not played 0, up to period5 in a best of 3), or inGame, the game’s own score — the rounds the side won on Counter-Strike map N (13 / 6; on a map that went to overtime the source’s figure can stop short of the round total — 13 v 15 for a map /games scores 13–16), the side’s kills in Dota 2 or League of Legends game N (so they do not add up to `current`, which counts games won); read /fixtures/{id}/games for each game’s winner and score. Empty when the source has none."
           },
           "tieBreaks": {
             "type": "object",
@@ -36115,7 +36115,7 @@
                 "type": "null"
               }
             ],
-            "description": "Per-player match statistics, sport-specific camelCase keys in the same vocabulary as the team statistics — a key that counts the same quantity as a team StatItem has the team key (football minutesPlayed, passes, accuratePasses, shotsOnGoal, expectedGoals …; basketball points, fieldGoalsMade, fieldGoalsAttempted, secondsPlayed …; ice hockey goals, shotsOnGoal, penalties, plusMinus, savePercentage …). Basketball, NBA only (since 2026-11-23): `pointsFastBreak`, `pointsInPaint`, `pointsFromTurnovers` and `foulsDrawn` from a box score captured live, on the players it lists (absent on other leagues and on games before 2026-11-22 21:00 UTC). Football, tracked competitions such as the Champions League and MLS only (since 2026-11-23): `injuries` and `cornerKicks` (corner kicks he took), and on a goalkeeper `shotsFaced` (the opponents’ shots while he was in goal) and `cleanSheet` (1 / 0, his own minutes; 0 while the match is in play, set at the final whistle), from a box score captured live by another provider than the rest — on the players it lists, absent elsewhere. Every …Percentage is a 0–100 share (ice-hockey save percentages included: 94.1, not 0.941). Seconds where the key says so. Null when the player has none."
+            "description": "Per-player match statistics, sport-specific camelCase keys in the same vocabulary as the team statistics — a key that counts the same quantity as a team StatItem has the team key (football minutesPlayed, passes, accuratePasses, shotsOnGoal, expectedGoals …; basketball points, fieldGoalsMade, fieldGoalsAttempted, secondsPlayed …; ice hockey goals, shotsOnGoal, penalties, plusMinus, savePercentage …). Basketball, NBA only (since 2026-11-23): `pointsFastBreak`, `pointsInPaint`, `pointsFromTurnovers` and `foulsDrawn` from a box score captured live, on the players it lists (absent on other leagues and on games before 2026-11-22 21:00 UTC). Football, tracked competitions such as the Champions League and MLS only (since 2026-11-23): `injuries` and `cornerKicks` (corner kicks he took), and on a goalkeeper `shotsFaced` (the opponents’ shots while he was in goal) and `cleanSheet` (1 / 0, his own minutes; 0 while the match is in play, set at the final whistle), from a box score captured live by another provider than the rest — on the players it lists, absent elsewhere. Every …Percentage is a 0–100 share (ice-hockey save percentages included: 94.1, not 0.941), except baseball’s on-base, slugging (his own and the opponents’, their …ToDate forms) and fielding percentages, in batting notation (0.323): the data dictionary says it key by key. Seconds where the key says so. Null when the player has none."
           }
         },
         "required": [
@@ -44580,6 +44580,25 @@
         "additionalProperties": false,
         "description": "A move of one of an agency’s players: a Transfer, with the agency list’s tag and window."
       },
+      "MoneyChange": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "description": "The change in `currency` units: positive for a rise, negative for a fall."
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code, e.g. \"EUR\"."
+          }
+        },
+        "required": [
+          "amount",
+          "currency"
+        ],
+        "additionalProperties": false,
+        "description": "A change in an amount of money. Since 2026-11-25."
+      },
       "AgencyPlayer": {
         "type": "object",
         "properties": {
@@ -44618,13 +44637,25 @@
               }
             ],
             "description": "Estimated market value; null when the source has none."
+          },
+          "marketValueChange": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyChange"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How much his market value changed lately: positive for a rise, negative for a fall; null when it did not change or the source gives none, and on lists stored before 2026-12-22 until read again. Since 2026-12-22."
           }
         },
         "required": [
           "player",
           "position",
           "team",
-          "marketValue"
+          "marketValue",
+          "marketValueChange"
         ],
         "additionalProperties": false,
         "description": "A player an agency represents, with his team and market value."
@@ -45007,25 +45038,6 @@
         ],
         "additionalProperties": false,
         "description": "One of an agency’s players and his contract. Since 2026-11-24."
-      },
-      "MoneyChange": {
-        "type": "object",
-        "properties": {
-          "amount": {
-            "type": "number",
-            "description": "The change in `currency` units: positive for a rise, negative for a fall."
-          },
-          "currency": {
-            "type": "string",
-            "description": "ISO 4217 currency code, e.g. \"EUR\"."
-          }
-        },
-        "required": [
-          "amount",
-          "currency"
-        ],
-        "additionalProperties": false,
-        "description": "A change in an amount of money. Since 2026-11-25."
       },
       "AgencyValueChange": {
         "type": "object",
@@ -46148,6 +46160,28 @@
               }
             ],
             "description": "Coarse match state at the time of the search (the source gives no finer state here); null when the source gives none."
+          },
+          "homeScore": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The home side’s final score as the source shows it; null until the match is finished (a live score is on /v2/fixtures/{id}), and when the source gives none. Since 2026-12-22."
+          },
+          "awayScore": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The away side’s final score, like homeScore. Since 2026-12-22."
           }
         },
         "required": [
@@ -46157,10 +46191,12 @@
           "awayPlaceholder",
           "league",
           "startTime",
-          "status"
+          "status",
+          "homeScore",
+          "awayScore"
         ],
         "additionalProperties": false,
-        "description": "What a `fixture` search hit says about the match (since 2026-11-04). Status, score and the rest: /v2/fixtures/{id}."
+        "description": "What a `fixture` search hit says about the match (since 2026-11-04). The live score, periods and the rest: /v2/fixtures/{id}."
       },
       "SearchRace": {
         "type": "object",
@@ -46361,7 +46397,7 @@
                 "type": "null"
               }
             ],
-            "description": "A `league` or `series` hit’s category, as LeagueRef.category: a country (\"Kazakhstan\"), a region (\"International\"), a tour or a game; null for the other types. Since 2026-11-25."
+            "description": "A `league` or `series` hit’s category, as LeagueRef.category: a country (\"Kazakhstan\"), a region (\"International\"), a tour or a game; since 2026-12-22 also a `race` hit’s: its championship (\"MotoGP\", \"Moto2\"), which tells apart races of the same name and weekend; null for the other types. Since 2026-11-25."
           },
           "national": {
             "anyOf": [
@@ -49034,7 +49070,7 @@
           "top16",
           "qualification"
         ],
-        "description": "Which matches season statistics cover. Without `type` the endpoints use the season’s first listed type (`overall`, else `regularSeason`).",
+        "description": "Which matches season statistics cover. Without `type` the endpoints use the season’s first listed type (`overall`, else `regularSeason`, else `playoffs`).",
         "x-enumDescriptions": {
           "overall": "Every match of the season (football, handball, rugby, European basketball, …).",
           "home": "Home matches only.",
@@ -49067,7 +49103,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "The player’s team in the league season; for a player who changed clubs, one of them. The figures cover the whole season."
           },
           "value": {
             "anyOf": [
@@ -49112,7 +49149,7 @@
             "additionalProperties": {
               "type": "number"
             },
-            "description": "Every numeric statistic the entry was ranked with — v2 keys, the same as the per-match statistic for the same quantity (season rules: `…PerMatch` = total ÷ matches, `…Per90` per 90 minutes, `average…` a season mean, `…Percentage` 0–100, `<key>Against` the opponents’ value, units in the name — `…Seconds`, `…Kmh`)."
+            "description": "Every numeric statistic the entry was ranked with — v2 keys, the same as the per-match statistic for the same quantity (season rules: `…PerMatch` = total ÷ matches, `…Per90` per 90 minutes, `average…` a season mean, `…Percentage` 0–100 (except baseball’s on-base and slugging percentages, in batting notation: 0.323), `<key>Against` the opponents’ value, units in the name — `…Seconds`, `…Kmh`)."
           }
         },
         "required": [
@@ -49863,7 +49900,7 @@
             "additionalProperties": {
               "type": "number"
             },
-            "description": "Every numeric statistic the entry was ranked with — v2 keys, the same as the per-match statistic for the same quantity (season rules: `…PerMatch` = total ÷ matches, `…Per90` per 90 minutes, `average…` a season mean, `…Percentage` 0–100, `<key>Against` the opponents’ value, units in the name — `…Seconds`, `…Kmh`)."
+            "description": "Every numeric statistic the entry was ranked with — v2 keys, the same as the per-match statistic for the same quantity (season rules: `…PerMatch` = total ÷ matches, `…Per90` per 90 minutes, `average…` a season mean, `…Percentage` 0–100 (except baseball’s on-base and slugging percentages, in batting notation: 0.323), `<key>Against` the opponents’ value, units in the name — `…Seconds`, `…Kmh`)."
           }
         },
         "required": [
@@ -49913,7 +49950,7 @@
             "additionalProperties": {
               "type": "number"
             },
-            "description": "Season totals and averages — v2 keys, the same as the per-match statistic for the same quantity (season rules: `…PerMatch` = total ÷ matches, `…Per90` per 90 minutes, `average…` a season mean, `…Percentage` 0–100, `<key>Against` the opponents’ value, units in the name — `…Seconds`, `…Kmh`) (football: matches, goalsScored, goalsConceded, totalShots, averageBallPossession, averageRating, cleanSheets, …). Ratings rounded to 2 decimals."
+            "description": "Season totals and averages — v2 keys, the same as the per-match statistic for the same quantity (season rules: `…PerMatch` = total ÷ matches, `…Per90` per 90 minutes, `average…` a season mean, `…Percentage` 0–100 (except baseball’s on-base and slugging percentages, in batting notation: 0.323), `<key>Against` the opponents’ value, units in the name — `…Seconds`, `…Kmh`) (football: matches, goalsScored, goalsConceded, totalShots, averageBallPossession, averageRating, cleanSheets, …). Ratings rounded to 2 decimals."
           }
         },
         "required": [
@@ -50690,7 +50727,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "His team in the league season. The statistics cover the whole season, with every club he played for in it. A player who changed clubs: in baseball null (since 2026-12-22; the figures per club are rows of /v2/players/{id}/career; while the season’s total cannot be read, the answer names one club and covers that club only), in the other sports one of the clubs."
           },
           "statistics": {
             "type": "object",
@@ -50700,7 +50738,7 @@
             "additionalProperties": {
               "type": "number"
             },
-            "description": "Season totals and averages — v2 keys, the same as the per-match statistic for the same quantity (season rules: `…PerMatch` = total ÷ matches, `…Per90` per 90 minutes, `average…` a season mean, `…Percentage` 0–100, `<key>Against` the opponents’ value, units in the name — `…Seconds`, `…Kmh`) (football: appearances, minutesPlayed, goals, averageRating, expectedGoals, …; the data dictionary’s season statistic keys list each key’s meaning: every football, rugby, cricket and volleyball key, ice hockey’s ranked ones and American football’s returns and long touchdowns; a key not listed passes through under the source’s name). Cricket: the best bowling figures as bowlingBestWickets and bowlingBestRuns (since 2026-12-11). Ratings rounded to 2 decimals."
+            "description": "Season totals and averages — v2 keys, the same as the per-match statistic for the same quantity (season rules: `…PerMatch` = total ÷ matches, `…Per90` per 90 minutes, `average…` a season mean, `…Percentage` 0–100 (except baseball’s on-base and slugging percentages, in batting notation: 0.323), `<key>Against` the opponents’ value, units in the name — `…Seconds`, `…Kmh`) (football: appearances, minutesPlayed, goals, averageRating, expectedGoals, …; the data dictionary’s season statistic keys list each key’s meaning: every football, rugby, cricket and volleyball key, ice hockey’s ranked ones, baseball’s percentages and American football’s returns and long touchdowns; a key not listed passes through under the source’s name). Cricket: the best bowling figures as bowlingBestWickets and bowlingBestRuns (since 2026-12-11). Ratings rounded to 2 decimals."
           },
           "ratingBreakdown": {
             "anyOf": [
@@ -50759,7 +50797,7 @@
             "additionalProperties": {
               "type": "number"
             },
-            "description": "Per-match statistics listed with the player’s fixtures, with the lineup statistics’ keys — football minutesPlayed; basketball points, rebounds, assists, fieldGoalsMade, fieldGoalsAttempted, secondsPlayed, plusMinus …; ice hockey goals, assists, shotsOnGoal, secondsPlayed …. Every …Percentage is 0–100. Empty when there are none."
+            "description": "Per-match statistics listed with the player’s fixtures, with the lineup statistics’ keys — football minutesPlayed; basketball points, rebounds, assists, fieldGoalsMade, fieldGoalsAttempted, secondsPlayed, plusMinus …; ice hockey goals, assists, shotsOnGoal, secondsPlayed …. Every …Percentage is 0–100, except baseball’s on-base, slugging (his own and the opponents’, their …ToDate forms) and fielding percentages, in batting notation (0.323). Empty when there are none."
           },
           "incidents": {
             "type": "object",
@@ -58968,7 +59006,7 @@
                 "type": "null"
               }
             ],
-            "description": "The team he played for in it (a national team for international competitions)."
+            "description": "The team he played for in it (a national team for international competitions). Null on a season’s total: baseball lists each competition, season and type once per club and once more in total, with team null. Do not add the total to the club rows; it is there for a player with one club too."
           },
           "type": {
             "description": "Which matches the statistics cover (overall, or regularSeason / playoffs where the league splits them).",
@@ -58982,7 +59020,7 @@
             "additionalProperties": {
               "type": "number"
             },
-            "description": "Season totals and averages — the same keys as /v2/players/{id}/statistics (season rules: `…PerMatch` = total ÷ matches, `…Per90` per 90 minutes, `average…` a season mean, `…Percentage` 0–100, units in the name). Ratings rounded to 2 decimals. Football: no `shotsBlocked` here (the career source has no such figure; read /v2/players/{id}/statistics); `blocks` = shots he blocked (since 2026-12-17; before, `shotsBlocked` wrongly repeated `blocks`)."
+            "description": "Season totals and averages — the same keys as /v2/players/{id}/statistics (season rules: `…PerMatch` = total ÷ matches, `…Per90` per 90 minutes, `average…` a season mean, `…Percentage` 0–100 (except baseball’s on-base and slugging percentages, in batting notation: 0.323), units in the name). Ratings rounded to 2 decimals. Football: no `shotsBlocked` here (the career source has no such figure; read /v2/players/{id}/statistics); `blocks` = shots he blocked (since 2026-12-17; before, `shotsBlocked` wrongly repeated `blocks`)."
           },
           "record": {
             "anyOf": [
@@ -59005,7 +59043,7 @@
           "record"
         ],
         "additionalProperties": false,
-        "description": "A player’s statistics in one competition, season and type — a row of his career table."
+        "description": "A player’s statistics in one competition, season and type — a row of his career table. A season with several clubs has a row per club; baseball adds a total row (team null)."
       },
       "SportFixtureCount": {
         "type": "object",
@@ -65151,7 +65189,7 @@
                 "type": "null"
               }
             ],
-            "description": "The score as shown (\"2-1\", \"4-6,0-0\")."
+            "description": "The score as shown (\"2-1\", \"4-6,0-0\"), in the order of the event’s name: in “Away @ Home” the away side’s figure is first."
           },
           "home": {
             "anyOf": [
@@ -65445,7 +65483,7 @@
                 "type": "null"
               }
             ],
-            "description": "Our fixture (an id of /v2/fixtures, another id space than the premium ids) whose odds references name this event; null when none does yet. It goes from null to an id (an `eventState` frame says so); a boxing or MMA event linked by fighter names can be withdrawn (`eventUnlinked`, then null) or moved."
+            "description": "Our fixture (an id of /v2/fixtures, another id space than the premium ids) whose odds references name this event; null when none does yet. It goes from null to an id (an `eventState` frame says so). In any sport the link can be withdrawn (`eventUnlinked`, then null) or moved to another fixture: when the event is closed for the one its match runs under (`replacedBy`), or when a boxing or MMA link by fighter names no longer matches."
           },
           "sidesSwapped": {
             "description": "Present and true when this event’s home is our fixture’s away side and its away our home side (boxing and MMA events linked to our fixture by fighter names, since 2026-12-21): read `home`, `away`, scores and side-named selections the other way round to show them by our fixture. Absent (or false) otherwise; the event’s own names, scores and selections are never reordered.",
@@ -65459,6 +65497,12 @@
               "exclusiveMinimum": 0,
               "maximum": 9007199254740991
             }
+          },
+          "replacedBy": {
+            "description": "Any sport: only on a pre-match event we closed because its match is listed twice and runs under another event (since 2026-12-22): that event’s id. This one has `phase` removed and every market closed, is in no list, and keeps answering by id with its price history; take the prices from the event named here. Absent on every other event.",
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
           },
           "refs": {
             "description": "The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.",
@@ -65754,7 +65798,7 @@
                 "type": "null"
               }
             ],
-            "description": "Our fixture (an id of /v2/fixtures, another id space than the premium ids) whose odds references name this event; null when none does yet. It goes from null to an id (an `eventState` frame says so); a boxing or MMA event linked by fighter names can be withdrawn (`eventUnlinked`, then null) or moved."
+            "description": "Our fixture (an id of /v2/fixtures, another id space than the premium ids) whose odds references name this event; null when none does yet. It goes from null to an id (an `eventState` frame says so). In any sport the link can be withdrawn (`eventUnlinked`, then null) or moved to another fixture: when the event is closed for the one its match runs under (`replacedBy`), or when a boxing or MMA link by fighter names no longer matches."
           },
           "sidesSwapped": {
             "description": "Present and true when this event’s home is our fixture’s away side and its away our home side (boxing and MMA events linked to our fixture by fighter names, since 2026-12-21): read `home`, `away`, scores and side-named selections the other way round to show them by our fixture. Absent (or false) otherwise; the event’s own names, scores and selections are never reordered.",
@@ -65768,6 +65812,12 @@
               "exclusiveMinimum": 0,
               "maximum": 9007199254740991
             }
+          },
+          "replacedBy": {
+            "description": "Any sport: only on a pre-match event we closed because its match is listed twice and runs under another event (since 2026-12-22): that event’s id. This one has `phase` removed and every market closed, is in no list, and keeps answering by id with its price history; take the prices from the event named here. Absent on every other event.",
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
           },
           "refs": {
             "description": "The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.",
@@ -67232,7 +67282,7 @@
           "changes"
         ],
         "additionalProperties": false,
-        "description": "premiumOdds:event:{id}, and premiumOdds:live / premiumOdds:live:{sport} for a headline market of an in-play event (no market is a headline one today, so these come on premiumOdds:event:{id} only): prices, lines or states of a market’s selections changed. Set those fields on each held selection (find it by `marketId` and `selectionId`); a moved line keeps its selection id. The frame has no `updatedAt`: a REST read gives the selection’s."
+        "description": "premiumOdds:event:{id}, and premiumOdds:live / premiumOdds:live:{sport} for a headline market of an in-play event (no market is a headline one today, so these come on premiumOdds:event:{id} only): prices, lines or states of a market’s selections changed. Set those fields on each held selection (find it by `marketId` and `selectionId`); a moved line keeps its selection id. When a line moves, its price and the line can arrive in separate frames, up to about a second apart. The frame has no `updatedAt`: a REST read gives the selection’s."
       },
       "WsPremiumMarket": {
         "type": "object",
@@ -67504,7 +67554,7 @@
             ]
           },
           "fixtureId": {
-            "description": "Our fixture this event is now linked to; null when a link is withdrawn (a boxing or MMA name link that no longer matches). A withdrawn or moved link is preceded by `eventUnlinked` naming the fixture it left.",
+            "description": "Our fixture this event is now linked to; null when a link is withdrawn (any sport: the event was closed for the one its match runs under, or a boxing or MMA name link no longer matches). A withdrawn or moved link is preceded by `eventUnlinked` naming the fixture it left.",
             "anyOf": [
               {
                 "type": "integer",
@@ -67525,6 +67575,19 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/PremiumCoverage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "replacedBy": {
+            "description": "The event that stands for this match now (since 2026-12-22; see the event’s `replacedBy`), right after the `eventRemoved` that says the same; null when that is taken back: the event is on its own again, and its markets follow as `market` frames.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
               },
               {
                 "type": "null"
@@ -67612,7 +67675,13 @@
               "ended",
               "removed"
             ],
-            "description": "Ended, or no longer listed by the source."
+            "description": "Ended, or no longer listed: by the source, or by us because the match runs under another event (then with `replacedBy`)."
+          },
+          "replacedBy": {
+            "description": "Any sport: only on a pre-match event we closed because its match is listed twice and runs under another event (since 2026-12-22): that event’s id. This one has `phase` removed and every market closed, is in no list, and keeps answering by id with its price history; take the prices from the event named here. Absent on every other event.",
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -67624,7 +67693,7 @@
           "reason"
         ],
         "additionalProperties": false,
-        "description": "premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport}: the event left play (ended, or no longer listed). On the live channels drop it; on premiumOdds:event:{id} the channel stays open, and an `eventState` with the new `phase` usually follows."
+        "description": "premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport}: the event left play (ended, or no longer listed). On the live channels drop it; on premiumOdds:event:{id} the channel stays open, and an `eventState` with the new `phase` usually follows. With `replacedBy` (since 2026-12-22, any sport) it is a pre-match event whose match is listed twice: sent once, a minute or so after the start; its markets are closed (`marketStatus`), and `premiumOdds:event:{replacedBy}` has the match. The live channels never held it, so there is nothing to drop on them."
       },
       "WsPremiumEventStale": {
         "type": "object",
@@ -67724,7 +67793,7 @@
               "unlinked",
               "moved"
             ],
-            "description": "Its boxing or MMA name link no longer matches (`unlinked`), or the event now belongs to another fixture (`moved`)."
+            "description": "`unlinked`: the event was closed for the one its match runs under (any sport, see `replacedBy`), or its boxing or MMA name link no longer matches. `moved`: the event now belongs to another fixture."
           }
         },
         "required": [
@@ -67737,7 +67806,7 @@
           "reason"
         ],
         "additionalProperties": false,
-        "description": "premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport} (since 2026-12-21): the event left our fixture `fixtureId`. A client holding premium odds by our fixture drops this event, its markets and its prices from that fixture: they were never that bout’s. An `eventState` with the event’s new `fixtureId` (null when none) follows at once. The event itself stays: its channel, its markets and `GET /v2/premium-odds/events/{id}` go on as before."
+        "description": "premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport} (since 2026-12-21): the event left our fixture `fixtureId`; it can come in any sport. A client holding premium odds by our fixture drops this event, its markets and its prices from that fixture: they do not belong to it. An `eventState` with the event’s new `fixtureId` (null when none) follows at once. The event itself stays: its channel, its markets and `GET /v2/premium-odds/events/{id}` go on as before."
       },
       "Error": {
         "type": "object",

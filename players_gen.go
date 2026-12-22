@@ -27,7 +27,7 @@ type PlayersShotChartParams struct {
 	League int64 `json:"-"`
 	// A season id from /v2/leagues/{id}/seasons. Required.
 	Season int64 `json:"-"`
-	// Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …); the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying. One of: overall, home, away, regularSeason, playoffs, mainDraw, top16, qualification.
+	// Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …), else playoffs; the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying. One of: overall, home, away, regularSeason, playoffs, mainDraw, top16, qualification.
 	Type *string `json:"-"`
 }
 
@@ -66,7 +66,7 @@ type PlayersPitchesParams struct {
 	Season int64 `json:"-"`
 	// batter (the pitches he saw at bat) or pitcher (the pitches he threw). One of: batter, pitcher. Required.
 	Role string `json:"-"`
-	// Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …); the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying. One of: overall, home, away, regularSeason, playoffs, mainDraw, top16, qualification.
+	// Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …), else playoffs; the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying. One of: overall, home, away, regularSeason, playoffs, mainDraw, top16, qualification.
 	Type *string `json:"-"`
 }
 
@@ -200,11 +200,11 @@ type PlayersStatisticsParams struct {
 	League int64 `json:"-"`
 	// A season id from /v2/leagues/{id}/seasons. Required.
 	Season int64 `json:"-"`
-	// Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …); the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying. One of: overall, home, away, regularSeason, playoffs, mainDraw, top16, qualification.
+	// Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …), else playoffs; the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying. One of: overall, home, away, regularSeason, playoffs, mainDraw, top16, qualification.
 	Type *string `json:"-"`
 }
 
-// Statistics: Season statistics in one league.
+// Statistics: Season statistics in one league, over every club the player had in it.
 //
 // GET /v2/players/{id}/statistics (players.statistics).
 func (s *PlayersService) Statistics(ctx context.Context, id int64, params *PlayersStatisticsParams) (*Response[PlayerStatistics, PlayersStatisticsMeta], error) {
@@ -276,7 +276,7 @@ type PlayersStatisticsRankingsParams struct {
 	League int64 `json:"-"`
 	// A season id from /v2/leagues/{id}/seasons. Required.
 	Season int64 `json:"-"`
-	// Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …); the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying. One of: overall, home, away, regularSeason, playoffs, mainDraw, top16, qualification.
+	// Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …), else playoffs; the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying. One of: overall, home, away, regularSeason, playoffs, mainDraw, top16, qualification.
 	Type *string `json:"-"`
 }
 
@@ -394,7 +394,7 @@ type PlayersCareerMeta struct {
 	Media *string `json:"media,omitempty"`
 }
 
-// Career: A player’s career table: his statistics per competition, season and type (club and international), newest season first. Seasons that ended before the plan’s history are left out (meta.historyFrom).
+// Career: A player’s career table: his statistics per competition, season and type (club and international), newest season first. A season with several clubs has a row per club; baseball adds a total row with team null to every season, so summing all rows counts it twice. Seasons that ended before the plan’s history are left out (meta.historyFrom).
 //
 // GET /v2/players/{id}/career (players.career).
 func (s *PlayersService) Career(ctx context.Context, id int64) (*Response[[]PlayerCareerSeason, PlayersCareerMeta], error) {

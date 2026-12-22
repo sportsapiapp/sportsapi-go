@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.10.0 — 2026-12-22
+
+Regenerated from the API contract of 2026-12-22.
+
+- New fields: `AgencyPlayer.marketValueChange`, `SearchFixture.homeScore`, `SearchFixture.awayScore`, `PremiumEvent.replacedBy`, `PremiumLiveEvent.replacedBy`, `WsPremiumEventState.replacedBy`, `WsPremiumEventRemoved.replacedBy`.
+- Documentation of 15 types and operations updated.
+
 ## 2.9.0 — 2026-12-21
 
 Regenerated from the API contract of 2026-12-21.
