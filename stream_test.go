@@ -556,7 +556,7 @@ func TestStreamOddsState(t *testing.T) {
 }
 
 func TestStreamScoutScoreState(t *testing.T) {
-	// scoutScores / scoutScore:{id} (Enterprise, 2026-12-16): one entry per fixture; a scoutScore frame replaces it,
+	// scoutScores / scoutScore:{id} (Business and Enterprise, 2026-12-16): one entry per fixture; a scoutScore frame replaces it,
 	// null drops it; each channel has its own seq.
 	resyncs := make(chan map[string]any, 2)
 	proceed := make(chan struct{})

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.11.0 — 2026-12-23
+
+Regenerated from the API contract of 2026-12-23.
+
+- New fields: `PremiumMarketType.counterparts`.
+- New types: `PremiumTypeCounterparts`.
+- Documentation of 211 types and operations updated.
+
 ## 2.10.0 — 2026-12-22
 
 Regenerated from the API contract of 2026-12-22.

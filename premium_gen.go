@@ -330,7 +330,7 @@ type PremiumMarketTypesParams struct {
 	Sport string `json:"-"`
 }
 
-// MarketTypes: The premium odds market types of one sport, the same ids across events. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
+// MarketTypes: The premium odds market types of one sport, the same ids across events, each with the types of the other phase that are the same bet (`counterparts`). Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
 //
 // GET /v2/premium-odds/market-types (premium.marketTypes).
 func (s *PremiumService) MarketTypes(ctx context.Context, params *PremiumMarketTypesParams) (*Response[[]PremiumMarketType, PremiumMarketTypesMeta], error) {

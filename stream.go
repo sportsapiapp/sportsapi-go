@@ -276,7 +276,7 @@ func (s *Stream) listJSON(channel string) ([]byte, error) {
 }
 
 // ScoutScores returns the scout scores a scoutScores or scoutScore:{id} channel holds now, by fixture id
-// (Enterprise; since 2026-12-16): the fastest available score from the live scout feed; may rarely be
+// (Business and Enterprise; since 2026-12-16): the fastest available score from the live scout feed; may rarely be
 // corrected (about 0.3 % of points); the canonical score fields remain authoritative.
 func (s *Stream) ScoutScores(channel string) ([]ScoutScoreEntry, error) {
 	var out []ScoutScoreEntry
@@ -349,7 +349,7 @@ func (s *Stream) single(channel string, into any) error {
 	return json.Unmarshal(raw, into)
 }
 
-// isScoutChannel: scoutScores and scoutScore:{id} (Enterprise, 2026-12-16), held like a list: one entry per fixture id.
+// isScoutChannel: scoutScores and scoutScore:{id} (Business and Enterprise, 2026-12-16), held like a list: one entry per fixture id.
 func isScoutChannel(ch string) bool {
 	return ch == "scoutScores" || strings.HasPrefix(ch, "scoutScore:")
 }
@@ -611,7 +611,7 @@ type envelope struct {
 	UpdatedAt json.RawMessage `json:"updatedAt"`
 	Markets   json.RawMessage `json:"markets"`
 	Removed   json.RawMessage `json:"removed"`
-	// scoutScore frames (scoutScores / scoutScore:{id}, Enterprise, 2026-12-16).
+	// scoutScore frames (scoutScores / scoutScore:{id}, Business and Enterprise, 2026-12-16).
 	ScoutScore json.RawMessage `json:"scoutScore"`
 }
 

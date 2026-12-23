@@ -292,7 +292,7 @@ type ScoutScoreSide struct {
 	Point *string `json:"point"`
 }
 
-// ScoutScore: Enterprise: the fastest available score from the live scout feed; may rarely be corrected (about 0.3 % of points); the canonical score fields remain authoritative. Each change is served by whichever arrives first, the scout feed or the canonical score; once the canonical score reaches it, the two agree. A corrected change (the scout takes it back, or the canonical score has not reached it within 30 seconds) is sent again at the canonical value. Values are copied from the scout rows, never computed; a part a row does not carry is the last value a complete row of the same game gave, or null. Games and point can be null for a moment after a game ends, until the scout feed gives the new game’s, and the games are null throughout a match tie-break (a deciding set played as one tie-break to 10); at a set end the new set (period) can lag a moment. The sets, the server and at stay. Since 2026-12-16; tennis. American football (since 2026-12-16): each side’s current only, the score of the play by play’s newest scoring row the moment it arrives — the canonical score takes the same row about 25 seconds later, once it has stood; a scoring play the source takes back (overturned on video review, or withdrawn) is corrected to the canonical value, rarely (4 of 867 live scoring rows measured), as is a value the canonical score has not reached within 35 seconds; a review merely opened corrects nothing.
+// ScoutScore: Business and Enterprise: the fastest available score from the live scout feed; may rarely be corrected (about 0.3 % of points); the canonical score fields remain authoritative. Each change is served by whichever arrives first, the scout feed or the canonical score; once the canonical score reaches it, the two agree. A corrected change (the scout takes it back, or the canonical score has not reached it within 30 seconds) is sent again at the canonical value. Values are copied from the scout rows, never computed; a part a row does not carry is the last value a complete row of the same game gave, or null. Games and point can be null for a moment after a game ends, until the scout feed gives the new game’s, and the games are null throughout a match tie-break (a deciding set played as one tie-break to 10); at a set end the new set (period) can lag a moment. The sets, the server and at stay. Since 2026-12-16; tennis. American football (since 2026-12-16): each side’s current only, the score of the play by play’s newest scoring row the moment it arrives — the canonical score takes the same row about 25 seconds later, once it has stood; a scoring play the source takes back (overturned on video review, or withdrawn) is corrected to the canonical value, rarely (4 of 867 live scoring rows measured), as is a value the canonical score has not reached within 35 seconds; a review merely opened corrects nothing.
 type ScoutScore struct {
 	Home ScoutScoreSide `json:"home"`
 	Away ScoutScoreSide `json:"away"`
@@ -814,7 +814,7 @@ type Fixture struct {
 	PlayerStatisticsAvailable *bool `json:"playerStatisticsAvailable"`
 	// True when the source has per-player heatmaps for the fixture; null when it does not say. Since 2026-11-27.
 	PlayerHeatmapAvailable *bool `json:"playerHeatmapAvailable"`
-	// Enterprise only, on REST (left out on every other plan, on widget keys and in the AI chat): the fastest available score from the live scout feed; may rarely be corrected (about 0.3 % of points); the canonical score fields remain authoritative (ScoutScore). Absent when the match is not in play or has no scout value yet. Never in WebSocket snapshots or deltas: live, it comes on the scoutScores and scoutScore:{id} channels (WsScoutScore). Since 2026-12-16 (tennis; American football, each side’s current only).
+	// Business and Enterprise only, on REST (left out on every other plan, on widget keys and in the AI chat): the fastest available score from the live scout feed; may rarely be corrected (about 0.3 % of points); the canonical score fields remain authoritative (ScoutScore). Absent when the match is not in play or has no scout value yet. Never in WebSocket snapshots or deltas: live, it comes on the scoutScores and scoutScore:{id} channels (WsScoutScore). Since 2026-12-16 (tennis; American football, each side’s current only).
 	ScoutScore *ScoutScore `json:"scoutScore,omitempty"`
 }
 
@@ -1061,7 +1061,7 @@ type LiveWireEvent struct {
 
 // RemovedFixture: A fixture the source deleted (/v2/fixtures/changed `meta.removed`, since 2026-12-14): drop it from what you hold. Should the source bring it back, it is listed as a fixture again at its next change.
 type RemovedFixture struct {
-	// Our fixture id; /v2/fixtures/{id} answers 404 “the source removed this fixture”.
+	// Our fixture id; /v2/fixtures/{id} and every endpoint below it answer 404 “the source removed this fixture”.
 	ID int64 `json:"id"`
 	// When we recorded the removal.
 	RemovedAt string               `json:"removedAt"`
@@ -4765,7 +4765,7 @@ type RatingBreakdown struct {
 
 // PlayerStatistics: A player’s statistics for one league, season and type. Where the source keeps none for the league and season, built from the player’s lineup statistics of its finished fixtures (meta.source "lineups", since 2026-12-15): the keys are then the lineup statistics’ keys (LineupPlayer.statistics) plus appearances and averageRating, ratingBreakdown null; meta.teamFixtures, meta.teamFixturesWithLineups and meta.partial say how many of the team’s finished fixtures they could count.
 type PlayerStatistics struct {
-	// His team in the league season. The statistics cover the whole season, with every club he played for in it. A player who changed clubs: in baseball null (since 2026-12-22; the figures per club are rows of /v2/players/{id}/career; while the season’s total cannot be read, the answer names one club and covers that club only), in the other sports one of the clubs.
+	// His team in the league season. The statistics cover the whole season, with every club he played for in it. A player who changed clubs: in baseball null (since 2026-12-22; the figures per club are rows of /v2/players/{id}/career; while the season’s total cannot be read, the answer names one club and covers that club only), in the other sports one of the clubs. A baseball player with one club has it here (since 2026-12-23; null for some before); rarely null for him too, while his career table cannot be read.
 	Team *TeamRef `json:"team"`
 	// Season totals and averages — v2 keys, the same as the per-match statistic for the same quantity (season rules: `…PerMatch` = total ÷ matches, `…Per90` per 90 minutes, `average…` a season mean, `…Percentage` 0–100 (except baseball’s on-base and slugging percentages, in batting notation: 0.323), `<key>Against` the opponents’ value, units in the name — `…Seconds`, `…Kmh`) (football: appearances, minutesPlayed, goals, averageRating, expectedGoals, …; the data dictionary’s season statistic keys list each key’s meaning: every football, rugby, cricket and volleyball key, ice hockey’s ranked ones, baseball’s percentages and American football’s returns and long touchdowns; a key not listed passes through under the source’s name). Cricket: the best bowling figures as bowlingBestWickets and bowlingBestRuns (since 2026-12-11). Ratings rounded to 2 decimals.
 	Statistics map[string]float64 `json:"statistics"`
@@ -4942,7 +4942,7 @@ type PlayerFixture struct {
 	PlayerStatisticsAvailable *bool `json:"playerStatisticsAvailable"`
 	// True when the source has per-player heatmaps for the fixture; null when it does not say. Since 2026-11-27.
 	PlayerHeatmapAvailable *bool `json:"playerHeatmapAvailable"`
-	// Enterprise only, on REST (left out on every other plan, on widget keys and in the AI chat): the fastest available score from the live scout feed; may rarely be corrected (about 0.3 % of points); the canonical score fields remain authoritative (ScoutScore). Absent when the match is not in play or has no scout value yet. Never in WebSocket snapshots or deltas: live, it comes on the scoutScores and scoutScore:{id} channels (WsScoutScore). Since 2026-12-16 (tennis; American football, each side’s current only).
+	// Business and Enterprise only, on REST (left out on every other plan, on widget keys and in the AI chat): the fastest available score from the live scout feed; may rarely be corrected (about 0.3 % of points); the canonical score fields remain authoritative (ScoutScore). Absent when the match is not in play or has no scout value yet. Never in WebSocket snapshots or deltas: live, it comes on the scoutScores and scoutScore:{id} channels (WsScoutScore). Since 2026-12-16 (tennis; American football, each side’s current only).
 	ScoutScore *ScoutScore `json:"scoutScore,omitempty"`
 	// The player’s part in this fixture; null when the source lists nothing for it.
 	PlayerMatch *PlayerMatch `json:"playerMatch"`
@@ -5808,7 +5808,7 @@ type CupBlock struct {
 	Home *CupParticipant `json:"home"`
 	// The second-listed participant; null when the slot is empty (a bye, or with home also null a slot not filled yet).
 	Away *CupParticipant `json:"away"`
-	// Whether the tie is decided (a participant is marked winner, or the source says it is over).
+	// Whether the tie is decided: a participant is marked winner, the source says it is over, or it is one match that began more than 7 days ago with a score that is not level (since 2026-12-23; the source left some old snooker ties open: no winner is marked there, read the fixture’s).
 	Finished bool `json:"finished"`
 	// Whether one of its fixtures is being played now.
 	InProgress bool `json:"inProgress"`
@@ -5828,7 +5828,7 @@ type CupBlock struct {
 type CupRound struct {
 	// Round order in the bracket, first round 1.
 	Order int64 `json:"order"`
-	// Round name as the source writes it ("1/8", "Quarterfinals", "Round of 32", "Conference finals").
+	// Round name as the source writes it ("1/8", "Quarterfinals", "Round of 32", "Conference finals"); null where it names none.
 	Name *string `json:"name"`
 	// The round’s ties, top to bottom — every slot the source draws, filled or not (the final round can carry the 3rd-place match as its second tie).
 	Blocks []CupBlock `json:"blocks"`
@@ -7968,7 +7968,7 @@ type WsSnapshot struct {
 	Seq int64 `json:"seq"`
 	// Server time, Unix milliseconds.
 	Ts int64 `json:"ts"`
-	// livescores / sport:{slug} / league:{id} / team:{id}: Fixture[] (league: that league’s in-progress fixtures; team: that team’s, home or away — since 2026-11-04); fixture:{id}: Fixture, or null if unavailable; race:{id}: RaceSnapshot, or null if unavailable; odds:{id}: Odds (as GET /v2/fixtures/{id}/odds; since 2026-11-04), or null if unavailable; tracking:{id}: TrackingSnapshot (since 2026-11-12), or null if unavailable.
+	// livescores / sport:{slug} / league:{id} / team:{id}: Fixture[] (league: that league’s in-progress fixtures; team: that team’s, home or away — since 2026-11-04); fixture:{id}: Fixture, or null if unavailable; race:{id}: RaceSnapshot, or null if unavailable; odds:{id}: Odds (as GET /v2/fixtures/{id}/odds; since 2026-11-04), or null if unavailable; tracking:{id}: TrackingSnapshot (since 2026-11-12), or null if unavailable. All three fixture channels: null for a fixture the source removed.
 	Data json.RawMessage `json:"data"`
 }
 
@@ -8002,7 +8002,7 @@ type WsFixture struct {
 	Data  Fixture `json:"data"`
 }
 
-// WsRemoved: The fixture no longer exists: the source deleted it (a duplicate it created by mistake, an event it withdrew). Drop it — /v2/fixtures/{id} answers 404 “the source removed this fixture” from now on. Sent on fixture:{id}, and on livescores / sport:{slug} / league:{id} / team:{id} when the fixture was in the channel’s set. The same deletion is the `fixture.removed` webhook, a `removed` moment on /v2/livescores/wire and an entry in /v2/fixtures/changed `meta.removed`. Should the source bring the event back, a `restored` frame says so (since 2026-12-16), then it re-enters like any fixture: a `fixture` frame on the lists, a delta with its whole status on fixture:{id}. Since 2026-12-14.
+// WsRemoved: The fixture no longer exists: the source deleted it (a duplicate it created by mistake, an event it withdrew). Drop it — /v2/fixtures/{id} and every endpoint below it answer 404 “the source removed this fixture” from now on. Sent on fixture:{id}, and on livescores / sport:{slug} / league:{id} / team:{id} when the fixture was in the channel’s set. The same deletion is the `fixture.removed` webhook, a `removed` moment on /v2/livescores/wire and an entry in /v2/fixtures/changed `meta.removed`. Should the source bring the event back, a `restored` frame says so (since 2026-12-16), then it re-enters like any fixture: a `fixture` frame on the lists, a delta with its whole status on fixture:{id}. Since 2026-12-14.
 type WsRemoved struct {
 	Type    string `json:"type"`
 	Channel string `json:"channel"`
@@ -8397,7 +8397,7 @@ type WsTrackingStatus struct {
 	Complete bool `json:"complete"`
 }
 
-// WsScoutSnapshot: scoutScores / scoutScore:{fixtureId} (Enterprise, since 2026-12-16): the scout scores held, sent on subscribe and on resync in place of a snapshot frame (these channels never send `snapshot`). It comes right after a `subscribed` frame (replayed 0) whose seq it is at, and carries no seq of its own; the next scoutScore frame has that seq + 1. Replace what you hold for the channel.
+// WsScoutSnapshot: scoutScores / scoutScore:{fixtureId} (Business and Enterprise, since 2026-12-16): the scout scores held, sent on subscribe and on resync in place of a snapshot frame (these channels never send `snapshot`). It comes right after a `subscribed` frame (replayed 0) whose seq it is at, and carries no seq of its own; the next scoutScore frame has that seq + 1. Replace what you hold for the channel.
 type WsScoutSnapshot struct {
 	Type    string `json:"type"`
 	Channel string `json:"channel"`
@@ -8407,7 +8407,7 @@ type WsScoutSnapshot struct {
 	Data json.RawMessage `json:"data"`
 }
 
-// WsScoutScore: scoutScores / scoutScore:{fixtureId} (Enterprise, since 2026-12-16): a fixture’s scout score changed — the fastest available score from the live scout feed; may rarely be corrected (about 0.3 % of points); the canonical score fields remain authoritative. Replace the one you hold for the fixture. Only these channels carry it; no other channel’s frames or seq change because of it.
+// WsScoutScore: scoutScores / scoutScore:{fixtureId} (Business and Enterprise, since 2026-12-16): a fixture’s scout score changed — the fastest available score from the live scout feed; may rarely be corrected (about 0.3 % of points); the canonical score fields remain authoritative. Replace the one you hold for the fixture. Only these channels carry it; no other channel’s frames or seq change because of it.
 type WsScoutScore struct {
 	Type    string `json:"type"`
 	Channel string `json:"channel"`
@@ -8546,11 +8546,11 @@ type PremiumSelection struct {
 	Name string `json:"name"`
 	// The source’s order within the market.
 	Order int64 `json:"order"`
-	// The market’s column header when it has columns ("Over", "1").
+	// The market’s column header when it has columns ("Over", "1"); null when it has none. Two football results keep theirs from the first price to the end of the match (since 2026-12-23), each from the selection’s own name: “Full Time Result” (in play “Fulltime Result”) has "1" for the event’s `home`, "X" for the draw and "2" for its `away`; “Both Teams to Score” has "Yes" and "No". Home and away are this premium event’s own, not our fixture’s: the event’s `sidesSwapped` says when our fixture lists the two sides the other way round. While a name is not exactly one of those, the market keeps the columns it had, or has none if it had none.
 	Column *string `json:"column"`
-	// Handicap or total exactly as stated ("+5.5", "-1.0,-1.5").
+	// Handicap or total as text ("+5.5", "2.5"); null when there is none. A pre-match Over, Under or Exactly named only by its number has the line that name states: “10.0” is "10", and a goal line named “3.5, 4.0” is "3.75". The text is as the source writes it, and one line can be written in several ways (“+2.5” and “2.5”, “1” and “+1.0”, “0.25”): compare `lineValue`, never the text.
 	Line *string `json:"line"`
-	// The line as one number; null for a split line.
+	// The line as one number; null when there is no line, or when its text is not one number (a split line "-1.0,-1.5").
 	LineValue *float64               `json:"lineValue"`
 	Price     PremiumPrice           `json:"price"`
 	Status    PremiumSelectionStatus `json:"status"`
@@ -8586,7 +8586,7 @@ type PremiumMarket struct {
 	Group  *string             `json:"group"`
 	Phase  PremiumMarketPhase  `json:"phase"`
 	Status PremiumMarketStatus `json:"status"`
-	// The market’s column headers as shown; null when it has none.
+	// The market’s column headers; null when it has none. Football’s “Full Time Result” / “Fulltime Result” (["1", "X", "2"]) and “Both Teams to Score” (["Yes", "No"]) keep theirs from the first price to the end of the match (since 2026-12-23); null while a selection’s name was never exactly one of theirs (see `column`).
 	Columns []string `json:"columns"`
 	// "Next goal" family: which goal ("4th").
 	GoalNumber *string `json:"goalNumber"`
@@ -8676,7 +8676,7 @@ type PremiumEvent struct {
 	Coverage *PremiumCoverage `json:"coverage"`
 	// Our fixture (an id of /v2/fixtures, another id space than the premium ids) whose odds references name this event; null when none does yet. It goes from null to an id (an `eventState` frame says so). In any sport the link can be withdrawn (`eventUnlinked`, then null) or moved to another fixture: when the event is closed for the one its match runs under (`replacedBy`), or when a boxing or MMA link by fighter names no longer matches.
 	FixtureID *int64 `json:"fixtureId"`
-	// Present and true when this event’s home is our fixture’s away side and its away our home side (boxing and MMA events linked to our fixture by fighter names, since 2026-12-21): read `home`, `away`, scores and side-named selections the other way round to show them by our fixture. Absent (or false) otherwise; the event’s own names, scores and selections are never reordered.
+	// Present and true when this event’s home is our fixture’s away side and its away our home side (boxing and MMA events linked to our fixture by fighter names, since 2026-12-21; football and basketball events, since 2026-12-23, when both teams’ names and the start say so for sure): read `home`, `away`, scores, side-named selections and the columns "1" and "2" the other way round to show them by our fixture. Absent (or false) otherwise, also when a football or basketball event’s names do not tell; the event’s own names, scores and selections are never reordered.
 	SidesSwapped *bool `json:"sidesSwapped,omitempty"`
 	// Ids of this event that were joined into it. Not set on any event today.
 	MergedIDs []int64 `json:"mergedIds,omitempty"`
@@ -8686,7 +8686,7 @@ type PremiumEvent struct {
 	Refs *PremiumEventRefs `json:"refs,omitempty"`
 	// When we last saw the source change it (ISO 8601 UTC).
 	UpdatedAt string `json:"updatedAt"`
-	// In play (since 2026-12-19): true while no fresh data comes from the source for this event. Pre-match (since 2026-12-20): true while the event’s prices are past their expected refresh by the source, so they may no longer be current; a market can also be past its own refresh while the event is not (see the market’s `stale`). Either way its prices are the last ones seen, not suspended by us. The `eventStale` frame updates it. Absent on ended and removed events.
+	// In play (since 2026-12-19): true while no fresh data comes from the source for this event, be it in an outage of the source or (since 2026-12-23) for this event alone while its match plays on. Pre-match (since 2026-12-20): true while the event’s prices are past their expected refresh by the source, so they may no longer be current; a market can also be past its own refresh while the event is not (see the market’s `stale`). Either way its prices are the last ones seen, not suspended by us. The `eventStale` frame updates it. Absent on ended and removed events.
 	Stale *bool `json:"stale,omitempty"`
 	// While `stale`: in play, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); pre-match, since when its prices have been past their expected refresh. Null when not stale.
 	StaleSince *string `json:"staleSince,omitempty"`
@@ -8719,11 +8719,21 @@ type PremiumCompetition struct {
 	Outrights int64 `json:"outrights"`
 }
 
+// PremiumTypeCounterparts: The market types of the other phase that are the same bet, settled the same way. Pre-match and in-play markets never share a type id.
+type PremiumTypeCounterparts struct {
+	// What tells one selection from the next, before the match and in play alike: the same `column` and the same `lineValue` and, where there is no line, the same `name` (null is equal to null). `line`: the types have lines, so `column` and `lineValue` decide; never compare the name there (“2.5” before the match is “Over” in play). `name`: they have none, so `column` and `name` decide. It holds from the first price to the end of the match for every type that has counterparts.
+	Match string `json:"match"`
+	// Our market type ids of the other phase. Look in all of them: in play the main line stands in one type and the other lines in another, and a line moves between them.
+	TypeIDs []int64 `json:"typeIds"`
+}
+
 // PremiumMarketType: A premium odds market type, the same id across events (filter markets with `type`).
 type PremiumMarketType struct {
 	ID    int64           `json:"id"`
 	Sport PremiumSportRef `json:"sport"`
 	Name  string          `json:"name"`
+	// The types of the other phase that are the same bet: the in-play ones of a pre-match type, the pre-match ones of an in-play type. null means not proven, never that none exists: only pairs we have proven on matches seen in both phases are listed. Football’s in-play “Asian Handicap (1-0)” and “1st Half Asian Handicap (1-0)” have null, because they count from the score in their name.
+	Counterparts *PremiumTypeCounterparts `json:"counterparts"`
 }
 
 // PremiumLiveEventRefs: The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
@@ -8755,7 +8765,7 @@ type PremiumLiveEvent struct {
 	Coverage *PremiumCoverage `json:"coverage"`
 	// Our fixture (an id of /v2/fixtures, another id space than the premium ids) whose odds references name this event; null when none does yet. It goes from null to an id (an `eventState` frame says so). In any sport the link can be withdrawn (`eventUnlinked`, then null) or moved to another fixture: when the event is closed for the one its match runs under (`replacedBy`), or when a boxing or MMA link by fighter names no longer matches.
 	FixtureID *int64 `json:"fixtureId"`
-	// Present and true when this event’s home is our fixture’s away side and its away our home side (boxing and MMA events linked to our fixture by fighter names, since 2026-12-21): read `home`, `away`, scores and side-named selections the other way round to show them by our fixture. Absent (or false) otherwise; the event’s own names, scores and selections are never reordered.
+	// Present and true when this event’s home is our fixture’s away side and its away our home side (boxing and MMA events linked to our fixture by fighter names, since 2026-12-21; football and basketball events, since 2026-12-23, when both teams’ names and the start say so for sure): read `home`, `away`, scores, side-named selections and the columns "1" and "2" the other way round to show them by our fixture. Absent (or false) otherwise, also when a football or basketball event’s names do not tell; the event’s own names, scores and selections are never reordered.
 	SidesSwapped *bool `json:"sidesSwapped,omitempty"`
 	// Ids of this event that were joined into it. Not set on any event today.
 	MergedIDs []int64 `json:"mergedIds,omitempty"`
@@ -8765,7 +8775,7 @@ type PremiumLiveEvent struct {
 	Refs *PremiumLiveEventRefs `json:"refs,omitempty"`
 	// When we last saw the source change it (ISO 8601 UTC).
 	UpdatedAt string `json:"updatedAt"`
-	// In play (since 2026-12-19): true while no fresh data comes from the source for this event. Pre-match (since 2026-12-20): true while the event’s prices are past their expected refresh by the source, so they may no longer be current; a market can also be past its own refresh while the event is not (see the market’s `stale`). Either way its prices are the last ones seen, not suspended by us. The `eventStale` frame updates it. Absent on ended and removed events.
+	// In play (since 2026-12-19): true while no fresh data comes from the source for this event, be it in an outage of the source or (since 2026-12-23) for this event alone while its match plays on. Pre-match (since 2026-12-20): true while the event’s prices are past their expected refresh by the source, so they may no longer be current; a market can also be past its own refresh while the event is not (see the market’s `stale`). Either way its prices are the last ones seen, not suspended by us. The `eventStale` frame updates it. Absent on ended and removed events.
 	Stale *bool `json:"stale,omitempty"`
 	// While `stale`: in play, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); pre-match, since when its prices have been past their expected refresh. Null when not stale.
 	StaleSince *string `json:"staleSince,omitempty"`
@@ -9217,7 +9227,7 @@ type WsPremiumEventState struct {
 	StartsAt *string `json:"startsAt,omitempty"`
 	// Our fixture this event is now linked to; null when a link is withdrawn (any sport: the event was closed for the one its match runs under, or a boxing or MMA name link no longer matches). A withdrawn or moved link is preceded by `eventUnlinked` naming the fixture it left.
 	FixtureID *int64 `json:"fixtureId,omitempty"`
-	// With `fixtureId`: Present and true when this event’s home is our fixture’s away side and its away our home side (boxing and MMA events linked to our fixture by fighter names, since 2026-12-21): read `home`, `away`, scores and side-named selections the other way round to show them by our fixture. Absent (or false) otherwise; the event’s own names, scores and selections are never reordered.
+	// With `fixtureId`: Present and true when this event’s home is our fixture’s away side and its away our home side (boxing and MMA events linked to our fixture by fighter names, since 2026-12-21; football and basketball events, since 2026-12-23, when both teams’ names and the start say so for sure): read `home`, `away`, scores, side-named selections and the columns "1" and "2" the other way round to show them by our fixture. Absent (or false) otherwise, also when a football or basketball event’s names do not tell; the event’s own names, scores and selections are never reordered.
 	SidesSwapped *bool `json:"sidesSwapped,omitempty"`
 	// How much of the event’s market list we hold now (since 2026-12-21; see the event’s `coverage`).
 	Coverage *PremiumCoverage `json:"coverage,omitempty"`
