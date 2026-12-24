@@ -95,20 +95,11 @@ func (s *FixturesService) ListPages(ctx context.Context, params *FixturesListPar
 	if p.Page != nil {
 		start = *p.Page
 	}
-	var cursor *string
-	return pages(ctx, start, func(ctx context.Context, page int64) (*Response[[]Fixture, FixturesListMeta], error) {
+	return cursorPages(ctx, start, p.Cursor, func(ctx context.Context, page *int64, cursor *string) (*Response[[]Fixture, FixturesListMeta], error) {
 		pp := p
-		if cursor != nil {
-			pp.Page = nil
-			pp.Cursor = cursor
-		} else {
-			pp.Page = &page
-		}
+		pp.Page, pp.Cursor = page, cursor
 		return s.List(ctx, &pp)
-	}, func(m FixturesListMeta) bool {
-		cursor = m.NextCursor
-		return m.HasNextPage != nil && *m.HasNextPage
-	})
+	}, func(m FixturesListMeta) (bool, *string) { return m.HasNextPage != nil && *m.HasNextPage, m.NextCursor })
 }
 
 // FixturesSummaryMeta is the meta of fixtures.summary.
@@ -195,19 +186,12 @@ func (s *FixturesService) SummaryPages(ctx context.Context, params *FixturesSumm
 	if p.Page != nil {
 		start = *p.Page
 	}
-	var cursor *string
-	return pages(ctx, start, func(ctx context.Context, page int64) (*Response[[]FixtureSummary, FixturesSummaryMeta], error) {
+	return cursorPages(ctx, start, p.Cursor, func(ctx context.Context, page *int64, cursor *string) (*Response[[]FixtureSummary, FixturesSummaryMeta], error) {
 		pp := p
-		if cursor != nil {
-			pp.Page = nil
-			pp.Cursor = cursor
-		} else {
-			pp.Page = &page
-		}
+		pp.Page, pp.Cursor = page, cursor
 		return s.Summary(ctx, &pp)
-	}, func(m FixturesSummaryMeta) bool {
-		cursor = m.NextCursor
-		return m.HasNextPage != nil && *m.HasNextPage
+	}, func(m FixturesSummaryMeta) (bool, *string) {
+		return m.HasNextPage != nil && *m.HasNextPage, m.NextCursor
 	})
 }
 

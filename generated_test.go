@@ -97,8 +97,8 @@ func TestEveryGeneratedMethod(t *testing.T) {
 							if !ok {
 								t.Fatalf("%s: field %s matches no parameter", name, field.Name)
 							}
-							if name != exported(op.Action) && p.Name == "page" {
-								continue // the iterator sets the page itself
+							if name != exported(op.Action) && (p.Name == "page" || p.Name == "cursor") {
+								continue // the iterator sets them itself (TestPagesFromAGivenCursorAndTwice)
 							}
 							ft := field.Type
 							if ft.Kind() == reflect.Pointer {
@@ -152,6 +152,9 @@ func TestEveryGeneratedMethod(t *testing.T) {
 				for _, p := range op.Params {
 					switch p.In {
 					case "query":
+						if name != exported(op.Action) && p.Name == "cursor" {
+							continue // the first page is asked by number
+						}
 						if _, ok := got.query[p.Name]; !ok {
 							t.Errorf("%s: query parameter %s not sent", name, p.Name)
 						}

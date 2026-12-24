@@ -151,6 +151,35 @@ func pages[D, M any](ctx context.Context, start int64, fetch func(ctx context.Co
 	}
 }
 
+// cursorPages is pages for an operation with a cursor: it starts from the caller's cursor, else from page start, and
+// each next page follows meta.nextCursor (the next page number when there is none). A call carries a page or a cursor,
+// never both: the cursor replaces the page.
+func cursorPages[D, M any](ctx context.Context, start int64, from *string, fetch func(ctx context.Context, page *int64, cursor *string) (*Response[D, M], error), next func(M) (bool, *string)) iter.Seq2[*Response[D, M], error] {
+	return func(yield func(*Response[D, M], error) bool) {
+		cursor := from
+		for page := start; ; page++ {
+			at := &page
+			if cursor != nil && *cursor != "" {
+				at = nil
+			} else {
+				cursor = nil
+			}
+			res, err := fetch(ctx, at, cursor)
+			if err != nil {
+				yield(nil, err)
+				return
+			}
+			if !yield(res, nil) {
+				return
+			}
+			var more bool
+			if more, cursor = next(res.Meta); !more {
+				return
+			}
+		}
+	}
+}
+
 // qSet sets a query parameter of the generated code.
 func qSet[T int64 | float64 | string | bool](q url.Values, name string, v T) {
 	switch x := any(v).(type) {

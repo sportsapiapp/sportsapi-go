@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.12.0 — 2026-12-24
+
+Regenerated from the API contract of 2026-12-24.
+
+- New fields: `ChampionEntry.seriesWins`, `CupBlock.label`, `PremiumPricePoint.marketName`, `PremiumPricePoint.goalNumber`.
+- New types: `AgencyHighlightKind: values playerOfTheMatch, playerOfTheSeason`, `PlayerActionType: values touch`, `RaceSessionType: values timeTrial, stageDay, afterStage`, `PitchOutcome: values catcherInterference`.
+- Documentation of 21 types and operations updated.
+- **Fixed: changes on a live stream could be lost.** If a frame was skipped and the connection dropped moments later, before the client had repaired the gap, the changes in between were missing for good. This affected every version since 1.0.0. Now the client continues from before the gap and the missed changes arrive. Updating is enough, you don't have to change your code. The state the client keeps for you stays right.
+- Good to know: after a skipped frame and a lost connection, frames you already received can arrive again, in order. If you count or sum frames, remember the `Channel` + `Seq` pairs you handled. Do not drop every frame with a `seq` below your highest: the missed frame is one of them.
+- Stream: if the server doesn't answer a request for a fresh snapshot, the client asks again after 10 seconds.
+- `Premium.FixtureMarkets` works: `PremiumFixtureMarkets` is now an alias of `json.RawMessage`; before, every answer failed with "cannot unmarshal object".
+- CLI: `--all` follows `meta.nextCursor`, so `fixtures list` and `fixtures summary` reach the end of the day without `--sport`; before, the second page was refused with 400.
+- `Fixtures.ListPages` / `SummaryPages`: ranging over the same iterator twice starts from the beginning each time.
+
 ## 2.11.0 — 2026-12-23
 
 Regenerated from the API contract of 2026-12-23.

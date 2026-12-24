@@ -224,36 +224,93 @@ func TestStreamRestoredFrameRebuildsTheFixture(t *testing.T) {
 	}
 }
 
-func TestStreamGapResyncAndReconnectReplay(t *testing.T) {
+// A frame is skipped (11, the away goal) and the connection dies before the resync is answered: the reconnect resumes
+// from before the gap, so the replay fills it (2026-12-24).
+func TestStreamGapThenCutResumesBeforeTheGap(t *testing.T) {
 	second := make(chan map[string]any, 1)
+	extra := make(chan map[string]any, 1)
+	delta := func(seq int, side string, goals int) string {
+		return fmt.Sprintf(`{"type":"delta","channel":"fixture:7","seq":%d,"ts":1,"id":7,"sport":"football","changes":{"%s":{"current":%d}}}`, seq, side, goals)
+	}
 	ws := newWSServer(t, 200, func(n int, conn *websocket.Conn, ws *wsServer) {
 		sub := ws.recv(conn)
 		if n == 1 {
 			ws.send(conn, `{"type":"snapshot","channel":"fixture:7","seq":10,"ts":1,"data":`+fixtureJSON(7, 0)+`}`)
-			ws.send(conn, `{"type":"delta","channel":"fixture:7","seq":12,"ts":1,"id":7,"sport":"football","changes":{"homeScore":{"current":1}}}`)
+			ws.send(conn, delta(12, "homeScore", 1))
+			ws.send(conn, delta(13, "homeScore", 2))
 			if f := ws.recv(conn); f["type"] != "resync" || f["channel"] != "fixture:7" {
-				return
+				t.Errorf("after the gap the client sent %v, want a resync", f)
 			}
 			_ = conn.Close(websocket.StatusGoingAway, "restart")
 			return
 		}
 		second <- sub
-		ws.send(conn, `{"type":"subscribed","channel":"fixture:7","seq":12,"ts":1,"replayed":0}`)
-		ws.recv(conn)
+		ws.send(conn, delta(11, "awayScore", 1))
+		ws.send(conn, delta(12, "homeScore", 1))
+		ws.send(conn, delta(13, "homeScore", 2))
+		ws.send(conn, `{"type":"subscribed","channel":"fixture:7","seq":13,"ts":1,"replayed":3}`)
+		extra <- ws.recv(conn)
 	})
-	s, err := ws.client().Stream(context.Background(), []string{"fixture:7"}, nil)
+	s, err := ws.client().Stream(context.Background(), []string{"fixture:7"}, &StreamOptions{backoff: noWait})
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = s.Close() }()
 	waitFor(t, s, "subscribed")
-	sub := <-second
-	if sub["lastSeq"] != float64(12) {
-		t.Errorf("resubscribe %v, want lastSeq 12", sub)
+	if sub := <-second; sub["lastSeq"] != float64(10) {
+		t.Errorf("resubscribe %v, want lastSeq 10", sub)
 	}
 	f, err := s.Fixture("fixture:7")
-	if err != nil || f == nil || *f.HomeScore.Current != 1 {
+	if err != nil || f == nil || *f.HomeScore.Current != 2 || *f.AwayScore.Current != 1 {
 		t.Errorf("fixture state %+v %v", f, err)
+	}
+	_ = s.Close()
+	if f := <-extra; f != nil {
+		t.Errorf("the replay is no gap, but the client sent %v", f)
+	}
+}
+
+// handleAll feeds frames to a stream's state without a connection; it returns the resyncs asked for.
+func handleAll(s *Stream, frames ...string) int {
+	n := 0
+	for _, f := range frames {
+		if _, resync := s.handle([]byte(f)); resync != "" {
+			n++
+		}
+	}
+	return n
+}
+
+func TestStreamStateAfterAGap(t *testing.T) {
+	stateOnly := func(channel string) *Stream {
+		return &Stream{channels: []string{channel}, lastSeq: map[string]int64{}, gaps: map[string]*gap{}, lists: map[string]map[int64]map[string]any{}, singles: map[string]map[string]any{}}
+	}
+	// A restored fixture cut off before its snapshot is asked for again after the reconnect.
+	s := stateOnly("fixture:2")
+	restored := `{"type":"restored","channel":"fixture:2","seq":6,"ts":1,"id":2,"sport":"football"}`
+	if n := handleAll(s, `{"type":"snapshot","channel":"fixture:2","seq":5,"ts":1,"data":null}`, restored); n != 1 {
+		t.Errorf("%d resyncs, want 1", n)
+	}
+	if sub := s.subscribeFrames()[0]; sub["lastSeq"] != int64(5) {
+		t.Errorf("resubscribe %v, want lastSeq 5", sub)
+	}
+	if n := handleAll(s, restored); n != 1 {
+		t.Errorf("%d resyncs after the replay, want 1", n)
+	}
+	// An unanswered resync is asked again; a tracking channel (lists in arrival order) waits for its snapshot.
+	s = stateOnly("tracking:7")
+	ball := func(seq int) string {
+		return fmt.Sprintf(`{"type":"ball","channel":"tracking:7","seq":%d,"ts":1,"id":7,"sport":"tennis","frame":{"at":"t","x":%d,"y":0}}`, seq, seq)
+	}
+	if n := handleAll(s, `{"type":"snapshot","channel":"tracking:7","seq":1,"ts":1,"data":{"fixtureId":7,"ball":[],"events":[]}}`, ball(3), ball(4)); n != 1 {
+		t.Errorf("%d resyncs, want one outstanding", n)
+	}
+	s.gaps["tracking:7"].askedAt = time.Now().Add(-resyncRetry)
+	if n := handleAll(s, ball(5)); n != 1 {
+		t.Errorf("%d resyncs, want it asked again", n)
+	}
+	handleAll(s, `{"type":"snapshot","channel":"tracking:7","seq":5,"ts":1,"data":{"fixtureId":7,"ball":[{"at":"t","x":2,"y":0}],"events":[]}}`, ball(6))
+	if got, err := s.Tracking("tracking:7"); err != nil || len(got.Ball) != 2 {
+		t.Errorf("ball %+v %v, want the snapshot's and the next", got, err)
 	}
 }
 

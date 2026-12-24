@@ -141,3 +141,19 @@ func TestCallFormIsKept(t *testing.T) {
 		t.Errorf("lock operations = %v, want none: the operation has parameters", l.Operations)
 	}
 }
+
+// A component whose values have no single Go type is raw JSON. It must be an alias: a defined type on json.RawMessage
+// loses its decoder (and encoder), so every answer holding one failed with "cannot unmarshal object" (2026-12-24).
+func TestRawComponentsKeepTheirDecoder(t *testing.T) {
+	spec := []byte(`{"paths":{},"components":{"schemas":{` +
+		`"One":{"type":"object","properties":{"a":{"type":"string"}}},"Two":{"type":"object","properties":{"b":{"type":"string"}}},` +
+		`"Either":{"anyOf":[{"$ref":"#/components/schemas/One"},{"$ref":"#/components/schemas/Two"}]},` +
+		`"WsPing":{"type":"object","properties":{"type":{"type":"string","const":"ping"}}}}}}`)
+	files, err := Generate(spec, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if src := string(files["types_gen.go"]); !strings.Contains(src, "type Either = json.RawMessage") {
+		t.Errorf("want an alias in:\n%s", src)
+	}
+}

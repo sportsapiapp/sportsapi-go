@@ -257,6 +257,59 @@ func TestPagesFollowCursor(t *testing.T) {
 	}
 }
 
+// A walk resumed from a cursor the caller holds sends that cursor and no page; a second walk over the same iterator
+// starts where the first did (2026-12-24).
+func TestPagesFromAGivenCursorAndTwice(t *testing.T) {
+	var queries []string
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		queries = append(queries, "page="+q.Get("page")+" cursor="+q.Get("cursor"))
+		if q.Get("cursor") == "c2" {
+			writeJSON(w, 200, `{"data":[],"meta":{"hasNextPage":false,"nextCursor":null}}`)
+			return
+		}
+		writeJSON(w, 200, `{"data":[],"meta":{"hasNextPage":true,"nextCursor":"c2"}}`)
+	})
+	for _, err := range c.Fixtures.ListPages(context.Background(), &FixturesListParams{Date: "2026-11-22", Cursor: Ptr("c1")}) {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := strings.Join(queries, "|"); got != "page= cursor=c1|page= cursor=c2" {
+		t.Errorf("resumed walk: %s", got)
+	}
+	queries = nil
+	seq := c.Fixtures.ListPages(context.Background(), &FixturesListParams{Date: "2026-11-22"})
+	for range 2 {
+		n := 0
+		for _, err := range seq {
+			if err != nil {
+				t.Fatal(err)
+			}
+			if n++; n == 1 {
+				break
+			}
+		}
+	}
+	if got := strings.Join(queries, "|"); got != "page=0 cursor=|page=0 cursor=" {
+		t.Errorf("two walks: %s", got)
+	}
+}
+
+// Every generated type must decode what the API sends, raw ones included.
+func TestFixtureMarketsDecodes(t *testing.T) {
+	const data = `{"event":{"id":5},"markets":[]}`
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, `{"data":`+data+`,"meta":{}}`) })
+	res, err := c.Premium.FixtureMarkets(context.Background(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var one PremiumEventMarkets
+	if err := json.Unmarshal(res.Data, &one); err != nil || one.Event.ID != 5 {
+		t.Errorf("data %s: %v", res.Data, err)
+	}
+}
+
 func TestCall(t *testing.T) {
 	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/v2/fixtures/9/heatmap/4" {

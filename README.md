@@ -108,6 +108,9 @@ resyncs a channel on a sequence gap and merges deltas into each channel's state
 `trackedEvent` added by key, `timelineEvent` upserted or removed by key, `trackingStatus` applied; `State`). It reconnects by itself with backoff and ends only on
 `Close`, the context, a ticket refused for the account (401, 402 `free_trial_ended`, 403,
 429 `quota_exceeded`) or a policy close (key revoked, plan changed); `s.Err()` then says why.
+
+A resync brings the channel's state up to date, not the skipped frames themselves. When a `snapshot`
+comes that no subscribe asked for, read the match's events and statistics over REST again.
 **Drain `Frames`**: when its buffer (`StreamOptions.Buffer`, 256 by default) is full, the stream
 stops reading the socket until you take a frame, and the server may drop a client that falls
 behind. Read it in a loop of its own and hand slow work to another goroutine.
@@ -118,6 +121,8 @@ down are replayed only on plans with replay.
 The stream asks for permessage-deflate without context takeover, so the first snapshot of a channel
 arrives about ten times smaller; a server or proxy that declines it gets plain frames. Set
 `StreamOptions.NoCompression` (CLI: `sportsapi watch --no-compression`) to ask for plain frames.
+
+After a skipped frame and a lost connection, frames you already received can arrive again, in order. If you count or sum frames, remember the `Channel` + `Seq` pairs you handled. Do not drop every frame with a `seq` below your highest: the missed frame is one of them.
 
 ## CLI
 

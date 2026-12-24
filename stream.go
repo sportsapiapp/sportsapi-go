@@ -33,6 +33,8 @@ const (
 	// is dead. A network change or a sleep can leave a socket the server dropped long ago with no close ever
 	// arriving (2026-11-14).
 	silentHeartbeats = 2.5
+	// resyncRetry: an unanswered resync is sent again with the channel's next frame after this long.
+	resyncRetry = 10 * time.Second
 )
 
 // silence is how long a connection with this heartbeat may bring nothing before it is dropped.
@@ -94,6 +96,13 @@ func compressionMode(off bool) websocket.CompressionMode {
 	return websocket.CompressionNoContextTakeover
 }
 
+// gap marks a channel whose state misses something until its next full state.
+type gap struct {
+	resume  int64 // the last seq before it
+	held    bool  // whether there was one
+	askedAt time.Time
+}
+
 // Stream is an open WebSocket stream (Client.Stream). It reconnects by itself, replays what
 // it missed (lastSeq) and keeps each channel's state. A connection that brings nothing — not even
 // the server's ping — for 2.5 heartbeats is dead without a close (a network change, a sleep): it is
@@ -114,6 +123,7 @@ type Stream struct {
 	conn     *websocket.Conn
 	channels []string
 	lastSeq  map[string]int64
+	gaps     map[string]*gap
 	lists    map[string]map[int64]map[string]any // livescores, sport:, league:, team:
 	singles  map[string]map[string]any           // fixture:, race:, odds:, tracking:
 	err      error
@@ -143,6 +153,7 @@ func (c *Client) Stream(ctx context.Context, channels []string, opts *StreamOpti
 		compress: compressionMode(opts.NoCompression),
 		channels: slices.Clone(channels),
 		lastSeq:  map[string]int64{},
+		gaps:     map[string]*gap{},
 		lists:    map[string]map[int64]map[string]any{},
 		singles:  map[string]map[string]any{},
 	}
@@ -225,6 +236,7 @@ func (s *Stream) Unsubscribe(channel string) error {
 	s.mu.Lock()
 	s.channels = slices.DeleteFunc(s.channels, func(c string) bool { return c == channel })
 	delete(s.lastSeq, channel)
+	delete(s.gaps, channel)
 	delete(s.lists, channel)
 	delete(s.singles, channel)
 	conn := s.conn
@@ -420,14 +432,7 @@ func (s *Stream) open() (*websocket.Conn, error) {
 	}
 	s.mu.Lock()
 	s.conn = conn
-	var subs []map[string]any
-	for _, ch := range s.channels {
-		f := map[string]any{"type": "subscribe", "channel": ch}
-		if seq, ok := s.lastSeq[ch]; ok {
-			f["lastSeq"] = seq
-		}
-		subs = append(subs, f)
-	}
+	subs := s.subscribeFrames()
 	s.mu.Unlock()
 	for _, f := range subs {
 		if err := s.send(conn, f); err != nil {
@@ -436,6 +441,43 @@ func (s *Stream) open() (*websocket.Conn, error) {
 		}
 	}
 	return conn, nil
+}
+
+// subscribeFrames is every channel's subscribe for a new connection, with lastSeq where one is held; the caller holds
+// the lock. A channel with a gap no full state has closed yet resumes from before it, so that the replay brings the
+// missed frames too.
+func (s *Stream) subscribeFrames() []map[string]any {
+	var subs []map[string]any
+	for _, ch := range s.channels {
+		if g := s.gaps[ch]; g != nil {
+			delete(s.gaps, ch)
+			if g.held {
+				s.lastSeq[ch] = g.resume
+			} else {
+				delete(s.lastSeq, ch)
+			}
+		}
+		f := map[string]any{"type": "subscribe", "channel": ch}
+		if seq, ok := s.lastSeq[ch]; ok {
+			f["lastSeq"] = seq
+		}
+		subs = append(subs, f)
+	}
+	return subs
+}
+
+// needState notes that ch needs its full state and says whether to ask for it: one request at a time, again when it
+// stays unanswered.
+func (s *Stream) needState(ch string, last int64, held bool) bool {
+	g := s.gaps[ch]
+	if g == nil {
+		g = &gap{resume: last, held: held}
+		s.gaps[ch] = g
+	} else if time.Since(g.askedAt) < resyncRetry {
+		return false
+	}
+	g.askedAt = time.Now()
+	return true
 }
 
 func mustDecode(frameType string, raw []byte) any {
@@ -629,10 +671,17 @@ func (s *Stream) handle(msg []byte) (Frame, string) {
 	if ch == "" || !slices.Contains(s.channels, ch) {
 		return f, ""
 	}
+	if strings.HasSuffix(strings.ToLower(e.Type), "snapshot") {
+		delete(s.gaps, ch)
+	}
 	resync := ""
 	if e.Seq != nil {
 		last, held := s.lastSeq[ch]
-		if held && e.Type != "snapshot" && e.Type != "subscribed" && *e.Seq != last+1 {
+		// The source brought a removed fixture back (since 2026-12-16). A list gets it again in its fixture frame; a
+		// fixture channel holds nil, which deltas cannot merge into, so it needs its full state.
+		restored := e.Type == "restored" && strings.HasPrefix(ch, "fixture:")
+		missing := restored || s.gaps[ch] != nil || (held && *e.Seq != last+1)
+		if e.Type != "snapshot" && e.Type != "subscribed" && missing && s.needState(ch, last, held) {
 			resync = ch
 		}
 		s.lastSeq[ch] = *e.Seq
@@ -695,12 +744,6 @@ func (s *Stream) handle(msg []byte) (Frame, string) {
 			delete(s.lists[ch], *e.ID)
 		} else if strings.HasPrefix(ch, "fixture:") {
 			s.singles[ch] = nil
-		}
-	case "restored":
-		// The source brought a removed fixture back (since 2026-12-16). A list gets it again in its fixture frame; a
-		// fixture channel holds nil, which deltas cannot merge into, so it asks for a fresh snapshot.
-		if strings.HasPrefix(ch, "fixture:") {
-			resync = ch
 		}
 	case "delta":
 		var changes map[string]any
@@ -767,8 +810,9 @@ func (s *Stream) handle(msg []byte) (Frame, string) {
 			}
 		}
 	case "ball", "trackedEvent", "timelineEvent", "trackingStatus", "scoutSpots", "rallyEvent":
-		// tracking:{id} (2026-11-12).
-		if cur := s.singles[ch]; cur != nil {
+		// tracking:{id} (2026-11-12). Its lists are in arrival order: after a gap they wait for the full state (or
+		// the replay).
+		if cur := s.singles[ch]; cur != nil && s.gaps[ch] == nil {
 			var frame map[string]any
 			if json.Unmarshal(msg, &frame) == nil {
 				MergeTracking(cur, frame)

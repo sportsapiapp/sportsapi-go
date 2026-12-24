@@ -2,8 +2,8 @@ package cli
 
 import (
 	"encoding/json"
-	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 
@@ -164,20 +164,9 @@ func (a *App) operationCommand(op sportsapi.Operation) *cobra.Command {
 			} else {
 				rows = append(rows, dataRows(res.Body)...)
 			}
-			var env struct {
-				Meta struct {
-					Page        *int64 `json:"page"`
-					HasNextPage bool   `json:"hasNextPage"`
-				} `json:"meta"`
-			}
-			if err := json.Unmarshal(res.Body, &env); err != nil || !env.Meta.HasNextPage {
+			if !nextPage(op, params, res.Body) {
 				break
 			}
-			page := int64(n)
-			if env.Meta.Page != nil {
-				page = *env.Meta.Page
-			}
-			params["page"] = fmt.Sprint(page + 1)
 		}
 		if a.flags.raw {
 			return nil
@@ -185,6 +174,33 @@ func (a *App) operationCommand(op sportsapi.Operation) *cobra.Command {
 		return out.rows(rows)
 	}
 	return cmd
+}
+
+// nextPage points params at the page after the one body answers; false when it was the last. A meta.nextCursor is
+// followed instead of a page number (the server pins what it served), and a call never carries both.
+func nextPage(op sportsapi.Operation, params map[string]string, body []byte) bool {
+	var env struct {
+		Meta struct {
+			Page        *int64  `json:"page"`
+			HasNextPage bool    `json:"hasNextPage"`
+			NextCursor  *string `json:"nextCursor"`
+		} `json:"meta"`
+	}
+	if err := json.Unmarshal(body, &env); err != nil || !env.Meta.HasNextPage {
+		return false
+	}
+	if _, ok := op.Param("cursor"); ok && env.Meta.NextCursor != nil && *env.Meta.NextCursor != "" {
+		delete(params, "page")
+		params["cursor"] = *env.Meta.NextCursor
+		return true
+	}
+	page, _ := strconv.ParseInt(params["page"], 10, 64) // absent: the first page, 0
+	if env.Meta.Page != nil {
+		page = *env.Meta.Page
+	}
+	delete(params, "cursor")
+	params["page"] = strconv.FormatInt(page+1, 10)
+	return true
 }
 
 func firstSentence(s string) string {

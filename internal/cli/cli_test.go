@@ -185,6 +185,53 @@ func TestAllPages(t *testing.T) {
 	}
 }
 
+// The API takes page alone only with a sport: every sport's day is walked by meta.nextCursor (2026-12-24).
+func TestAllFollowsNextCursor(t *testing.T) {
+	var queries []string
+	srv := server(t, func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		queries = append(queries, "page="+q.Get("page")+" cursor="+q.Get("cursor"))
+		switch {
+		case q.Get("page") != "" && q.Get("page") != "0", q.Get("page") != "" && q.Get("cursor") != "":
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = io.WriteString(w, `{"error":{"code":"bad_request","message":"page needs sport"}}`)
+		case q.Get("cursor") == "":
+			_, _ = io.WriteString(w, `{"data":[{"id":1}],"meta":{"page":0,"hasNextPage":true,"nextCursor":"c1"}}`)
+		case q.Get("cursor") == "c1":
+			_, _ = io.WriteString(w, `{"data":[{"id":2}],"meta":{"page":1,"hasNextPage":true,"nextCursor":"c2"}}`)
+		default:
+			_, _ = io.WriteString(w, `{"data":[{"id":3}],"meta":{"page":2,"hasNextPage":false,"nextCursor":null}}`)
+		}
+	})
+	a, _ := testApp(t, srv, map[string]string{"SPORTSAPI_API_KEY": "k"})
+	for _, action := range []string{"list", "summary"} {
+		for _, start := range [][]string{nil, {"--page", "0"}} {
+			queries = nil
+			r := a.exec(append([]string{"fixtures", action, "2026-12-24", "--all", "-o", "jsonl"}, start...)...)
+			if r.code != 0 || r.stdout != "{\"id\":1}\n{\"id\":2}\n{\"id\":3}\n" || len(queries) != 3 || queries[2] != "page= cursor=c2" {
+				t.Errorf("%s %v: %+v %v", action, start, r, queries)
+			}
+		}
+	}
+}
+
+// --all from --page N goes on with N+1 also when the answer names no page.
+func TestAllFromAPage(t *testing.T) {
+	var pages []string
+	srv := server(t, func(w http.ResponseWriter, r *http.Request) {
+		pages = append(pages, r.URL.Query().Get("page"))
+		next := "true"
+		if len(pages) == 2 {
+			next = "false"
+		}
+		_, _ = io.WriteString(w, `{"data":[],"meta":{"hasNextPage":`+next+`}}`)
+	})
+	a, _ := testApp(t, srv, map[string]string{"SPORTSAPI_API_KEY": "k"})
+	if r := a.exec("teams", "fixtures", "42", "--all", "--page", "3"); r.code != 0 || strings.Join(pages, ",") != "3,4" {
+		t.Errorf("%+v pages %v", r, pages)
+	}
+}
+
 func TestLoginLogout(t *testing.T) {
 	srv := server(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer sk_good" {

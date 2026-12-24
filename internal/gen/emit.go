@@ -373,7 +373,7 @@ func (t *typer) emitOperation(op *Op, tag, action string) (string, error) {
 		if cursored {
 			// An operation with a cursor (fixtures.list, 2026-11-23): each next page follows meta.nextCursor, which pins
 			// what was served, instead of a page offset the server's list may have shifted under.
-			fmt.Fprintf(&b, "var cursor *string\nreturn pages(ctx, start, func(ctx context.Context, page int64) (%s, error) {\npp := p\nif cursor != nil {\npp.Page = nil\npp.Cursor = cursor\n} else {\npp.Page = &page\n}\nreturn s.%s(%s, &pp)\n}, func(m %s) bool {\ncursor = m.NextCursor\nreturn m.HasNextPage != nil && *m.HasNextPage\n})\n}\n", resp, act, strings.Join(callArgs, ", "), metaName)
+			fmt.Fprintf(&b, "return cursorPages(ctx, start, p.Cursor, func(ctx context.Context, page *int64, cursor *string) (%s, error) {\npp := p\npp.Page, pp.Cursor = page, cursor\nreturn s.%s(%s, &pp)\n}, func(m %s) (bool, *string) { return m.HasNextPage != nil && *m.HasNextPage, m.NextCursor })\n}\n", resp, act, strings.Join(callArgs, ", "), metaName)
 		} else {
 			fmt.Fprintf(&b, "return pages(ctx, start, func(ctx context.Context, page int64) (%s, error) {\npp := p\npp.Page = &page\nreturn s.%s(%s, &pp)\n}, func(m %s) bool { return m.HasNextPage != nil && *m.HasNextPage })\n}\n", resp, act, strings.Join(callArgs, ", "), metaName)
 		}
