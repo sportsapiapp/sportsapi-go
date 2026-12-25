@@ -185,6 +185,23 @@ func TestAllPages(t *testing.T) {
 	}
 }
 
+// A list the API cuts at its last page is not the whole list: --all says so on stderr (2026-12-24).
+func TestAllSaysTruncated(t *testing.T) {
+	end := `"truncated":true,"hint":"This is the last page served."`
+	srv := server(t, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, `{"data":[{"id":1}],"meta":{"page":50,"hasNextPage":false,`+end+`}}`)
+	})
+	a, _ := testApp(t, srv, map[string]string{"SPORTSAPI_API_KEY": "k"})
+	r := a.exec("teams", "fixtures", "42", "--all", "--page", "50", "-o", "jsonl")
+	if r.code != 0 || r.stdout != "{\"id\":1}\n" || !strings.Contains(r.stderr, "This is the last page served.") {
+		t.Errorf("%+v", r)
+	}
+	end = `"count":1`
+	if r = a.exec("teams", "fixtures", "42", "--all", "-o", "jsonl"); r.stderr != "" {
+		t.Errorf("a whole list warns: %+v", r)
+	}
+}
+
 // The API takes page alone only with a sport: every sport's day is walked by meta.nextCursor (2026-12-24).
 func TestAllFollowsNextCursor(t *testing.T) {
 	var queries []string

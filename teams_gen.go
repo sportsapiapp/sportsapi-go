@@ -15,6 +15,8 @@ type TeamsService struct{ c *Client }
 type TeamsGetMeta struct {
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // Get: Team profile.
@@ -31,8 +33,14 @@ type TeamsFixturesMeta struct {
 	Page        *int64  `json:"page,omitempty"`
 	Count       *int64  `json:"count,omitempty"`
 	HasNextPage *bool   `json:"hasNextPage,omitempty"`
+	// true on the last page served of a list that may go on after it: the list is not complete. Absent otherwise.
+	Truncated *bool `json:"truncated,omitempty"`
+	// With truncated: how to reach the rest.
+	Hint *string `json:"hint,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // TeamsFixturesParams are the parameters of Teams.Fixtures(): required ones are plain fields, optional ones pointers (Ptr).
@@ -88,6 +96,8 @@ type TeamsSquadMeta struct {
 	SupportStaff []SupportStaffMember `json:"supportStaff,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // Squad: The current squad.
@@ -102,9 +112,11 @@ type TeamsDepthChartMeta struct {
 	Count *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
-// DepthChart: The team’s depth chart as the source keeps it: ice hockey forward lines (left wing, centre, right wing 1–4), defence pairs, the goalies (1 = the starter) and the two power-play units; baseball’s rotation, bullpen, closer and fielding positions; basketball’s five positions (point guard … center, 1 = the starter). An empty list for teams it keeps none for. Since 2026-11-23 (basketball positions since 2026-12-03).
+// DepthChart: The team’s depth chart as the source keeps it: ice hockey forward lines (left wing, centre, right wing 1–4), defence pairs, the goalies (1 = the starter) and the two power-play units; baseball’s rotation, bullpen, closer and fielding positions; basketball’s five positions (point guard … center, 1 = the starter). An empty list for teams it keeps none for.
 //
 // GET /v2/teams/{id}/depth-chart (teams.depthChart).
 func (s *TeamsService) DepthChart(ctx context.Context, id int64) (*Response[[]DepthChartEntry, TeamsDepthChartMeta], error) {
@@ -118,6 +130,8 @@ type TeamsTransfersMeta struct {
 	HistoryFrom    *string `json:"historyFrom,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // Transfers: The team’s moves in and out (about the last year), newest first. Moves before the plan’s history are left out (meta.historyFrom).
@@ -134,6 +148,8 @@ type TeamsStatisticsMeta struct {
 	Type   *string `json:"type,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // TeamsStatisticsParams are the parameters of Teams.Statistics(): required ones are plain fields, optional ones pointers (Ptr).
@@ -169,6 +185,8 @@ type TeamsStatisticRanksMeta struct {
 	Type   *string `json:"type,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // TeamsStatisticRanksParams are the parameters of Teams.StatisticRanks(): required ones are plain fields, optional ones pointers (Ptr).
@@ -181,7 +199,7 @@ type TeamsStatisticRanksParams struct {
 	Type *string `json:"-"`
 }
 
-// StatisticRanks: Where the team’s season statistics rank among its league’s teams: per statistic the value, its rank on the total and per game (NBA, NFL, … where the source ranks them). Since 2026-11-20.
+// StatisticRanks: Where the team’s season statistics rank among its league’s teams: per statistic the value, its rank on the total and per game (NBA, NFL, … where the source ranks them).
 //
 // GET /v2/teams/{id}/statistics/ranks (teams.statisticRanks).
 func (s *TeamsService) StatisticRanks(ctx context.Context, id int64, params *TeamsStatisticRanksParams) (*Response[TeamStatisticRanks, TeamsStatisticRanksMeta], error) {
@@ -202,6 +220,8 @@ type TeamsLeaguesMeta struct {
 	Count *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // Leagues: Every competition the team has data in.
@@ -217,6 +237,8 @@ type TeamsTrophiesMeta struct {
 	TotalCount *int64 `json:"totalCount,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // Trophies: The team’s trophy cabinet: every competition won, how often and in which seasons (newest first).
@@ -233,6 +255,8 @@ type TeamsPositionHistoryMeta struct {
 	Count  *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // TeamsPositionHistoryParams are the parameters of Teams.PositionHistory(): required ones are plain fields, optional ones pointers (Ptr).
@@ -263,6 +287,8 @@ type TeamsGoalDistributionMeta struct {
 	Count  *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // TeamsGoalDistributionParams are the parameters of Teams.GoalDistribution(): required ones are plain fields, optional ones pointers (Ptr).
@@ -292,6 +318,8 @@ type TeamsYearStatisticsMeta struct {
 	Count *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // TeamsYearStatisticsParams are the parameters of Teams.YearStatistics(): required ones are plain fields, optional ones pointers (Ptr).
@@ -317,6 +345,8 @@ type TeamsGrandSlamsMeta struct {
 	Count *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // GrandSlams: A tennis player’s best round at each Grand Slam, year by year (the years the source lists).
@@ -332,6 +362,8 @@ type TeamsRaceCareerMeta struct {
 	HistoryFrom *string `json:"historyFrom,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // RaceCareer: Race sports: a driver’s or constructor’s career — totals (races, wins, podiums, poles, titles) and each series season with its championship place, points and figures, newest first. Seasons before the plan’s history are left out (meta.historyFrom).
@@ -346,6 +378,8 @@ type TeamsRaceSeasonsMeta struct {
 	Count *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // RaceSeasons: Race sports: every series season a driver or constructor raced in, newest first (constructors too, who have no /race-career). Pass a season id to /v2/teams/{id}/races.
@@ -362,6 +396,8 @@ type TeamsRacesMeta struct {
 	HistoryFrom *string `json:"historyFrom,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // TeamsRacesParams are the parameters of Teams.Races(): required ones are plain fields, optional ones pointers (Ptr).
@@ -387,6 +423,8 @@ type TeamsStatisticsSeasonsMeta struct {
 	Count *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // StatisticsSeasons: The leagues and seasons that have the team’s season statistics (/v2/teams/{id}/statistics), with the statistics types of each.
@@ -401,6 +439,8 @@ type TeamsTopPlayersSeasonsMeta struct {
 	Count *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // TopPlayersSeasons: The leagues and seasons that have the team’s squad statistics (/v2/teams/{id}/top-players), with the statistics types of each.
@@ -415,6 +455,8 @@ type TeamsStandingsSeasonsMeta struct {
 	Count *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // StandingsSeasons: The leagues and seasons in which the team has a table (/v2/leagues/{id}/standings); types is empty here.
@@ -429,6 +471,8 @@ type TeamsRankingsMeta struct {
 	Count *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // Rankings: Where a team or competitor stands in the ranking tables we serve (tennis: ATP / WTA and the live rankings, with the career high, and the UTR rating — `points` of a utr-men / utr-women row; national teams: FIFA, World Rugby; clubs: UEFA; fighters: UFC divisions). Empty when it is in none.
@@ -447,8 +491,14 @@ type TeamsTopPlayersMeta struct {
 	Page        *int64  `json:"page,omitempty"`
 	Count       *int64  `json:"count,omitempty"`
 	HasNextPage *bool   `json:"hasNextPage,omitempty"`
+	// true on the last page served of a list that may go on after it: the list is not complete. Absent otherwise.
+	Truncated *bool `json:"truncated,omitempty"`
+	// With truncated: how to reach the rest.
+	Hint *string `json:"hint,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // TeamsTopPlayersParams are the parameters of Teams.TopPlayers(): required ones are plain fields, optional ones pointers (Ptr).
@@ -459,7 +509,7 @@ type TeamsTopPlayersParams struct {
 	Season int64 `json:"-"`
 	// Statistics type (which ones a season has: /v2/players/{id}/seasons). Absent: the season’s default — overall, else regularSeason (NBA, NHL, …), else playoffs; the one used is in meta.type. mainDraw: a tennis tournament’s main draw without its qualifying. One of: overall, home, away, regularSeason, playoffs, mainDraw, top16, qualification.
 	Type *string `json:"-"`
-	// One leaderboard only (a `category` value of this season, e.g. goals); unknown → 400 listing them; a season without leaderboards → an empty list.
+	// One leaderboard only (a `category` value, e.g. goals). A leaderboard this season does not have → an empty list; a name no season has → 400 listing this season’s.
 	Category *string `json:"-"`
 	// Entries per leaderboard. Default 10.
 	Limit *int64 `json:"-"`
@@ -513,6 +563,8 @@ func (s *TeamsService) TopPlayersPages(ctx context.Context, id int64, params *Te
 type TeamsFeaturedFixtureMeta struct {
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // FeaturedFixture: The match the source features for a team — usually its next one (or the one in play). 404 no_data when it features none.
@@ -527,6 +579,8 @@ type TeamsVideosMeta struct {
 	Count *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // Videos: A team’s videos from official channels (match recaps, interviews), hosted by third parties (YouTube): link, title, host and thumbnail. Empty when there is none.
@@ -542,6 +596,8 @@ type TeamsPerformanceMeta struct {
 	HistoryFrom *string `json:"historyFrom,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // Performance: A team’s last matches (up to 10), oldest first, each with the source’s form score of the result — a form graph. Matches before the plan’s history are left out (meta.historyFrom).
@@ -556,6 +612,8 @@ type TeamsFeaturedPlayersMeta struct {
 	Count *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // FeaturedPlayers: The player the source features for each of a team’s coming matches, with the rating that earned it. Empty when there is none.
@@ -570,6 +628,8 @@ type TeamsRecentLeaguesMeta struct {
 	Count *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // RecentLeagues: Tennis: the tournaments a player played lately, latest first, with the round he reached and whether he won it.
@@ -583,6 +643,8 @@ func (s *TeamsService) RecentLeagues(ctx context.Context, id int64) (*Response[[
 type TeamsCareerStatisticsMeta struct {
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // CareerStatistics: An MMA fighter’s career statistics: strikes per round by target and position, takedowns and submissions per 15 minutes, time in position (404 no_data for anyone else). The career win-draw-loss record is TeamDetail.record.

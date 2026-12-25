@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.13.0 — 2026-12-25
+
+Regenerated from the API contract of 2026-12-25.
+
+- New operations: `GET /v2/key`.
+- New field `meta.ignoredParams` in the response of 195 operations.
+- New field `meta.truncated` in the response of 18 operations.
+- New field `meta.hint` in the response of 18 operations.
+- New fields: `FixturePatch.endTime`, `FixturePatch.scheduledEndTime`, `FixturePatch.season`, `FixturePatch.round`, `FixturePatch.stage`, `FixturePatch.tiesInRound`, `FixturePatch.playerOfTheMatch`, `FixturePatch.venue`, `FixturePatch.homeRanking`, `FixturePatch.awayRanking`, `FixturePatch.referee`, `FixturePatch.homeManager`, `FixturePatch.awayManager`, `FixturePatch.surface`, `FixturePatch.toss`, `FixturePatch.umpires`, `FixturePatch.tvUmpire`, `FixturePatch.aggregateWinner`, `FixturePatch.attendance`, `FixturePatch.bonus`, `FixturePatch.awarded`, `RallyPoint.type`, `RallyPoint.player`, `WeatherObservation.code`, `WeatherObservation.daylight`, `CoverageLeague.kind`, `CoverageLeague.path`, `Error.error.reason`, `Error.error.retryAfterSeconds`.
+- New types: `RallyPointType`, `KeyType`, `QuotaPeriod`, `KeyQuota`, `KeyTrial`, `KeyWebSocket`, `KeyInfo`.
+- Also added: parameter GET /v2/leagues/{id}/fixtures page: maximum 99 → 5999.
+- Documentation of 245 types and operations updated.
+
 ## 2.12.0 — 2026-12-24
 
 Regenerated from the API contract of 2026-12-24.

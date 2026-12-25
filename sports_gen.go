@@ -22,6 +22,8 @@ type SportsListMeta struct {
 	Count *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // List: Every sport with its display name, the endpoint family its data lives in (`kind`: fixtures, or races for motorsport and cycling) and its in-progress match count.
@@ -35,9 +37,11 @@ func (s *SportsService) List(ctx context.Context) (*Response[[]SportsListDataIte
 type SportsCoverageMeta struct {
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
-// Coverage: What the API covers, counted from our own data: entities with a SportsAPI id (leagues, teams, players, fixtures, …), each sport’s league directory (categories and leagues) and its headline competitions with how far back their seasons go. Totals are recounted hourly, the directories daily. Since 2026-11-12.
+// Coverage: What the API covers, counted from our own data: entities with a SportsAPI id (leagues, teams, players, fixtures, …), each sport’s league directory (categories and leagues) and its headline competitions with how far back their seasons go. For motorsport and cycling the headline ids are series ids (`kind: series`): use them with /v2/series/{id}, not as league=. Totals are recounted hourly, the directories daily.
 //
 // GET /v2/coverage (sports.coverage).
 func (s *SportsService) Coverage(ctx context.Context) (*Response[Coverage, SportsCoverageMeta], error) {

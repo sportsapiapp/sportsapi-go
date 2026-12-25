@@ -14,9 +14,11 @@ type AgenciesService struct{ c *Client }
 type AgenciesGetMeta struct {
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
-// Get: A player agency (football): contacts, players represented, their total market value, awards, its featured and in-form players, the contracts ending soonest and the latest moves. Agency ids come from /v2/search?type=agency. Since 2026-11-23.
+// Get: A player agency (football): contacts, players represented, their total market value, awards, its featured and in-form players, the contracts ending soonest and the latest moves. Agency ids come from /v2/search?type=agency.
 //
 // GET /v2/agencies/{id} (agencies.get).
 func (s *AgenciesService) Get(ctx context.Context, id int64) (*Response[AgencyDetail, AgenciesGetMeta], error) {
@@ -28,9 +30,11 @@ type AgenciesPlayersMeta struct {
 	Count *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
-// Players: The players an agency represents, with their teams and market values, most valuable first. Since 2026-11-23.
+// Players: The players an agency represents, with their teams and market values, most valuable first.
 //
 // GET /v2/agencies/{id}/players (agencies.players).
 func (s *AgenciesService) Players(ctx context.Context, id int64) (*Response[[]AgencyPlayer, AgenciesPlayersMeta], error) {
@@ -43,9 +47,11 @@ type AgenciesTransfersMeta struct {
 	HistoryFrom *string `json:"historyFrom,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
-// Transfers: The newest moves of an agency’s players, newest first, each with the list’s tag (fee, free transfer, loan, end of loan, free agent, undisclosed) and transfer window. Since 2026-11-23. Moves before the plan’s history are left out (meta.historyFrom).
+// Transfers: The newest moves of an agency’s players, newest first, each with the list’s tag (fee, free transfer, loan, end of loan, free agent, undisclosed) and transfer window. Moves before the plan’s history are left out (meta.historyFrom).
 //
 // GET /v2/agencies/{id}/transfers (agencies.transfers).
 func (s *AgenciesService) Transfers(ctx context.Context, id int64) (*Response[[]AgencyTransfer, AgenciesTransfersMeta], error) {
@@ -57,9 +63,11 @@ type AgenciesContractsMeta struct {
 	Count *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
-// Contracts: Every player an agency represents with his contract: its kind (dated, loan, free agent) and the day it ends, soonest first, the undated last. Since 2026-11-24.
+// Contracts: Every player an agency represents with his contract: its kind (dated, loan, free agent) and the day it ends, soonest first, the undated last.
 //
 // GET /v2/agencies/{id}/contracts (agencies.contracts).
 func (s *AgenciesService) Contracts(ctx context.Context, id int64) (*Response[[]AgencyContract, AgenciesContractsMeta], error) {
@@ -71,6 +79,8 @@ type AgenciesSeasonStatsMeta struct {
 	Count *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // AgenciesSeasonStatsParams are the parameters of Agencies.SeasonStats(): required ones are plain fields, optional ones pointers (Ptr).
@@ -79,7 +89,7 @@ type AgenciesSeasonStatsParams struct {
 	Scope *string `json:"-"`
 }
 
-// SeasonStats: An agency’s players this season with their appearances and average rating, for their clubs (scope=club) or their national teams (scope=national), best rating first. Since 2026-11-24.
+// SeasonStats: An agency’s players this season with their appearances and average rating, for their clubs (scope=club) or their national teams (scope=national), best rating first.
 //
 // GET /v2/agencies/{id}/season-stats (agencies.seasonStats).
 func (s *AgenciesService) SeasonStats(ctx context.Context, id int64, params *AgenciesSeasonStatsParams) (*Response[[]AgencySeasonPlayer, AgenciesSeasonStatsMeta], error) {

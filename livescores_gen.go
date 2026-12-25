@@ -18,6 +18,8 @@ type LivescoresListMeta struct {
 	FinishedCount *int64  `json:"finishedCount,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // LivescoresListParams are the parameters of Livescores.List(): required ones are plain fields, optional ones pointers (Ptr).
@@ -52,6 +54,8 @@ type LivescoresWireMeta struct {
 	Limit *int64  `json:"limit,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // LivescoresWireParams are the parameters of Livescores.Wire(): required ones are plain fields, optional ones pointers (Ptr).
@@ -66,7 +70,7 @@ type LivescoresWireParams struct {
 	Limit *int64 `json:"-"`
 }
 
-// Wire: The live wire: the moments of the `livescores` channel of the last 7 days — scores, red cards, kick-offs, new periods, breaks and full times, and the removal of a fixture the source deleted (kind removed, since 2026-12-14) — newest first, each with the score and status right after it and the sides’ names, so a ticker starts filled before the WebSocket sends anything. Since 2026-11-16. Business and Enterprise plans only.
+// Wire: The live wire: the moments of the `livescores` channel of the last 7 days — scores, red cards, kick-offs, new periods, breaks and full times, and the removal of a fixture the source deleted (kind removed) — newest first, each with the score and status right after it and the sides’ names, so a ticker starts filled before the WebSocket sends anything. Business and Enterprise plans only.
 //
 // GET /v2/livescores/wire (livescores.wire).
 func (s *LivescoresService) Wire(ctx context.Context, params *LivescoresWireParams) (*Response[[]LiveWireEvent, LivescoresWireMeta], error) {

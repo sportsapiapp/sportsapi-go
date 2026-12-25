@@ -16,6 +16,8 @@ type RankingsListMeta struct {
 	Count *int64  `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // RankingsListParams are the parameters of Rankings.List(): required ones are plain fields, optional ones pointers (Ptr).
@@ -45,6 +47,8 @@ type RankingsGetMeta struct {
 	Count     *int64  `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // Get: One ranking table, best first (refreshed daily). Unknown type → 404 not_found.

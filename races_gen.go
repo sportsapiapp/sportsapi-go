@@ -17,6 +17,8 @@ type RacesCalendarMeta struct {
 	Count *int64  `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // RacesCalendarParams are the parameters of Races.Calendar(): required ones are plain fields, optional ones pointers (Ptr).
@@ -46,11 +48,17 @@ type RacesListMeta struct {
 	Sport    *string `json:"sport,omitempty"`
 	Count    *int64  `json:"count,omitempty"`
 	Complete *bool   `json:"complete,omitempty"`
-	Tz       *string `json:"tz,omitempty"`
-	UtcFrom  *string `json:"utcFrom,omitempty"`
-	UtcTo    *string `json:"utcTo,omitempty"`
+	// true on the last page served of a list that may go on after it: the list is not complete. Absent otherwise.
+	Truncated *bool `json:"truncated,omitempty"`
+	// With truncated: how to reach the rest.
+	Hint    *string `json:"hint,omitempty"`
+	Tz      *string `json:"tz,omitempty"`
+	UtcFrom *string `json:"utcFrom,omitempty"`
+	UtcTo   *string `json:"utcTo,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // RacesListParams are the parameters of Races.List(): required ones are plain fields, optional ones pointers (Ptr).
@@ -59,7 +67,7 @@ type RacesListParams struct {
 	Date string `json:"-"`
 	// A race sport (kind "races" in /v2/sports). One of: motorsport, cycling. Required.
 	Sport string `json:"-"`
-	// Make `date` a local day: an IANA time zone name (America/New_York, Europe/London, Asia/Tokyo — preferred, it follows daylight saving, so a change day is 23 or 25 hours) or a fixed offset from -12:00 to +14:00 (+03:00, -05:00, +3, +0530; send + as %2B — unescaped it reads as a space, which is taken as +). The day is then [date 00:00, date+1 00:00) in that zone: the UTC days it overlaps are read and what starts in it kept; times stay UTC. meta echoes tz and the UTC bounds (utcFrom, utcTo). Absent: the UTC day. Since 2026-11-24.
+	// Make `date` a local day: an IANA time zone name (America/New_York, Europe/London, Asia/Tokyo — preferred, it follows daylight saving, so a change day is 23 or 25 hours) or a fixed offset from -12:00 to +14:00 (+03:00, -05:00, +3, +0530; send + as %2B — unescaped it reads as a space, which is taken as +). The day is then [date 00:00, date+1 00:00) in that zone: the UTC days it overlaps are read and what starts in it kept; times stay UTC. meta echoes tz and the UTC bounds (utcFrom, utcTo). Absent: the UTC day.
 	Tz *string `json:"-"`
 }
 
@@ -83,6 +91,8 @@ func (s *RacesService) List(ctx context.Context, params *RacesListParams) (*Resp
 type RacesGetMeta struct {
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // Get: One race: series, season, round, circuit, dates, status, winner (its sessions: /v2/races/{id}/sessions).
@@ -98,6 +108,8 @@ type RacesSessionsMeta struct {
 	Count *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // Sessions: The race’s sessions in start order (practice, qualifying with its parts, sprint, race; cycling stages).
@@ -114,6 +126,8 @@ type RacesResultsMeta struct {
 	Count   *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // RacesResultsParams are the parameters of Races.Results(): required ones are plain fields, optional ones pointers (Ptr).
@@ -122,7 +136,7 @@ type RacesResultsParams struct {
 	Session *int64 `json:"-"`
 }
 
-// Results: The race’s classification (motorsport: the main race; a cycling stage race: the general classification), or one session’s with session=, or one qualifying part’s (Q1, Q2 — a part id from RaceSession.parts). A knock-out qualifying the source keeps only per part (MotoGP) is ranked from its parts: the last part first (Q2: 1–12), then each earlier part’s riders who went out, in its order (since 2026-11-28; before, an empty list). While a session runs, its table is its running part’s live classification (positions, laps, times, gaps; since 2026-11-27).
+// Results: The race’s classification (motorsport: the main race; a cycling stage race: the general classification), or one session’s with session=, or one qualifying part’s (Q1, Q2 — a part id from RaceSession.parts). A knock-out qualifying the source keeps only per part (MotoGP) is ranked from its parts: the last part first (Q2: 1–12), then each earlier part’s riders who went out, in its order. While a session runs, its table is its running part’s live classification (positions, laps, times, gaps).
 //
 // GET /v2/races/{id}/results (races.results).
 func (s *RacesService) Results(ctx context.Context, id int64, params *RacesResultsParams) (*Response[[]RaceResult, RacesResultsMeta], error) {
@@ -143,6 +157,8 @@ type RacesLapsMeta struct {
 	Count   *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // RacesLapsParams are the parameters of Races.Laps(): required ones are plain fields, optional ones pointers (Ptr).
@@ -170,9 +186,11 @@ type RacesOddsMeta struct {
 	Count *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
-// Odds: Betting odds of a race weekend (motorsport): every outright market one bookmaker prices — race winner, winning constructor, podium, points finish, pole, fastest lap, fastest in each practice … — with opening and current prices. Empty when it prices none (most series, a race too far ahead or finished). Business and up. 18+ · Gamble responsibly. Since 2026-11-20. Business and Enterprise plans only.
+// Odds: Betting odds of a race weekend (motorsport): every outright market one bookmaker prices — race winner, winning constructor, podium, points finish, pole, fastest lap, fastest in each practice … — with opening and current prices. Empty when it prices none (most series, a race too far ahead or finished). Business and up. 18+ · Gamble responsibly. Business and Enterprise plans only.
 //
 // GET /v2/races/{id}/odds (races.odds).
 func (s *RacesService) Odds(ctx context.Context, id int64) (*Response[RaceOdds, RacesOddsMeta], error) {

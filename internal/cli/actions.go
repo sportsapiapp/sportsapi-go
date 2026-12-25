@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -165,6 +166,10 @@ func (a *App) operationCommand(op sportsapi.Operation) *cobra.Command {
 				rows = append(rows, dataRows(res.Body)...)
 			}
 			if !nextPage(op, params, res.Body) {
+				// A list cut at the last page the API serves is not the whole list; stdout stays rows only.
+				if hint := truncatedHint(res.Body); hint != "" {
+					_, _ = fmt.Fprintln(cmd.ErrOrStderr(), "warning: "+hint)
+				}
 				break
 			}
 		}
@@ -174,6 +179,20 @@ func (a *App) operationCommand(op sportsapi.Operation) *cobra.Command {
 		return out.rows(rows)
 	}
 	return cmd
+}
+
+// truncatedHint is the meta.hint of an answer that ends a list at a limit of the API (meta.truncated), else "".
+func truncatedHint(body []byte) string {
+	var env struct {
+		Meta struct {
+			Truncated bool   `json:"truncated"`
+			Hint      string `json:"hint"`
+		} `json:"meta"`
+	}
+	if err := json.Unmarshal(body, &env); err != nil || !env.Meta.Truncated {
+		return ""
+	}
+	return env.Meta.Hint
 }
 
 // nextPage points params at the page after the one body answers; false when it was the last. A meta.nextCursor is

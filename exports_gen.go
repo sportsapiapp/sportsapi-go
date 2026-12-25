@@ -37,6 +37,8 @@ type ExportsListMeta struct {
 	Count *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // List: Your last 20 bulk season exports, newest first (start one with POST /v2/exports { league, season, format: json | csv | parquet }). Business and Enterprise plans only.
@@ -73,6 +75,8 @@ type ExportsCreateData struct {
 type ExportsCreateMeta struct {
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // ExportsCreateParams are the parameters of Exports.Create(): required ones are plain fields, optional ones pointers (Ptr).
@@ -122,6 +126,8 @@ type ExportsGetData struct {
 type ExportsGetMeta struct {
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // Get: One bulk season export: poll until status is ready, then download its files (presigned links valid one hour; ask again for fresh ones). Kept 7 days. Business and Enterprise plans only.

@@ -18,8 +18,14 @@ type SearchQueryMeta struct {
 	Page        *int64  `json:"page,omitempty"`
 	Count       *int64  `json:"count,omitempty"`
 	HasNextPage *bool   `json:"hasNextPage,omitempty"`
+	// true on the last page served of a list that may go on after it: the list is not complete. Absent otherwise.
+	Truncated *bool `json:"truncated,omitempty"`
+	// With truncated: how to reach the rest.
+	Hint *string `json:"hint,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // SearchQueryParams are the parameters of Search.Query(): required ones are plain fields, optional ones pointers (Ptr).
@@ -28,7 +34,7 @@ type SearchQueryParams struct {
 	Q string `json:"-"`
 	// Only hits of this type, 20 a page. Without it: the mixed list, 20 a page. series reads the mixed list. player also lists individual-sport competitors (as type team), as the source’s player search does; team lists the teams, then the page’s individual competitors. venue and agency have their own searches (the mixed list has neither). One of: team, player, league, manager, referee, series, race, fixture, venue, agency.
 	Type *string `json:"-"`
-	// Page 0–50 (the mixed list pages too since 2026-11-23). Default 0.
+	// Page 0–50 (the mixed list pages too). Default 0.
 	Page *int64 `json:"-"`
 }
 

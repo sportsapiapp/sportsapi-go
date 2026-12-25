@@ -7,7 +7,7 @@ import (
 )
 
 // TestLive calls production (or SPORTSAPI_BASE_URL) with SPORTSAPI_API_KEY; skipped without a
-// key. A few calls of the key's quota. With SPORTSAPI_LIVE_STREAM=1 it also opens the stream
+// key. TESTS_MAY_REACH_HOSTS=api.sportsapi.app lets it out (internal/testnet). A few calls of the key's quota. With SPORTSAPI_LIVE_STREAM=1 it also opens the stream
 // (Business or Enterprise plan) for a snapshot.
 func TestLive(t *testing.T) {
 	if apiKeyFromEnv() == "" {

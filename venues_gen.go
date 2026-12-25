@@ -15,6 +15,8 @@ type VenuesService struct{ c *Client }
 type VenuesGetMeta struct {
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // Get: A stadium or arena: city, country, capacity, coordinates, photo, home teams and its record per sport. Venue ids are on fixtures (Fixture.venue), teams (TeamDetail.venue) and in search.
@@ -31,14 +33,20 @@ type VenuesFixturesMeta struct {
 	Page        *int64  `json:"page,omitempty"`
 	Count       *int64  `json:"count,omitempty"`
 	HasNextPage *bool   `json:"hasNextPage,omitempty"`
+	// true on the last page served of a list that may go on after it: the list is not complete. Absent otherwise.
+	Truncated *bool `json:"truncated,omitempty"`
+	// With truncated: how to reach the rest.
+	Hint        *string `json:"hint,omitempty"`
 	HistoryFrom *string `json:"historyFrom,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // VenuesFixturesParams are the parameters of Venues.Fixtures(): required ones are plain fields, optional ones pointers (Ptr).
 type VenuesFixturesParams struct {
-	// Sport slug (VenueProfile.sports). Absent: every sport played there (since 2026-11-23; meta.sport null). One of: football, tennis, basketball, ice-hockey, esports, volleyball, handball, baseball, american-football, rugby, cricket, mma, table-tennis, darts, snooker, futsal, badminton, waterpolo, cycling, motorsport, minifootball, floorball, bandy, padel, aussie-rules, beach-volley.
+	// Sport slug (VenueProfile.sports). Absent: every sport played there (meta.sport null). One of: football, tennis, basketball, ice-hockey, esports, volleyball, handball, baseball, american-football, rugby, cricket, mma, table-tennis, darts, snooker, futsal, badminton, waterpolo, cycling, motorsport, minifootball, floorball, bandy, padel, aussie-rules, beach-volley.
 	Sport *string `json:"-"`
 	// recent | upcoming (default upcoming). One of: recent, upcoming. Default upcoming.
 	Type *string `json:"-"`

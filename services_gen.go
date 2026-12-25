@@ -5,6 +5,7 @@ package sportsapi
 // services are the Client's operation groups, one per tag.
 type services struct {
 	Sports     *SportsService
+	Key        *KeyService
 	Livescores *LivescoresService
 	Fixtures   *FixturesService
 	Odds       *OddsService
@@ -29,6 +30,7 @@ type services struct {
 func newServices(c *Client) services {
 	return services{
 		Sports:     &SportsService{c: c},
+		Key:        &KeyService{c: c},
 		Livescores: &LivescoresService{c: c},
 		Fixtures:   &FixturesService{c: c},
 		Odds:       &OddsService{c: c},

@@ -17,6 +17,8 @@ type CategoriesListMeta struct {
 	Count *int64     `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // CategoriesListParams are the parameters of Categories.List(): required ones are plain fields, optional ones pointers (Ptr).
@@ -44,6 +46,8 @@ type CategoriesCalendarMeta struct {
 	Count    *int64  `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // CategoriesCalendarParams are the parameters of Categories.Calendar(): required ones are plain fields, optional ones pointers (Ptr).
@@ -54,7 +58,7 @@ type CategoriesCalendarParams struct {
 	Month string `json:"-"`
 }
 
-// Calendar: A tennis tour’s month: the tournaments in play during it (singles and doubles draws apart), each with its edition (season), first and last day, surface and the winner’s ranking points — next year’s editions as soon as the source schedules them, before the league’s season list has them. Tennis categories only (ATP, WTA, Challenger, ITF … from /v2/categories?sport=tennis); another category → 404 not_found. Since 2026-12-03.
+// Calendar: A tennis tour’s month: the tournaments in play during it (singles and doubles draws apart), each with its edition (season), first and last day, surface and the winner’s ranking points — next year’s editions as soon as the source schedules them, before the league’s season list has them. Tennis categories only (ATP, WTA, Challenger, ITF … from /v2/categories?sport=tennis); another category → 404 not_found.
 //
 // GET /v2/calendar (categories.calendar).
 func (s *CategoriesService) Calendar(ctx context.Context, params *CategoriesCalendarParams) (*Response[[]CalendarTournament, CategoriesCalendarMeta], error) {

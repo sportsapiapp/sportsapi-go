@@ -32,6 +32,9 @@ linters:
       - path: (^|/)env\.go$
         linters: [forbidigo]
         text: os\.Getenv
+      # Test helper: the exception for the live test, and the environment its own restart keeps.
+      - path: internal/testnet/
+        linters: [forbidigo]
       # The CLI opens the files its user names (the config file); the generator
       # reads the spec path it is given. That is their job, not an injection.
       - path: internal/(cli|gen)/

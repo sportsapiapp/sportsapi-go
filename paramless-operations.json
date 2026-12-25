@@ -44,6 +44,7 @@
     "fixtures.winProbability",
     "fixtures.winProbabilitySource",
     "fixtures.winningOdds",
+    "key.get",
     "leagues.awardTeam",
     "leagues.champions",
     "leagues.featuredFixtures",

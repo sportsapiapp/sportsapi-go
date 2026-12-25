@@ -20,6 +20,8 @@ type OddsListMeta struct {
 	UtcTo   *string `json:"utcTo,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // OddsListParams are the parameters of Odds.List(): required ones are plain fields, optional ones pointers (Ptr).
@@ -28,11 +30,11 @@ type OddsListParams struct {
 	Sport string `json:"-"`
 	// Day, YYYY-MM-DD (default today, UTC — in tz when given).
 	Date *string `json:"-"`
-	// Make `date` a local day: an IANA time zone name (America/New_York, Europe/London, Asia/Tokyo — preferred, it follows daylight saving, so a change day is 23 or 25 hours) or a fixed offset from -12:00 to +14:00 (+03:00, -05:00, +3, +0530; send + as %2B — unescaped it reads as a space, which is taken as +). The day is then [date 00:00, date+1 00:00) in that zone: the UTC days it overlaps are read and what starts in it kept; times stay UTC. meta echoes tz and the UTC bounds (utcFrom, utcTo). Absent: the UTC day. Since 2026-11-24.
+	// Make `date` a local day: an IANA time zone name (America/New_York, Europe/London, Asia/Tokyo — preferred, it follows daylight saving, so a change day is 23 or 25 hours) or a fixed offset from -12:00 to +14:00 (+03:00, -05:00, +3, +0530; send + as %2B — unescaped it reads as a space, which is taken as +). The day is then [date 00:00, date+1 00:00) in that zone: the UTC days it overlaps are read and what starts in it kept; times stay UTC. meta echoes tz and the UTC bounds (utcFrom, utcTo). Absent: the UTC day.
 	Tz *string `json:"-"`
 }
 
-// List: The main market (three-way result, else the winner) of every fixture of a sport the bookmaker prices that starts on the day (UTC, or the local day with tz). Since 2026-11-04. Business and Enterprise plans only.
+// List: The main market (three-way result, else the winner) of every fixture of a sport the bookmaker prices that starts on the day (UTC, or the local day with tz). Business and Enterprise plans only.
 //
 // GET /v2/odds (odds.list).
 func (s *OddsService) List(ctx context.Context, params *OddsListParams) (*Response[[]FeaturedOdds, OddsListMeta], error) {

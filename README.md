@@ -30,22 +30,38 @@ From source: `go build -o sportsapi ./cmd/sportsapi`.
 ## SDK
 
 ```go
-client := sportsapi.NewClient(sportsapi.WithAPIKey("sk_live_…")) // or SPORTSAPI_API_KEY
+package main
 
-live, err := client.Livescores.List(ctx, &sportsapi.LivescoresListParams{Sport: sportsapi.Ptr("football")})
-if err != nil {
-	log.Fatal(err)
-}
-for _, f := range live.Data {
-	// Nullable fields are pointers: a side not decided yet (a cup draw) is nil, a score before the start too.
-	if f.Home != nil && f.Away != nil && f.HomeScore.Current != nil && f.AwayScore.Current != nil {
-		fmt.Println(f.Home.Name, *f.HomeScore.Current, "-", *f.AwayScore.Current, f.Away.Name)
+import (
+	"context"
+	"fmt"
+	"log"
+
+	"github.com/sportsapiapp/sportsapi-go/v2"
+)
+
+func main() {
+	ctx := context.Background()
+	client := sportsapi.NewClient() // reads SPORTSAPI_API_KEY
+
+	live, err := client.Livescores.List(ctx, &sportsapi.LivescoresListParams{Sport: sportsapi.Ptr("football")})
+	if err != nil {
+		log.Fatal(err)
 	}
-}
+	for _, f := range live.Data {
+		// Nullable fields are pointers: a side not decided yet is nil, a score before the start too.
+		if f.Home != nil && f.Away != nil && f.HomeScore.Current != nil && f.AwayScore.Current != nil {
+			fmt.Println(f.Home.Name, *f.HomeScore.Current, "-", *f.AwayScore.Current, f.Away.Name)
+		}
+	}
 
-// Ids are SportsAPI's own: the Premier League is 195828, its 2026/27 season 200386, Arsenal 3758.
-lineups, err := client.Fixtures.Lineups(ctx, 201331)
-table, err := client.Leagues.Standings(ctx, 195828, &sportsapi.LeaguesStandingsParams{Season: 200386})
+	// The Premier League (195828) and its 2026/27 season (200386)
+	table, err := client.Leagues.Standings(ctx, 195828, &sportsapi.LeaguesStandingsParams{Season: 200386})
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(len(table.Data), "teams")
+}
 ```
 
 The package's `Example` functions (on [pkg.go.dev](https://pkg.go.dev/github.com/sportsapiapp/sportsapi-go/v2))
@@ -75,6 +91,9 @@ show each of these in full.
   }
   ```
 
+  It stops when `Meta.HasNextPage` is false. If the last page has `Meta.Truncated`, the list may go on past the
+  last page the API serves, and `Meta.Hint` says how to reach the rest.
+
 - `client.Call(ctx, op, map[string]string{…})` sends any operation of `sportsapi.Operations` by
   its id and returns the raw body.
 - `WithHTTPClient` takes your own `*http.Client` (a proxy, a custom dialer or TLS config); the
@@ -103,7 +122,8 @@ log.Println(s.Err()) // nil after Close or a canceled ctx
 ```
 
 The stream mints a ticket, subscribes, replays what it missed after a reconnect (`lastSeq`),
-resyncs a channel on a sequence gap and merges deltas into each channel's state
+resyncs a channel on a sequence gap (the state is right again; the lost frames themselves do
+not come) and merges deltas into each channel's state
 (`Fixtures`, `Fixture`, `Race`, `Odds` — markets merged by key, `Tracking` — `ball` frames appended,
 `trackedEvent` added by key, `timelineEvent` upserted or removed by key, `trackingStatus` applied; `State`). It reconnects by itself with backoff and ends only on
 `Close`, the context, a ticket refused for the account (401, 402 `free_trial_ended`, 403,

@@ -14,6 +14,8 @@ type PremiumService struct{ c *Client }
 type PremiumSportsMeta struct {
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // Sports: Every sport with premium odds and its counts of in-play events, pre-match events and outrights. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
@@ -30,13 +32,15 @@ type PremiumCompetitionsMeta struct {
 	NextCursor *string `json:"nextCursor,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // PremiumCompetitionsParams are the parameters of Premium.Competitions(): required ones are plain fields, optional ones pointers (Ptr).
 type PremiumCompetitionsParams struct {
 	// A premium odds sport slug (`slug` of GET /v2/premium-odds/sports, e.g. football, basketball, tennis). An open list. Required.
 	Sport string `json:"-"`
-	// A region as shown (e.g. England).
+	// A region as shown. No competition has one today, so any value returns an empty list.
 	Region *string `json:"-"`
 	// The previous page’s meta.nextCursor.
 	Cursor *string `json:"-"`
@@ -69,6 +73,8 @@ func (s *PremiumService) Competitions(ctx context.Context, params *PremiumCompet
 type PremiumCompetitionMeta struct {
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // Competition: One premium odds competition. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
@@ -86,6 +92,8 @@ type PremiumEventsMeta struct {
 	HistoryFrom *string `json:"historyFrom,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // PremiumEventsParams are the parameters of Premium.Events(): required ones are plain fields, optional ones pointers (Ptr).
@@ -104,7 +112,7 @@ type PremiumEventsParams struct {
 	To *string `json:"-"`
 	// Only events changed since (ISO 8601); a fixture link change (`fixtureId`, `sidesSwapped`) counts.
 	UpdatedSince *string `json:"-"`
-	// A name search (since 2026-12-21; e.g. arsenal): events whose home team, away team, event name or competition name contains it, ignoring case and accents. 2–100 characters after whitespace is collapsed; combinable with every other filter.
+	// A name search (e.g. arsenal): events whose home team, away team, event name or competition name contains it, ignoring case and accents. 2–100 characters after whitespace is collapsed; combinable with every other filter.
 	Q *string `json:"-"`
 	// The previous page’s meta.nextCursor.
 	Cursor *string `json:"-"`
@@ -158,6 +166,8 @@ type PremiumLiveEventsMeta struct {
 	Count *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // PremiumLiveEventsParams are the parameters of Premium.LiveEvents(): required ones are plain fields, optional ones pointers (Ptr).
@@ -184,6 +194,8 @@ func (s *PremiumService) LiveEvents(ctx context.Context, params *PremiumLiveEven
 type PremiumEventMeta struct {
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // Event: One premium odds event. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
@@ -197,13 +209,15 @@ func (s *PremiumService) Event(ctx context.Context, id int64) (*Response[Premium
 type PremiumEventMarketsMeta struct {
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // PremiumEventMarketsParams are the parameters of Premium.EventMarkets(): required ones are plain fields, optional ones pointers (Ptr).
 type PremiumEventMarketsParams struct {
 	// prematch or inplay. One of: prematch, inplay.
 	Phase *string `json:"-"`
-	// A market group as shown.
+	// A market group as shown. No market has one today, so any value returns an empty list.
 	Group *string `json:"-"`
 	// A market type id (GET /v2/premium-odds/market-types).
 	Type *int64 `json:"-"`
@@ -233,6 +247,8 @@ func (s *PremiumService) EventMarkets(ctx context.Context, id int64, params *Pre
 type PremiumEventMarketMeta struct {
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // EventMarket: One premium odds market of an event. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
@@ -250,6 +266,8 @@ type PremiumEventHistoryMeta struct {
 	ArchivedBefore *string `json:"archivedBefore,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // PremiumEventHistoryParams are the parameters of Premium.EventHistory(): required ones are plain fields, optional ones pointers (Ptr).
@@ -296,6 +314,8 @@ func (s *PremiumService) EventHistory(ctx context.Context, id int64, params *Pre
 type PremiumEventResultMeta struct {
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // EventResult: The last state of an event that left play: its final status text and score; settlements when the source publishes them. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
@@ -309,6 +329,8 @@ func (s *PremiumService) EventResult(ctx context.Context, id int64) (*Response[P
 type PremiumFixtureMarketsMeta struct {
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // FixtureMarkets: The premium odds markets of one of our fixtures, by exact odds references (404 `no_premium_event` when none is linked). Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
@@ -322,6 +344,8 @@ func (s *PremiumService) FixtureMarkets(ctx context.Context, id int64) (*Respons
 type PremiumMarketTypesMeta struct {
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // PremiumMarketTypesParams are the parameters of Premium.MarketTypes(): required ones are plain fields, optional ones pointers (Ptr).
@@ -349,6 +373,8 @@ type PremiumResultsMeta struct {
 	NextCursor *string `json:"nextCursor,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // PremiumResultsParams are the parameters of Premium.Results(): required ones are plain fields, optional ones pointers (Ptr).
@@ -363,7 +389,7 @@ type PremiumResultsParams struct {
 	Limit *int64 `json:"-"`
 }
 
-// Results: The results of the premium odds events that ended on one UTC day, by cursor. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
+// Results: The results of the premium odds events that ended on one UTC day, by cursor. Not available yet: the list is empty today. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
 //
 // GET /v2/premium-odds/results (premium.results).
 func (s *PremiumService) Results(ctx context.Context, params *PremiumResultsParams) (*Response[[]PremiumEventResult, PremiumResultsMeta], error) {
@@ -392,6 +418,8 @@ type PremiumOutrightsMeta struct {
 	HistoryFrom *string `json:"historyFrom,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // PremiumOutrightsParams are the parameters of Premium.Outrights(): required ones are plain fields, optional ones pointers (Ptr).
@@ -433,6 +461,8 @@ func (s *PremiumService) Outrights(ctx context.Context, params *PremiumOutrights
 type PremiumOutrightMeta struct {
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // Outright: One premium odds outright with its markets. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
@@ -447,6 +477,8 @@ type PremiumRacingMeetingsMeta struct {
 	Count *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // PremiumRacingMeetingsParams are the parameters of Premium.RacingMeetings(): required ones are plain fields, optional ones pointers (Ptr).
@@ -455,7 +487,7 @@ type PremiumRacingMeetingsParams struct {
 	Sport string `json:"-"`
 	// A UTC day, YYYY-MM-DD. Required.
 	Date string `json:"-"`
-	// A region as shown.
+	// A region as shown. No meeting has one today, so any value returns an empty list.
 	Region *string `json:"-"`
 }
 
@@ -479,6 +511,8 @@ func (s *PremiumService) RacingMeetings(ctx context.Context, params *PremiumRaci
 type PremiumRacingMeetingMeta struct {
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // RacingMeeting: One racing meeting with its races. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
@@ -493,6 +527,8 @@ type PremiumNextRacesMeta struct {
 	Count *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // PremiumNextRacesParams are the parameters of Premium.NextRaces(): required ones are plain fields, optional ones pointers (Ptr).
@@ -524,6 +560,8 @@ func (s *PremiumService) NextRaces(ctx context.Context, params *PremiumNextRaces
 type PremiumRaceMeta struct {
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // Race: One race card: runners, markets and status. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
@@ -537,6 +575,8 @@ func (s *PremiumService) Race(ctx context.Context, id int64) (*Response[PremiumR
 type PremiumRaceResultMeta struct {
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // RaceResult: A race’s placings and published dividends. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
@@ -553,6 +593,8 @@ type PremiumRaceResultsMeta struct {
 	NextCursor *string `json:"nextCursor,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // PremiumRaceResultsParams are the parameters of Premium.RaceResults(): required ones are plain fields, optional ones pointers (Ptr).
@@ -567,7 +609,7 @@ type PremiumRaceResultsParams struct {
 	Limit *int64 `json:"-"`
 }
 
-// RaceResults: The race results of one UTC day, by cursor. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
+// RaceResults: The race results of one UTC day, by cursor. Not available yet: the list is empty today. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.
 //
 // GET /v2/premium-odds/racing/results (premium.raceResults).
 func (s *PremiumService) RaceResults(ctx context.Context, params *PremiumRaceResultsParams) (*Response[[]PremiumRaceResult, PremiumRaceResultsMeta], error) {
@@ -594,6 +636,8 @@ type PremiumAntepostMeta struct {
 	HistoryFrom *string `json:"historyFrom,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // PremiumAntepostParams are the parameters of Premium.Antepost(): required ones are plain fields, optional ones pointers (Ptr).

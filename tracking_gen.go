@@ -15,9 +15,11 @@ type TrackingService struct{ c *Client }
 type TrackingGetMeta struct {
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
-// Get: What tracking data a fixture has — football (live ball track, post-match events with positions and passes), tennis (live ball track and tracked events, every serve and point), basketball (post-match events, shot locations), ice hockey (the match timeline) — with its coordinate frame, whether the match is over and its post-match data read, and the counts. 404 no_data for a fixture the source does not track or has recorded nothing of yet. startedAt is the fixture’s start. Live: the tracking:{id} WebSocket channel. History from 2026-11-07; since 2026-11-12. Enterprise plan only.
+// Get: What tracking data a fixture has — football (live ball track, post-match events with positions and passes), tennis (live ball track and tracked events, every serve and point), basketball (post-match events, shot locations), ice hockey (the match timeline) — with its coordinate frame, whether the match is over and its post-match data read, and the counts. 404 no_data for a fixture the source does not track or has recorded nothing of yet. startedAt is the fixture’s start. Live: the tracking:{id} WebSocket channel. History starts on 7 November 2026. Enterprise plan only.
 //
 // GET /v2/fixtures/{id}/tracking (tracking.get).
 func (s *TrackingService) Get(ctx context.Context, id int64) (*Response[TrackingSummary, TrackingGetMeta], error) {
@@ -31,6 +33,8 @@ type TrackingBallMeta struct {
 	Next        *string `json:"next,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // TrackingBallParams are the parameters of Tracking.Ball(): required ones are plain fields, optional ones pointers (Ptr).
@@ -41,7 +45,7 @@ type TrackingBallParams struct {
 	Limit *int64 `json:"-"`
 }
 
-// Ball: The live ball track (football, tennis; basketball: the scout’s ball spots, since 2026-12-11), oldest first: a page of frames after `since`; the next page: since = meta.next. Empty for a fixture without one. Since 2026-11-12. Enterprise plan only.
+// Ball: The live ball track (football, tennis; basketball: the scout’s ball spots), oldest first: a page of frames after `since`; the next page: since = meta.next. Empty for a fixture without one. Enterprise plan only.
 //
 // GET /v2/fixtures/{id}/tracking/ball (tracking.ball).
 func (s *TrackingService) Ball(ctx context.Context, id int64, params *TrackingBallParams) (*Response[[]BallFrame, TrackingBallMeta], error) {
@@ -65,6 +69,8 @@ type TrackingSpotsMeta struct {
 	Next        *string `json:"next,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // TrackingSpotsParams are the parameters of Tracking.Spots(): required ones are plain fields, optional ones pointers (Ptr).
@@ -75,7 +81,7 @@ type TrackingSpotsParams struct {
 	Limit *int64 `json:"-"`
 }
 
-// Spots: Ice hockey: the scout’s last puck spots as sets (up to 4 spots each, newest first, with the side), oldest set first: a page of sets after `since`; the next page: since = meta.next. A set every second or two of play on the matches whose scout spots the puck; the spots carry no time of their own — not a track. Empty for a fixture without them. Since 2026-12-11. Enterprise plan only.
+// Spots: Ice hockey: the scout’s last puck spots as sets (up to 4 spots each, newest first, with the side), oldest set first: a page of sets after `since`; the next page: since = meta.next. A set every second or two of play on the matches whose scout spots the puck; the spots carry no time of their own — not a track. Empty for a fixture without them. Enterprise plan only.
 //
 // GET /v2/fixtures/{id}/tracking/spots (tracking.spots).
 func (s *TrackingService) Spots(ctx context.Context, id int64, params *TrackingSpotsParams) (*Response[[]ScoutSpots, TrackingSpotsMeta], error) {
@@ -99,6 +105,8 @@ type TrackingRallyMeta struct {
 	Next        *string `json:"next,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // TrackingRallyParams are the parameters of Tracking.Rally(): required ones are plain fields, optional ones pointers (Ptr).
@@ -109,7 +117,7 @@ type TrackingRallyParams struct {
 	Limit *int64 `json:"-"`
 }
 
-// Rally: Table tennis: the rally events — each serve, bounce of the ball on the table, net, let and rally end, with both players’ positions — oldest first, on the table’s frame with home at x = 0 in every game: a page of events after `since`; the next page: since = meta.next. About one a second in play on the matches whose tracker draws the rally. Empty for a fixture without them. Since 2026-12-12. Enterprise plan only.
+// Rally: Table tennis: the rally events — each serve, bounce of the ball on the table, net, let and rally end, with both players’ positions — oldest first, on the table’s frame with home at x = 0 in every game: a page of events after `since`; the next page: since = meta.next. About one a second in play on the matches whose tracker draws the rally. Empty for a fixture without them. Enterprise plan only.
 //
 // GET /v2/fixtures/{id}/tracking/rally (tracking.rally).
 func (s *TrackingService) Rally(ctx context.Context, id int64, params *TrackingRallyParams) (*Response[[]RallyEvent, TrackingRallyMeta], error) {
@@ -132,21 +140,27 @@ type TrackingEventsMeta struct {
 	Count       *int64 `json:"count,omitempty"`
 	Total       *int64 `json:"total,omitempty"`
 	HasNextPage *bool  `json:"hasNextPage,omitempty"`
+	// true on the last page served of a list that may go on after it: the list is not complete. Absent otherwise.
+	Truncated *bool `json:"truncated,omitempty"`
+	// With truncated: how to reach the rest.
+	Hint *string `json:"hint,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // TrackingEventsParams are the parameters of Tracking.Events(): required ones are plain fields, optional ones pointers (Ptr).
 type TrackingEventsParams struct {
 	// Only this event type (camelCase, e.g. pass, attemptAtGoal, point, threePointer).
 	Type *string `json:"-"`
-	// Only events after this instant (ISO-8601, any offset; exclusive).
+	// Only events whose `at` is after this instant (ISO-8601, any offset; exclusive). A football event recorded late can be added with an earlier `at`: when you poll, go back ten minutes from your newest `at` and skip the keys you have, and read the whole list once `complete` is true.
 	Since *string `json:"-"`
 	// Page 0–999 of the filtered list. Default 0.
 	Page *int64 `json:"-"`
 }
 
-// Events: Tracked events with positions (football, tennis, basketball) in play order, 1000 a page, optionally one type and after an instant. Empty for a fixture without them. Since 2026-11-12. Enterprise plan only.
+// Events: Tracked events with positions (football, tennis, basketball) in play order, 1000 a page, optionally one type and after an instant. Empty for a fixture without them. Enterprise plan only.
 //
 // GET /v2/fixtures/{id}/tracking/events (tracking.events).
 func (s *TrackingService) Events(ctx context.Context, id int64, params *TrackingEventsParams) (*Response[[]TrackedEvent, TrackingEventsMeta], error) {
@@ -188,15 +202,17 @@ type TrackingTimelineMeta struct {
 	Count *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // TrackingTimelineParams are the parameters of Tracking.Timeline(): required ones are plain fields, optional ones pointers (Ptr).
 type TrackingTimelineParams struct {
-	// Only these event types, comma-separated (up to 20; e.g. matchSituation,possession or goal,card). Without it: every type except football’s matchSituation and possession, which are served only when named here (since 2026-12-20).
+	// Only these event types, comma-separated (up to 20; e.g. matchSituation,possession or goal,card). Without it: every type except football’s matchSituation and possession, which are served only when named here.
 	Types *string `json:"-"`
 }
 
-// Timeline: The match timeline (basketball, ice hockey, darts; football and tennis since 2026-11-23, recorded live only): shots with their location, saves, penalties, goals, set pieces and periods, oldest first; withdrawn events left out. Football’s state events (matchSituation, possession; about 20 a minute in play) only when named in `types` (since 2026-12-20). Empty for a fixture without one. Since 2026-11-12. Enterprise plan only.
+// Timeline: The match timeline (basketball, ice hockey, darts; football, tennis: recorded live only): shots with their location, saves, penalties, goals, set pieces and periods, oldest first; withdrawn events left out. Football’s state events (matchSituation, possession; about 20 a minute in play) only when named in `types`. Empty for a fixture without one. Enterprise plan only.
 //
 // GET /v2/fixtures/{id}/tracking/timeline (tracking.timeline).
 //

@@ -16,6 +16,8 @@ type SeriesListMeta struct {
 	Count    *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // SeriesListParams are the parameters of Series.List(): required ones are plain fields, optional ones pointers (Ptr).
@@ -40,6 +42,8 @@ func (s *SeriesService) List(ctx context.Context, params *SeriesListParams) (*Re
 type SeriesGetMeta struct {
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // Get: A racing series.
@@ -54,6 +58,8 @@ type SeriesSeasonsMeta struct {
 	Count *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // Seasons: The series’ seasons, newest first.
@@ -70,6 +76,8 @@ type SeriesRacesMeta struct {
 	HistoryFrom *string `json:"historyFrom,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // SeriesRacesParams are the parameters of Series.Races(): required ones are plain fields, optional ones pointers (Ptr).
@@ -99,6 +107,8 @@ type SeriesRaceStandingsMeta struct {
 	Count  *int64  `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // SeriesRaceStandingsParams are the parameters of Series.RaceStandings(): required ones are plain fields, optional ones pointers (Ptr).
@@ -134,6 +144,8 @@ type SeriesStandingsMeta struct {
 	FiguresSource *string `json:"figuresSource,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // SeriesStandingsParams are the parameters of Series.Standings(): required ones are plain fields, optional ones pointers (Ptr).
@@ -168,6 +180,8 @@ type SeriesOddsMeta struct {
 	Count  *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
 // SeriesOddsParams are the parameters of Series.Odds(): required ones are plain fields, optional ones pointers (Ptr).
@@ -178,7 +192,7 @@ type SeriesOddsParams struct {
 	Team *int64 `json:"-"`
 }
 
-// Odds: Outright betting odds of a series season (motorsport): who wins the drivers’ (`champion`) and the constructors’ (`championConstructor`) championship, one bookmaker’s opening and current prices. team= keeps one driver’s or constructor’s own choice (a driver / team page). Empty when it prices none (most series, cycling, a finished season). Business and up. 18+ · Gamble responsibly. Since 2026-12-15. Business and Enterprise plans only.
+// Odds: Outright betting odds of a series season (motorsport): who wins the drivers’ (`champion`) and the constructors’ (`championConstructor`) championship, one bookmaker’s opening and current prices. team= keeps one driver’s or constructor’s own choice (a driver / team page). Empty when it prices none (most series, cycling, a finished season). Business and up. 18+ · Gamble responsibly. Business and Enterprise plans only.
 //
 // GET /v2/series/{id}/odds (series.odds).
 func (s *SeriesService) Odds(ctx context.Context, id int64, params *SeriesOddsParams) (*Response[SeriesOdds, SeriesOddsMeta], error) {
