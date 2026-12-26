@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.13.1 — 2026-12-26
+
+Regenerated from the API contract of 2026-12-25.
+
+- Documentation of 3 types and operations updated.
+
 ## 2.13.0 — 2026-12-25
 
 Regenerated from the API contract of 2026-12-25.
