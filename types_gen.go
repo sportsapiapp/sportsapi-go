@@ -339,7 +339,7 @@ type Clock struct {
 	OvertimeLengthSeconds *float64 `json:"overtimeLengthSeconds"`
 	// Number of regulation periods (combat sports: scheduled rounds).
 	PeriodCount *int64 `json:"periodCount"`
-	// When the most recent completed period ended — during a break (half-time, between periods) the moment the break began, so its length is now − lastPeriodEndedAt. Football-style running clocks; for bandy (fixed 2×45), rugby, ice hockey and handball — whose source moves the period start to the break’s start and sends no period end — the break’s start, null again once play resumes. Null when the source sends none (before the first break, other sports, some older data).
+	// When the most recent completed period ended — during a break (half-time, between periods) the moment the break began, so its length is now − lastPeriodEndedAt. Football-style running clocks; for bandy (fixed 2×45), rugby, ice hockey and handball — whose source moves the period start to the break’s start and sends no period end — the break’s start, null again once play resumes. Null when the source sends none (before the first break, other sports, some older data), and while a period is in play when the source’s period end is later than periodStartedAt, so periodStartedAt − lastPeriodEndedAt is never negative then.
 	LastPeriodEndedAt *string `json:"lastPeriodEndedAt"`
 }
 
@@ -423,7 +423,7 @@ type FightResult struct {
 	RoundTimeSeconds *int64 `json:"roundTimeSeconds"`
 }
 
-// Referee: The match referee (cricket: the match referee), with the career totals the source keeps — divide by `games` for a per-match rate.
+// Referee: The match referee (cricket: the match referee), with the career totals the source keeps — divide by `games` for a per-match rate. The totals are those of the moment we last read the fixture: a finished fixture keeps them, so they can be behind `/v2/referees/{id}`, which has the newest.
 type Referee struct {
 	// Our referee id.
 	ID int64 `json:"id"`
@@ -629,7 +629,7 @@ type MatchFormat struct {
 	BestOfGames *int64 `json:"bestOfGames"`
 	// Esports: the side that starts the series one game (map) up — the upper-bracket finalist of a double-elimination grand final. Its ScoreSide.current counts that game, not in `periods` (a best-of-5 grand final won 3-0 from two maps played). Null when neither side has one, for other sports, and on some older fixtures.
 	GameAdvantage *Side `json:"gameAdvantage"`
-	// MMA: the rounds the bout is scheduled for (3, or 5 for a main event or title fight; a boxing bout the source files under MMA up to 12), as the source gives it for the bout — before, during and after it. Null when the source does not give it, for other sports, and on some older fixtures.
+	// MMA: the rounds the bout is scheduled for (3, or 5 for a main event or title fight; a boxing bout the source files under MMA up to 12), as the source gives it for the bout — before, during and after it. Null when the source does not give it or gives fewer rounds than the bout lasted, for other sports, and on some older fixtures.
 	ScheduledRounds *int64 `json:"scheduledRounds"`
 	// Esports: what ScoreSide.periods hold, as the source covers this match — gamesWon (1 / 0 per game) or inGame (rounds per Counter-Strike map, kills per Dota 2 / League of Legends game). The coverage decides it, not the title: a Dota 2 group stage can be gamesWon and its playoffs inGame. Null for darts, when the source does not say, and on some older fixtures.
 	PeriodScores *EsportsPeriodScores `json:"periodScores"`
@@ -668,7 +668,7 @@ type Fixture struct {
 	Status Status `json:"status"`
 	// Start time: the scheduled start, replaced by the recorded kick-off once the source records it (the live feed sends it a few minutes after the start). When the source keeps a scheduled start in the future while its own clock shows the first period already under way, the first period’s start is served instead, in play and after the match. The same value on every endpoint and in WebSocket deltas.
 	StartTime *string `json:"startTime"`
-	// The final whistle; it is null when the source did not follow the match live, and whether a match is over is told by status, never by endTime. The value is our own record of the finish when we followed the match live, else the source’s last change of it when that lies within a plausible match length of the start (from the sport’s periods and their length, or its usual length for set-based sports); a cricket match’s as the source records it. Padel: only our own record of the finish (the source’s change times are batched hourly), else null. Never sooner after startTime than the playing time the source states (durations.totalSeconds) in padel, basketball and ice hockey: such an end is null. Football: null when the source never put the match into a half: it closes such a match by itself 150 minutes after the start, or when the result is entered, and neither is the final whistle. In every sport with a fixed playing time: null when the result was entered within minutes of the match being put in play. `updatedAt` still says when the match was closed or its result entered. null until the match is over, or when the end cannot be told for sure.
+	// The final whistle; it is null when the source did not follow the match live, and whether a match is over is told by status, never by endTime. The value is our own record of the finish when we followed the match live, else the source’s last change of it when that lies within a plausible match length of the start (from the sport’s periods and their length, or its usual length for set-based sports). Cricket: null when the result was entered after the match instead of followed live, or when the source’s last change lies further from the start than the format allows (told from the innings; a multi-day match ends during a day’s play). Padel: only our own record of the finish (the source’s change times are batched hourly), else null. Never sooner after startTime than the playing time the source states (durations.totalSeconds) in padel, basketball and ice hockey: such an end is null. Football: null when the source never put the match into a half: it closes such a match by itself 150 minutes after the start, or when the result is entered, and neither is the final whistle. In every sport with a fixed playing time: null when the result was entered within minutes of the match being put in play. `updatedAt` still says when the match was closed or its result entered. null until the match is over, or when the end cannot be told for sure.
 	EndTime *string `json:"endTime"`
 	// When the result last changed: the score (homeScore / awayScore `current` and `periods`), status (type or code), winner or result note — a goal, a new period, a game, leg or point won inside a set (the set sports’ period scores), a Counter-Strike round — not a Dota 2 or League of Legends kill (their periods count kills; the end of a game moves it through `current`), the final, a postponement, or a correction made after the final at any time. A re-read of the match with nothing of these changed does not move it. A fixture first seen settled (finished, postponed, …) takes the moment the source last changed the copy we hold, or its end when that is later. It does not depend on endTime: a match closed or given its result without a final whistle (endTime null) has its updatedAt all the same, and an endTime added or removed later does not move it. The value stays, however old the match. null for a fixture not started whose status has not changed, and for a settled one the source dates nowhere. List the fixtures changed since a moment with /v2/fixtures/changed.
 	UpdatedAt *string `json:"updatedAt"`
@@ -712,7 +712,7 @@ type Fixture struct {
 	AwayMembers []TeamRef `json:"awayMembers"`
 	HomeScore   ScoreSide `json:"homeScore"`
 	AwayScore   ScoreSide `json:"awayScore"`
-	// Null until status.type is finished, and for a fight ruled a no contest (`fightResult.method` noContest). A match finished on penalties: the shoot-out winner, whatever the source says (on a second leg the source names the side that won the 90 minutes). Named from the score when the source leaves it out, or calls a match draw in a sport that cannot draw (regular time or overtime finishes; not cricket).
+	// Null until status.type is finished, and for a fight ruled a no contest (`fightResult.method` noContest). It can also stay null for up to 75 minutes after a fight whose two sides were exchanged once it was over, while it is not certain who won. A match finished on penalties: the shoot-out winner, whatever the source says, on a second leg too. One exception: a bonus shoot-out, played after a single match that already had a winner (some friendlies and invitation cups), does not change it, so 2-3 with a shoot-out of 5-4 is `away`; nor does a shoot-out before an awarded result (`awarded`), whose score decides. Named from the score when the source leaves it out, or calls a match draw in a sport that cannot draw (regular time or overtime finishes; not cricket).
 	Winner *Winner `json:"winner"`
 	// Venue, when known (often null in lower tiers). Filled on /fixtures/{id} and, when the source lists it, in date lists; the source’s round, team, player and live lists carry no venue, so null there means "not included", not "unknown" — read /fixtures/{id} for it.
 	Venue *Venue `json:"venue"`
@@ -756,7 +756,7 @@ type Fixture struct {
 	Surface *Surface `json:"surface"`
 	// Tennis: singles, doubles or team (a tie between nations), on every fixture endpoint, list and WebSocket snapshot; null when the source says neither. Table tennis: doubles when both sides are pairs, else null. Null for other sports.
 	Discipline *MatchDiscipline `json:"discipline"`
-	// Cricket: the toss, once made. Filled on /fixtures/{id}; null for other sports.
+	// Cricket: the toss, once made. Filled on /fixtures/{id}, on /livescores and WebSocket snapshots for a match in play, and on fixture lists where we hold the match’s own detail; null for other sports.
 	Toss *CricketToss `json:"toss"`
 	// Cricket: the on-field umpires as the source names them (often with a country code: "Asif Yaqoob (PAK)"); null when not listed and for other sports.
 	Umpires []string `json:"umpires"`
@@ -892,7 +892,7 @@ type FixturePatchClock struct {
 	OvertimeLengthSeconds *float64 `json:"overtimeLengthSeconds,omitempty"`
 	// Number of regulation periods (combat sports: scheduled rounds).
 	PeriodCount *int64 `json:"periodCount,omitempty"`
-	// When the most recent completed period ended — during a break (half-time, between periods) the moment the break began, so its length is now − lastPeriodEndedAt. Football-style running clocks; for bandy (fixed 2×45), rugby, ice hockey and handball — whose source moves the period start to the break’s start and sends no period end — the break’s start, null again once play resumes. Null when the source sends none (before the first break, other sports, some older data).
+	// When the most recent completed period ended — during a break (half-time, between periods) the moment the break began, so its length is now − lastPeriodEndedAt. Football-style running clocks; for bandy (fixed 2×45), rugby, ice hockey and handball — whose source moves the period start to the break’s start and sends no period end — the break’s start, null again once play resumes. Null when the source sends none (before the first break, other sports, some older data), and while a period is in play when the source’s period end is later than periodStartedAt, so periodStartedAt − lastPeriodEndedAt is never negative then.
 	LastPeriodEndedAt *string `json:"lastPeriodEndedAt,omitempty"`
 }
 
@@ -1006,32 +1006,54 @@ type FixturePatch struct {
 	PlayerOfTheMatch *PlayerRef `json:"playerOfTheMatch,omitempty"`
 	// The venue, sent whole when it changed.
 	Venue *Venue `json:"venue,omitempty"`
-	// The home side’s ranking listed with the fixture, when it changed.
+	// The home side’s ranking listed with the fixture, when it changed. Also with `home`, when the sides changed.
 	HomeRanking *int64 `json:"homeRanking,omitempty"`
-	// The away side’s ranking listed with the fixture, when it changed.
+	// The away side’s ranking listed with the fixture, when it changed. Also with `home`, when the sides changed.
 	AwayRanking *int64 `json:"awayRanking,omitempty"`
 	// The referee, sent whole when named or changed (the counts of the referee’s matches and cards included).
 	Referee *Referee `json:"referee,omitempty"`
-	// The home side’s manager, sent whole when it changed.
+	// The home side’s manager, sent whole when it changed. Also with `home`, when the sides changed.
 	HomeManager *ManagerRef `json:"homeManager,omitempty"`
-	// The away side’s manager, sent whole when it changed.
+	// The away side’s manager, sent whole when it changed. Also with `home`, when the sides changed.
 	AwayManager *ManagerRef `json:"awayManager,omitempty"`
 	// Tennis: the court surface, sent whole when it changed.
 	Surface *Surface `json:"surface,omitempty"`
-	// Cricket: the toss, sent whole once made.
+	// Cricket: the toss, sent whole once made. Also with `home`, when the sides changed.
 	Toss *CricketToss `json:"toss,omitempty"`
 	// Cricket: the on-field umpires, the whole list when it changed.
 	Umpires []string `json:"umpires,omitempty"`
 	// Cricket: the TV (third) umpire, when named or changed.
 	TvUmpire *string `json:"tvUmpire,omitempty"`
-	// Second leg: the side that went through, once the source or the score says it.
+	// Second leg: the side that went through, once the source or the score says it. Also with `home`, when the sides changed.
 	AggregateWinner *Side `json:"aggregateWinner,omitempty"`
 	// Spectators, once the source reports them (often after the finish).
 	Attendance *int64 `json:"attendance,omitempty"`
-	// Basketball: which sides are in the bonus, sent whole when a read of the game in play finds it changed; null = no longer in play.
+	// Basketball: which sides are in the bonus, sent whole when a read of the game in play finds it changed; null = no longer in play. Also with `home`, when the sides changed.
 	Bonus *BasketballBonus `json:"bonus,omitempty"`
 	// The result was awarded, not played out (see Fixture.awarded), or no longer is.
 	Awarded *bool `json:"awarded,omitempty"`
+	// The sides changed: the two teams (or fighters) are listed the other way round, one was replaced, or an undecided one is known now. `home` and `away` then come together, each whole, with every field that says home or away (both scores, winner, server, records, members, …) for the new sides in the same patch, so the ordinary deep merge is all a client needs. Cricket: a delta never names an innings to drop. When a side now has fewer innings than you hold, the whole match follows: a snapshot on fixture:{id}; on the lists a `fixture` frame comes in place of the delta. After a webhook, read GET /v2/fixtures/{id}. Absent = the sides are as you hold them.
+	Home *TeamRef `json:"home,omitempty"`
+	// The away side, always together with `home`.
+	Away *TeamRef `json:"away,omitempty"`
+	// With `home`: the slot label of an undecided side.
+	HomePlaceholder *string `json:"homePlaceholder,omitempty"`
+	// With `home`: like homePlaceholder.
+	AwayPlaceholder *string `json:"awayPlaceholder,omitempty"`
+	// With `home`: the home side’s record.
+	HomeRecord *SeasonRecord `json:"homeRecord,omitempty"`
+	// With `home`: the away side’s record.
+	AwayRecord *SeasonRecord `json:"awayRecord,omitempty"`
+	// With `home`: the home side’s seed.
+	HomeSeed *string `json:"homeSeed,omitempty"`
+	// With `home`: the away side’s seed.
+	AwaySeed *string `json:"awaySeed,omitempty"`
+	// With `home`: the home fighter’s current division rank.
+	HomeCurrentRanking *int64 `json:"homeCurrentRanking,omitempty"`
+	// With `home`: the away fighter’s current division rank.
+	AwayCurrentRanking *int64 `json:"awayCurrentRanking,omitempty"`
+	// With `home`: the match format (its gameAdvantage names a side).
+	MatchFormat *MatchFormat `json:"matchFormat,omitempty"`
 }
 
 // LiveWireKind: What happened at a live-wire moment. One moment has one kind, the first that applies in this order: score, redCard, finished, break, kickoff, period (removed is a moment of its own).
@@ -1606,7 +1628,7 @@ type Incident struct {
 	AddedMinute *int64 `json:"addedMinute"`
 	// Match clock in seconds, when the source gives it: on every row in ice hockey, basketball, handball and rugby; football only on period rows.
 	Second *int64 `json:"second"`
-	// The period it happened in. Period rows: the period that ended, or the one being played for a live row (football FT → period2, basketball FT → period4, ET → extra2, PEN → penalties). Other rows: the period between the period rows around it (the source’s own value when it gives one); shoot-out kicks: penalties. Null only when it cannot be told (no period row yet and the sport’s period length unknown).
+	// The period it happened in. Period rows: the period that ended, or the one being played for a live row (football FT → period2, basketball FT → period4, ET → extra2, PEN → penalties). Extra time has one row for both halves: extra2, also while the first half is played. Other rows: the period between the period rows around it (the source’s own value when it gives one); shoot-out kicks: penalties. Null only when it cannot be told (no period row yet and the sport’s period length unknown).
 	Period *PeriodKey `json:"period"`
 	// The player: scorer, booked player, penalised player, VAR subject, shoot-out taker.
 	Player *PlayerRef `json:"player"`
@@ -1644,11 +1666,11 @@ type Incident struct {
 	HomeScore *float64 `json:"homeScore"`
 	// Running away score after the incident (sets won on set sports’ period rows).
 	AwayScore *float64 `json:"awayScore"`
-	// period rows: the scoreboard label ("HT", "FT", "Q4", "3rd period", "Overtime", "PEN"). Display only.
+	// period rows: the scoreboard label ("HT", "FT", "Q4", "3rd Period", "Overtime", "PEN"). Display only.
 	Text *string `json:"text"`
 	// card: the reason ("Foul", "Violent conduct"); suspension: the infraction ("Holding"); missed penalty: how ("Goalkeeper save", "Off target").
 	Reason *string `json:"reason"`
-	// period rows: true for the source’s marker of the period still being played (its label, e.g. "2nd quarter", "1st half"; minute = the minute that period ends; the score so far) — replaced by the row of that period’s end when it ends. false on every other row. Rally sports (volleyball, table tennis, badminton, …) list no live set row: their set rows carry sets won.
+	// period rows: true for the source’s marker of the period still being played (its label, e.g. "2nd quarter", "First half"; minute = the minute that period ends; the score so far) — replaced by the row of that period’s end when it ends. false on every other row. Rally sports (volleyball, table tennis, badminton, …) list no live set row: their set rows carry sets won.
 	Live bool `json:"live"`
 	// card: the card was rescinded later.
 	Rescinded *bool `json:"rescinded"`
@@ -3716,7 +3738,7 @@ type StandingsRow struct {
 	Played *int64 `json:"played"`
 	// Wins (all wins, overtime ones included).
 	Wins *int64 `json:"wins"`
-	// Draws. Null in sports whose tables have no draws column (basketball, baseball, volleyball, most ice hockey and esports tables, …) — "no draws column", not "none yet"; the source’s figures in any sport whose season’s tables count a draw (an esports group stage where a 1–1 series is a draw, NCAA ice hockey ties); a number in football, futsal, handball, rugby, American football, cricket, water polo and the other sports that keep one. Where the source sends no draws column, the games played that no win, loss, overtime or shoot-out column counts (0 when a shoot-out settles every level game).
+	// Draws. Null in sports whose tables have no draws column (basketball, baseball, volleyball, most ice hockey and esports tables, …) — "no draws column", not "none yet"; the source’s figures in any sport whose season’s tables count a draw (an esports group stage where a 1–1 series is a draw, NCAA ice hockey ties); a number in football, futsal, handball, rugby, American football, cricket, water polo and the other sports that keep one. Where the source sends no draws column, the games played that no win, loss, overtime or shoot-out column counts (0 when a shoot-out settles every level game); null where a later round’s table also counts games of another table, so that number would be no draws.
 	Draws *int64 `json:"draws"`
 	// Losses (all, overtime and shoot-out losses included): wins + draws + losses = played. Where the source counts only regulation losses and lists the overtime losses apart (the NHL’s 2013/14–2020/21 tables), we add them.
 	Losses *int64 `json:"losses"`
@@ -4175,6 +4197,66 @@ type TeamOfTheWeek struct {
 	Players []TeamOfTheWeekPlayer `json:"players"`
 }
 
+// WeeklyPerformerCategoryName: The statistic a round’s best players are listed by.
+type WeeklyPerformerCategoryName string
+
+// WeeklyPerformerCategoryName values.
+const (
+	WeeklyPerformerCategoryNamePassingYards   WeeklyPerformerCategoryName = "passingYards"
+	WeeklyPerformerCategoryNameRushingYards   WeeklyPerformerCategoryName = "rushingYards"
+	WeeklyPerformerCategoryNameReceivingYards WeeklyPerformerCategoryName = "receivingYards"
+	WeeklyPerformerCategoryNameTouchdowns     WeeklyPerformerCategoryName = "touchdowns"
+	WeeklyPerformerCategoryNameSacks          WeeklyPerformerCategoryName = "sacks"
+	WeeklyPerformerCategoryNameTackles        WeeklyPerformerCategoryName = "tackles"
+)
+
+// WeeklyPerformerRound: A round of a season that has weekly performers.
+type WeeklyPerformerRound struct {
+	// The round’s number, as in /v2/leagues/{id}/rounds. Pass it as `round` to /v2/leagues/{id}/weekly-performers.
+	Number int64 `json:"number"`
+	// The round’s name, when it has one; null for a numbered week.
+	Name *string `json:"name"`
+	// Tells rounds with the same number apart. Pass it with `round` when it is set.
+	Slug *string `json:"slug"`
+	// Start of the round’s first match.
+	StartTime *string `json:"startTime"`
+	// True for the round you get when you name none.
+	Current bool `json:"current"`
+}
+
+// WeeklyPerformer: One of the best players of a round in one statistic.
+type WeeklyPerformer struct {
+	Player PlayerRef `json:"player"`
+	// The team he played for in that match.
+	Team *TeamRef `json:"team"`
+	// The other team of the match.
+	Opponent *TeamRef `json:"opponent"`
+	// The player’s position, a code of the sport.
+	Position *Position `json:"position"`
+	// His figure in the list’s statistic, in that one match.
+	Value float64 `json:"value"`
+	// The figures behind it, under the keys of the player statistics in /v2/fixtures/{id}/lineups: passingCompletions, passingAttempts, passingTouchdowns, passingInterceptions, rushingAttempts, rushingTouchdowns, receivingReceptions, receivingTouchdowns. Two more are keys of this list only: returnTouchdowns, all touchdowns on returns, and defensiveSoloTackles, his solo tackles (the lineups have the combined and the assisted ones). A figure of 0 is left out. Empty for sacks.
+	Statistics map[string]float64 `json:"statistics"`
+	// The match (our fixture id).
+	FixtureID *int64 `json:"fixtureId"`
+}
+
+// WeeklyPerformerCategory: The best players of a round in one statistic.
+type WeeklyPerformerCategory struct {
+	// The statistic.
+	Category WeeklyPerformerCategoryName `json:"category"`
+	// The best players, best first, at most 10.
+	Performers []WeeklyPerformer `json:"performers"`
+}
+
+// WeeklyPerformers: The best players of one round of a league season, per statistic.
+type WeeklyPerformers struct {
+	// The round.
+	Round WeeklyPerformerRound `json:"round"`
+	// One list per statistic. A statistic nobody has a figure in yet is left out.
+	Categories []WeeklyPerformerCategory `json:"categories"`
+}
+
 // AttributeOverview: A player’s attribute ratings (the source’s own model, 0–100) — outfield players have attacking / technical / tactical / defending / creativity, goalkeepers saves / anticipation / ballDistribution / aerial / tactical; the keys of the other kind are null.
 type AttributeOverview struct {
 	// 0 = the current rating, 1 = a year earlier, and so on.
@@ -4450,7 +4532,7 @@ type TopPlayerEntry struct {
 
 // TopPlayersCategory: A season leaderboard.
 type TopPlayersCategory struct {
-	// The leaderboard, e.g. averageRating, goals, expectedGoals (football), points, rebounds (basketball), points, savePercentage (ice hockey). The same as `statistic` except football `mostConceded` / `leastConceded` (goalkeepers by goals conceded, most / least first). American football `defensiveTotalTackles` ranks SOLO tackles (the source’s name; the total is `defensiveCombineTackles`).
+	// The leaderboard, e.g. averageRating, goals, expectedGoals (football), points, rebounds (basketball), points, savePercentage (ice hockey). The same as `statistic` except football `mostConceded` / `leastConceded` (goalkeepers by goals conceded, most / least first). American football `defensiveTotalTackles` ranks SOLO tackles (the source’s name; the total is `defensiveCombineTackles`) per appearance, the one American football leaderboard not ordered by its value.
 	Category string `json:"category"`
 	// The key in each entry’s `statistics` the leaderboard ranks (its value is the entry’s `value`, a season total). The order is the source’s: a counting statistic is usually ranked PER APPEARANCE (value ÷ appearances — NBA points 104 in 3 games above 115 in 4), a rating or a share by its value; read the order, not `value`, as the rank.
 	Statistic string           `json:"statistic"`
@@ -4791,6 +4873,8 @@ type SeasonInfo struct {
 	PrizeMoney *Money `json:"prizeMoney"`
 	// Esports: the tier the source grades the tournament with, a lowercase letter ("s" the highest, then "a", "b", "c" …); null for other sports or when ungraded.
 	Tier *string `json:"tier"`
+	// The team that won the season, where the source names one (esports tournaments: PGL Major → FURIA) and the season’s own final in /v2/leagues/{id}/cup-trees has the same winner; null when the two differ, when there is no bracket, before the final is decided, and for seasons the source names no winner for. Also null on a season we read before we served it, until it is read again.
+	TitleHolder *TeamRef `json:"titleHolder"`
 }
 
 // PlayerLeagueSeasonsSeasonsItem is generated from the API's schema.
@@ -4864,7 +4948,7 @@ type PlayerFixture struct {
 	Status Status `json:"status"`
 	// Start time: the scheduled start, replaced by the recorded kick-off once the source records it (the live feed sends it a few minutes after the start). When the source keeps a scheduled start in the future while its own clock shows the first period already under way, the first period’s start is served instead, in play and after the match. The same value on every endpoint and in WebSocket deltas.
 	StartTime *string `json:"startTime"`
-	// The final whistle; it is null when the source did not follow the match live, and whether a match is over is told by status, never by endTime. The value is our own record of the finish when we followed the match live, else the source’s last change of it when that lies within a plausible match length of the start (from the sport’s periods and their length, or its usual length for set-based sports); a cricket match’s as the source records it. Padel: only our own record of the finish (the source’s change times are batched hourly), else null. Never sooner after startTime than the playing time the source states (durations.totalSeconds) in padel, basketball and ice hockey: such an end is null. Football: null when the source never put the match into a half: it closes such a match by itself 150 minutes after the start, or when the result is entered, and neither is the final whistle. In every sport with a fixed playing time: null when the result was entered within minutes of the match being put in play. `updatedAt` still says when the match was closed or its result entered. null until the match is over, or when the end cannot be told for sure.
+	// The final whistle; it is null when the source did not follow the match live, and whether a match is over is told by status, never by endTime. The value is our own record of the finish when we followed the match live, else the source’s last change of it when that lies within a plausible match length of the start (from the sport’s periods and their length, or its usual length for set-based sports). Cricket: null when the result was entered after the match instead of followed live, or when the source’s last change lies further from the start than the format allows (told from the innings; a multi-day match ends during a day’s play). Padel: only our own record of the finish (the source’s change times are batched hourly), else null. Never sooner after startTime than the playing time the source states (durations.totalSeconds) in padel, basketball and ice hockey: such an end is null. Football: null when the source never put the match into a half: it closes such a match by itself 150 minutes after the start, or when the result is entered, and neither is the final whistle. In every sport with a fixed playing time: null when the result was entered within minutes of the match being put in play. `updatedAt` still says when the match was closed or its result entered. null until the match is over, or when the end cannot be told for sure.
 	EndTime *string `json:"endTime"`
 	// When the result last changed: the score (homeScore / awayScore `current` and `periods`), status (type or code), winner or result note — a goal, a new period, a game, leg or point won inside a set (the set sports’ period scores), a Counter-Strike round — not a Dota 2 or League of Legends kill (their periods count kills; the end of a game moves it through `current`), the final, a postponement, or a correction made after the final at any time. A re-read of the match with nothing of these changed does not move it. A fixture first seen settled (finished, postponed, …) takes the moment the source last changed the copy we hold, or its end when that is later. It does not depend on endTime: a match closed or given its result without a final whistle (endTime null) has its updatedAt all the same, and an endTime added or removed later does not move it. The value stays, however old the match. null for a fixture not started whose status has not changed, and for a settled one the source dates nowhere. List the fixtures changed since a moment with /v2/fixtures/changed.
 	UpdatedAt *string `json:"updatedAt"`
@@ -4908,7 +4992,7 @@ type PlayerFixture struct {
 	AwayMembers []TeamRef `json:"awayMembers"`
 	HomeScore   ScoreSide `json:"homeScore"`
 	AwayScore   ScoreSide `json:"awayScore"`
-	// Null until status.type is finished, and for a fight ruled a no contest (`fightResult.method` noContest). A match finished on penalties: the shoot-out winner, whatever the source says (on a second leg the source names the side that won the 90 minutes). Named from the score when the source leaves it out, or calls a match draw in a sport that cannot draw (regular time or overtime finishes; not cricket).
+	// Null until status.type is finished, and for a fight ruled a no contest (`fightResult.method` noContest). It can also stay null for up to 75 minutes after a fight whose two sides were exchanged once it was over, while it is not certain who won. A match finished on penalties: the shoot-out winner, whatever the source says, on a second leg too. One exception: a bonus shoot-out, played after a single match that already had a winner (some friendlies and invitation cups), does not change it, so 2-3 with a shoot-out of 5-4 is `away`; nor does a shoot-out before an awarded result (`awarded`), whose score decides. Named from the score when the source leaves it out, or calls a match draw in a sport that cannot draw (regular time or overtime finishes; not cricket).
 	Winner *Winner `json:"winner"`
 	// Venue, when known (often null in lower tiers). Filled on /fixtures/{id} and, when the source lists it, in date lists; the source’s round, team, player and live lists carry no venue, so null there means "not included", not "unknown" — read /fixtures/{id} for it.
 	Venue *Venue `json:"venue"`
@@ -4952,7 +5036,7 @@ type PlayerFixture struct {
 	Surface *Surface `json:"surface"`
 	// Tennis: singles, doubles or team (a tie between nations), on every fixture endpoint, list and WebSocket snapshot; null when the source says neither. Table tennis: doubles when both sides are pairs, else null. Null for other sports.
 	Discipline *MatchDiscipline `json:"discipline"`
-	// Cricket: the toss, once made. Filled on /fixtures/{id}; null for other sports.
+	// Cricket: the toss, once made. Filled on /fixtures/{id}, on /livescores and WebSocket snapshots for a match in play, and on fixture lists where we hold the match’s own detail; null for other sports.
 	Toss *CricketToss `json:"toss"`
 	// Cricket: the on-field umpires as the source names them (often with a country code: "Asif Yaqoob (PAK)"); null when not listed and for other sports.
 	Umpires []string `json:"umpires"`
@@ -5148,14 +5232,14 @@ type OddsChoice struct {
 	Fractional *string `json:"fractional"`
 	// Current price, decimal (= 1 + fractional; the total returned per unit staked), rounded to 2 decimals. null with `fractional`.
 	Decimal *float64 `json:"decimal"`
-	// The price when the market opened, fractional. null when the source’s value is ambiguous (its answers give two different opening prices for the market’s choices and nothing shows which is right, or something has shown both), or when it gives none.
+	// The price when the market opened, fractional. null when the source’s value is ambiguous (its answers give two different opening prices for the market’s choices and nothing shows which is right, or something has shown both), when it gives none, or on a line we added from the bookmaker’s live prices (in play in basketball and ice hockey: `Odds.markets`) until our next full read of the odds lists that line too.
 	OpeningFractional *string `json:"openingFractional"`
 	// The price when the market opened, decimal. null with `openingFractional`.
 	OpeningDecimal *float64   `json:"openingDecimal"`
 	Change         OddsChange `json:"change"`
-	// After settlement: whether this choice won — true when it pays back more than its stake (`settlement` win or halfWin), false otherwise (lose, halfLose, push, void: a draw-no-bet draw is false on both choices). null before, and where nobody settles the market (see the market’s `settledBy`).
+	// After settlement: whether this choice won — true when it pays back more than its stake (`settlement` win or halfWin), false otherwise (lose, halfLose, push, void: a draw-no-bet draw is false on both choices). Never false on every choice without a `settlement` that says why: a market whose winner is not stated yet is not settled. null before settlement, and where nobody settles the market (see the market’s `settledBy`).
 	Winning *bool `json:"winning"`
-	// After settlement, how the choice ended for a bet on it: win, lose, push (a whole line landed exactly, stake back), void (the market’s rule cancels it, stake back), halfWin / halfLose (a quarter line: half the stake settled, half pushed). null before settlement, where nobody settles the market, and on a market the bookmaker settled where its flags alone cannot tell (a quarter line, or no choice flagged as won) and our final result does not agree with every flag.
+	// After settlement, how the choice ended for a bet on it: win, lose, push (a whole line landed exactly, stake back), void (the market’s rule cancels it, stake back), halfWin / halfLose (a quarter line: half the stake settled, half pushed). null before settlement, where nobody settles the market, and on a quarter line the bookmaker settled when our final result does not agree with its flags. When the bookmaker names no winner, every choice is void or push only where our data of the match shows that the stakes go back: draw no bet on a draw, a whole line hit exactly, a level first half in basketball, a tie in rugby or American football and a canceled match (both some hours after the start). A match postponed, interrupted or abandoned is not settled. Any other market without a winner is not settled, for good when none is ever named (often after a retirement or a walkover): a refund by the bookmaker is not always marked here.
 	Settlement *OddsSettlement `json:"settlement"`
 	// The odds source’s own selection references, keyed by source. Absent when no source gives one, on some older odds, and on widget keys and the AI chat (API keys of Business and Enterprise only).
 	Refs *OddsChoiceRefs `json:"refs,omitempty"`
@@ -5163,7 +5247,7 @@ type OddsChoice struct {
 
 // OddsMarket: One betting market of a fixture.
 type OddsMarket struct {
-	// Stable key of the market within its fixture: `kind`, then `:period` when not the whole match, then `:line` when it has one, then `:live` for an in-play market ("result", "result:half1", "totalGoals:2.5", "asianHandicap:-1.25", "winner:live"); `other` markets add the label ("other:corners-1x2"); `#2`, `#3` for further markets with the same key. In play the bookmaker lists the in-play market next to the closed pre-match one, hence `:live`. A moved line is a new key (the old one is removed). Merge WebSocket `odds` frames by it.
+	// Stable key of the market within its fixture: `kind`, then `:period` when not the whole match, then `:line` when it has one, then `:live` for an in-play market ("result", "result:half1", "totalGoals:2.5", "asianHandicap:-1.25", "winner:live"); `other` markets add the label ("other:corners-1x2"); `#2`, `#3` for further markets with the same key. In play the bookmaker lists the in-play market next to the closed pre-match one, hence `:live`. A moved line is a new key. The market at the old line can stay listed (in play in basketball and ice hockey `suspended`, see there), and its key is the same if the bookmaker returns to that line; delete a market only when a frame’s `removed` names its key. Merge WebSocket `odds` frames by it.
 	Key  string         `json:"key"`
 	Kind OddsMarketKind `json:"kind"`
 	// The bookmaker’s name for the market ("Full time", "Match goals", "Asian handicap").
@@ -5174,11 +5258,11 @@ type OddsMarket struct {
 	Line *float64 `json:"line"`
 	// In-play prices (true once the match is under way and the bookmaker trades it live). false: prices from before the match. Once the match is in play they are its closing prices: they stay readable, and the market is `suspended` until it has a result.
 	Live bool `json:"live"`
-	// Trading suspended (after a goal, a red card, a VAR check …): the prices shown cannot be taken. In Standard odds, suspensions arrive late and short ones may not appear at all; a basketball match’s live markets are suspended while its status.phase is awaitingResult. For live suspension status, use Premium Odds. Once a match is in play, a market with prices from before the match (`live` false) is always suspended until it has a result, after the final whistle too, also where the bookmaker offers no in-play prices. If the result never comes, it stays suspended, also when the match is canceled or abandoned after it was in play. If the match is interrupted, postponed, canceled before the start or not started after all, it is as the bookmaker has it.
+	// Trading suspended (after a goal, a red card, a VAR check …): the prices shown cannot be taken. In play in basketball and ice hockey, while the bookmaker’s live prices reach us, suspensions are shown as soon as we receive them, and a market at a line the bookmaker has left is suspended until it returns to that line. In every other case suspensions arrive late and short ones may not appear at all. Do not take a market as open for betting on this field alone. A basketball match’s live markets are suspended while its status.phase is awaitingResult. Once a match is in play, a market with prices from before the match (`live` false) is always suspended until it has a result, after the final whistle too, also where the bookmaker offers no in-play prices. If the result never comes, it stays suspended, also when the match is canceled or abandoned after it was in play. While a match that has been in play is interrupted, suspended or due to continue another day, it stays suspended too; only a market whose every price the bookmaker set anew during the stop is open, until play goes on. If the match is postponed or canceled before the start, or not started after all, it is as the bookmaker has it. An in-play over / under market whose `line` the count has passed (over 2.5 at 3-0) is suspended too, where the count is certain: match goals (football, ice hockey), total points (basketball, volleyball), innings runs, runs at the next wicket and next over runs (cricket). If the count goes back, it is as the bookmaker has it.
 	Suspended bool `json:"suspended"`
 	// The choices in the bookmaker’s order (home before away; draw / "no goal" in the middle).
 	Choices []OddsChoice `json:"choices"`
-	// Who set the choices’ `winning` and `settlement`: `source` (the bookmaker’s flags), `computed` (we settled it from the final, confirmed result where the bookmaker’s flags never arrive, or where they contradict that result on a market we settle unambiguously — the bookmaker’s flags are then not served — football: result, double chance, draw no bet, both teams to score, first team to score, match goals and Asian handicaps (whole, half and quarter lines) on the regular-time score, half results on that half’s score, total cards when the match had only yellow cards all to players on the pitch and the incidents and statistics agree, total corners from the statistics’ whole-match count after a regular-time finish; basketball: winner, point spread and game total on the final score (overtime included; settled only where the regulation score would settle it the same way), 1st quarter winners on that quarter’s score and half winners on that half’s score (in a quarters game quarters 1–2 or 3–4; not when level — the source settles a quarters game’s 1st half on the first quarter, so ours is served); ice hockey: the 2-way winner on the final score (overtime and shoot-out included, as the bookmaker prices it), the 3-way result on regulation, period goal totals on that period, match goal totals where regulation and the final score agree; tennis: the match winner and set winners after a completed match (not after a retirement or walkover). In-play (`live`) markets only where the line is on the whole match or period: football result, double chance, draw no bet, both teams to score, match goals and half results; basketball winner, point spread and game total; the tennis match winner — never an in-play Asian handicap (it may be on the rest of the match), next goal, cards or corners), or null = not settled (yet).
+	// Who set the choices’ `winning` and `settlement`: `source` (the bookmaker’s flags), `computed` (we settled it from the final, confirmed result where the bookmaker’s flags never arrive, or where they contradict that result on a market we settle unambiguously — the bookmaker’s flags are then not served — football: result, double chance, draw no bet, both teams to score, first team to score, match goals and Asian handicaps (whole, half and quarter lines) on the regular-time score, half results on that half’s score, total cards when the match had only yellow cards all to players on the pitch and the incidents and statistics agree, total corners from the statistics’ whole-match count after a regular-time finish; basketball: winner, point spread and game total on the final score (overtime included; settled only where the regulation score would settle it the same way), 1st quarter winners on that quarter’s score and half winners on that half’s score (in a quarters game quarters 1–2 or 3–4; level: void on both choices; the source settles a quarters game’s 1st half on the first quarter, so ours is served); ice hockey: the 2-way winner on the final score (overtime and shoot-out included, as the bookmaker prices it), the 3-way result on regulation, period goal totals on that period, match goal totals where regulation and the final score agree; tennis: the match winner and set winners after a completed match (not after a retirement or walkover). In-play (`live`) markets only where the line is on the whole match or period: football result, double chance, draw no bet, both teams to score, match goals and half results; basketball winner, point spread and game total; the tennis match winner — never an in-play Asian handicap (it may be on the rest of the match), next goal, cards or corners), or null = not settled (yet).
 	SettledBy *OddsSettledBy `json:"settledBy"`
 	// The odds source’s own event reference of this market, keyed by source. Absent when no source gives one, on some older odds, and on widget keys and the AI chat (API keys of Business and Enterprise only).
 	Refs *OddsMarketRefs `json:"refs,omitempty"`
@@ -5190,7 +5274,11 @@ type Odds struct {
 	FixtureID int64 `json:"fixtureId"`
 	// When we last read or received these prices (the source gives no time of its own); null when there are none.
 	UpdatedAt *string `json:"updatedAt"`
-	// Every market the bookmaker lists for the fixture, in its order. Empty when it lists none (a minor league, a match too far ahead, a finished match whose odds were withdrawn).
+	// Not in use yet: always false.
+	Stale bool `json:"stale"`
+	// Not in use yet: always null.
+	StaleSince *string `json:"staleSince"`
+	// Every market the bookmaker lists for the fixture, in its order. In play in basketball and ice hockey it can also hold lines we add from the bookmaker’s live prices before our next full read of the odds lists them, each after the last listed market of its kind; such a line can stay listed, suspended, for a time after the match, and can also be removed during play. GET /v2/odds and GET /v2/fixtures/{id}/odds/streaks do not have the added lines. Empty when the bookmaker lists none (a minor league, a match too far ahead, a finished match whose odds were withdrawn).
 	Markets []OddsMarket `json:"markets"`
 	// The odds source’s own event ids for the fixture, keyed by source: the pre-match and the in-play markets are listed under different event ids, and both are kept. Absent when no source gives one, on some older odds, and on widget keys and the AI chat (API keys of Business and Enterprise only).
 	ProviderRefs *OddsProviderRefs `json:"providerRefs,omitempty"`
@@ -5331,6 +5419,10 @@ type FeaturedOdds struct {
 	// Our fixture id (GET /v2/fixtures/{id} has the match; GET /v2/fixtures/{id}/odds every market).
 	FixtureID int64      `json:"fixtureId"`
 	Market    OddsMarket `json:"market"`
+	// Not in use yet: always false.
+	Stale bool `json:"stale"`
+	// Not in use yet: always null.
+	StaleSince *string `json:"staleSince"`
 }
 
 // WinningOddsSide: One side’s price and how often such a price won.
@@ -5363,6 +5455,10 @@ type StreakOdds struct {
 	FixtureID int64 `json:"fixtureId"`
 	// When we last read the markets (the source gives no time of its own); null when there are none.
 	UpdatedAt *string `json:"updatedAt"`
+	// Not in use yet: always false.
+	Stale bool `json:"stale"`
+	// Not in use yet: always null.
+	StaleSince *string `json:"staleSince"`
 	// The markets beside the sides’ recent-form streaks (GET /v2/fixtures/{id}/streaks → general), in the bookmaker’s order, each once; the first is the featured one. Empty when none.
 	General []OddsMarket `json:"general"`
 	// The markets beside the head-to-head streaks (GET /v2/fixtures/{id}/streaks → headToHead), the same way. Empty when none.
@@ -5758,7 +5854,7 @@ const (
 // PlayByPlayNotableAction: Baseball: an action inside an at-bat that the source flags apart from its outcome (a stolen base, a substitution).
 type PlayByPlayNotableAction struct {
 	Type BaseballNotableAction `json:"type"`
-	// The action, in English, as the source writes it ("Brice Turang steals second.").
+	// The action, in English, as the source writes it ("Brice Turang steals second."). It can be an empty string when the line cannot be shown; the entry keeps its place in the list.
 	Text string `json:"text"`
 	// The player the action is about (the runner on a steal, the player coming in on a lineup change); null when the source names none the entry list knows.
 	Player *PlayerRef `json:"player"`
@@ -5781,7 +5877,7 @@ type PlayByPlayEntry struct {
 	PeriodSecondsLeft *int64 `json:"periodSecondsLeft"`
 	// When the action was recorded (UTC), where the source stamps it (basketball; baseball, except lineup changes); null otherwise.
 	At *string `json:"at"`
-	// The commentary line, in English, as the source writes it.
+	// The commentary line, in English, as the upstream provider writes it. It can be an empty string when the line cannot be shown; the entry keeps its place in the list.
 	Text string `json:"text"`
 	// The player the entry is about: shooter, scorer, booked player, fouling player, rebounder, …; suspension (ice hockey): the penalised player (the player who drew the penalty is `drawnBy`).
 	Player *PlayerRef `json:"player"`
@@ -7073,7 +7169,7 @@ type KeyTrial struct {
 type KeyWebSocket struct {
 	// Connections open at once.
 	Connections int64 `json:"connections"`
-	// Names of the channels it may subscribe, without the part after the colon: "fixture" is fixture:{id}, "premiumOdds" every premiumOdds channel.
+	// Names of the channels it may subscribe, without the part after the colon: "fixture" is fixture:{id}.
 	Channels []string `json:"channels"`
 }
 
@@ -7098,7 +7194,7 @@ type KeyInfo struct {
 	Images bool `json:"images"`
 	// The WebSocket; null when the key cannot open one.
 	WebSocket *KeyWebSocket `json:"webSocket"`
-	// Whether the key may read the premium odds.
+	// Always false: Premium odds ended on 27 December 2026.
 	PremiumOdds bool `json:"premiumOdds"`
 	// For a widget key, the only endpoints it may call, e.g. "GET /v2/livescores". null for other keys: every endpoint of the plan (each endpoint’s page names its plans).
 	Endpoints []string `json:"endpoints"`
@@ -7552,7 +7648,7 @@ type TrackingSpot struct {
 	Z *float64 `json:"z"`
 }
 
-// TrackingSummary: What tracking data a fixture has: football (live ball track, live events — the flow of play, set pieces, shots, goals, cards — and the post-match events with positions and passes; the live match timeline), tennis (the live ball track and tracked events, every serve and point; the live match timeline), basketball (the live match timeline with shot locations, the post-match events), ice hockey (the live match timeline with shot locations), darts (the live match timeline: every dart and visit). History starts on 7 November 2026.
+// TrackingSummary: What tracking data a fixture has: football (live ball track; live events: the flow of play, set pieces and shots, mostly with their positions, goals, cards and substitutions without, and in some competitions passes with theirs; the read after the match can add to and correct the events; the live match timeline), tennis (the live ball track and tracked events, every serve and point; the live match timeline), basketball (the live match timeline with shot locations, the post-match events), ice hockey (the live match timeline with shot locations), darts (the live match timeline: every dart and visit). History starts on 7 November 2026.
 type TrackingSummary struct {
 	// Our fixture id.
 	FixtureID int64 `json:"fixtureId"`
@@ -7561,7 +7657,7 @@ type TrackingSummary struct {
 	Coordinates TrackingCoordinates `json:"coordinates"`
 	// The match is over (finished, canceled, abandoned or postponed): no more ball frames will come. An interrupted or suspended match is not final: it is expected to resume.
 	Final bool `json:"final"`
-	// The post-match data was read (minutes to an hour after the end): the tracked events, timeline and player names are final. Before that, football has its live events (the flow of play, set pieces, shots, goals, cards, substitutions — passes and most details come with the post-match read), and basketball, ice hockey and darts their live timeline.
+	// The post-match data was read (usually within 2 minutes of the end): the tracked events, timeline and player names are final. Before that, football has the live events recorded for the match: in most tracked matches the flow of play, set pieces, shots, goals, cards and substitutions, in some competitions passes, in some matches little more than the goals. This read can add to and correct them. Basketball, ice hockey and darts have their live timeline before that.
 	Complete bool `json:"complete"`
 	// The scheduled start: the fixture’s startTime, moved with it when the source reschedules. The real start is the kick-off / match_started timeline event: a darts or table-tennis match often starts away from its slot.
 	StartedAt *string `json:"startedAt"`
@@ -7721,7 +7817,7 @@ type TrackedEvent struct {
 	Key string `json:"key"`
 	// What happened, in camelCase. Football: pass, attemptAtGoal, goal, corner, freeKick, throwIn, goalKick, foul, offside, save, tackle, interception, clearance, cross, dribble, duel, block, yellowCard, secondYellowCard, redCard, substitution, penalty, flowAttack / flowDangerousAttack / flowBallSafe (the flow of play: side = the team with the ball, position = where; the current situation of a live match), possessionChange (no side), possibleGoal / possibleCorner / possiblePenalty and their …Cancelled (a pending decision), injury, backFromInjury, interruptionStart / interruptionOver, kickOff, periodStatus, injuryTime, videoReview, … Tennis: ballSituation (a ball position), playerSituation (a player position), serve, fault, let, point, challenge, … Basketball: twoPointer, threePointer, freeThrow, rebound, foul, turnover, steal, block, possessionChange, substitutionIn / substitutionOut, timeoutStart, periodStatus, … New types can appear: treat an unknown one as informational.
 	Type string `json:"type"`
-	// When it happened, as the source first recorded it. Football’s ball actions (pass, clearance, cross, tackle, interception, dribble, block, duel) are recorded about half a minute after they are played; one recorded more than two minutes after its moment by the match clock has that moment instead, so it can arrive with a time earlier than events you already have. For about 3 % of the ball actions REST differs from the WebSocket frame by more than a second. Use minute and second for their exact moment and order. Null when no trustworthy time is known.
+	// When it happened, as the source first recorded it. Football’s ball actions (pass, clearance, cross, tackle, interception, dribble, block, duel) are recorded later than the rest, mostly within two minutes of being played; one recorded more than two minutes after its moment by the match clock has that moment instead, so it can arrive with a time earlier than events you already have. For about 3 % of the ball actions REST differs from the WebSocket frame by more than a second. Use minute and second for their exact moment and order. Null when no trustworthy time is known.
 	At *string `json:"at"`
 	// The side it counts for; null for neutral events (period changes, a ball with nobody on it).
 	Side *Side `json:"side"`
@@ -8142,7 +8238,7 @@ type WsDelta struct {
 	Changes FixturePatch `json:"changes"`
 }
 
-// WsFixture: livescores / sport:{slug} / league:{id} / team:{id}: a fixture entered the channel’s set (it kicked off, or the server first saw it) — the whole Fixture, as a snapshot would hold it. Add it to your list; later deltas patch it. Not sent on fixture:{id} channels.
+// WsFixture: livescores / sport:{slug} / league:{id} / team:{id}: a fixture entered the channel’s set (it kicked off, or the server first saw it) — the whole Fixture, as a snapshot would hold it. Add it to your list, in place of the one you hold if there is one; later deltas patch it. Not sent on fixture:{id} channels.
 type WsFixture struct {
 	Type    string `json:"type"`
 	Channel string `json:"channel"`
@@ -8186,7 +8282,7 @@ type WsRestored struct {
 	Sport string `json:"sport"`
 }
 
-// WsSubscribed: Confirms a subscribe: after a `lastSeq` replay (after the replayed frames), on a second subscribe to a channel you are already on, and on the scout and premium odds channels before their state: there every snapshot (a subscribe, a resync, a gap too old to replay) is this frame followed at once by a seq-less `scoutSnapshot` / `premiumOddsSnapshot` at its seq.
+// WsSubscribed: Confirms a subscribe: after a `lastSeq` replay (after the replayed frames), on a second subscribe to a channel you are already on, and on the scout channels before their state: there every snapshot (a subscribe, a resync, a gap too old to replay) is this frame followed at once by a seq-less `scoutSnapshot` at its seq.
 type WsSubscribed struct {
 	Type    string `json:"type"`
 	Channel string `json:"channel"`
@@ -8413,7 +8509,7 @@ type WsRaceResults struct {
 	Results []RaceResult `json:"results"`
 }
 
-// WsOdds: odds:{fixtureId}: prices changed. The main market of football (result), tennis (winner) and volleyball (winner) moves within about a second. Every other market, suspensions, new markets and settlement flags follow every 30 s while the match is in play and every 2 minutes before it. Keep the snapshot (an Odds, as GET /v2/fixtures/{id}/odds) and merge each frame by market `key`. Only on `odds:{id}` — no other channel carries odds.
+// WsOdds: odds:{fixtureId}: prices changed. The main market of football (result), tennis (winner) and volleyball (winner) moves within about a second. In play in basketball and ice hockey, prices and suspensions are sent as soon as we receive them while the bookmaker’s live prices reach us; when the bookmaker moves a line, the market at the old line then comes with `suspended` true and the new line is added as a new market. After a gap in the live prices, a market whose prices in our regular reads have another margin can stay with those, every 30 s, until it ends. All other prices, suspensions and new markets, and the settlement flags, follow every 30 s while the match is in play and every 2 minutes before it. Keep the snapshot (an Odds, as GET /v2/fixtures/{id}/odds) and merge each frame by market `key`. Only on `odds:{id}` — no other channel carries odds.
 type WsOdds struct {
 	Type    string `json:"type"`
 	Channel string `json:"channel"`
@@ -8429,8 +8525,12 @@ type WsOdds struct {
 	UpdatedAt string `json:"updatedAt"`
 	// The markets that changed, each WHOLE (all its choices): replace your market with the same `key`, or add it.
 	Markets []OddsMarket `json:"markets"`
-	// Keys of markets the bookmaker no longer lists (a moved handicap line, a closed market): delete them.
+	// Keys of markets that are no longer listed (a line the bookmaker dropped, a closed market, a line we had added): delete them.
 	Removed []string `json:"removed"`
+	// The fixture’s `stale` now, on every frame: set yours to it. A frame with nothing in `markets` and `removed` changes only this and `staleSince`.
+	Stale bool `json:"stale"`
+	// The fixture’s `staleSince` now: set yours to it. Null when not stale.
+	StaleSince *string `json:"staleSince"`
 }
 
 // WsBall: tracking:{fixtureId}: a new ball position of the live ball track (football about 14 a minute in play, tennis about one per shot). How far behind play it is: Data freshness in the docs. Append it to the snapshot’s ball list.
@@ -8448,7 +8548,7 @@ type WsBall struct {
 	Frame BallFrame `json:"frame"`
 }
 
-// WsTrackedEvent: tracking:{fixtureId}: a new tracked event (tennis live: every ball and player position, serve and point; football live: the flow of play — flowAttack, flowDangerousAttack, flowBallSafe, possessionChange — set pieces, shots, goals, cards and substitutions, about 12 to 18 a minute, and in some competitions passes, which come later than the rest; other details with the post-match read; basketball mostly in a burst with the post-match read). Add it by key — a key you already hold is the same event.
+// WsTrackedEvent: tracking:{fixtureId}: a new tracked event (tennis live: every ball and player position, serve and point; football live: the flow of play — flowAttack, flowDangerousAttack, flowBallSafe, possessionChange — set pieces, shots, goals, cards and substitutions, about 12 to 18 a minute, and in some competitions passes, which come later than the rest, mostly within two minutes of being played; the read after the match can add to and correct the events; basketball mostly in a burst with the post-match read). Add it by key — a key you already hold is the same event.
 type WsTrackedEvent struct {
 	Type    string `json:"type"`
 	Channel string `json:"channel"`
@@ -8619,6 +8719,7 @@ const (
 	WsErrorCodeRateLimited         WsErrorCode = "rate_limited"
 	WsErrorCodeEntitlementRequired WsErrorCode = "entitlement_required"
 	WsErrorCodeUnknownPremiumEvent WsErrorCode = "unknown_premium_event"
+	WsErrorCodePremiumOddsEnded    WsErrorCode = "premium_odds_ended"
 )
 
 // WsError: Something you sent was refused. The connection stays open.
@@ -8713,7 +8814,7 @@ type PremiumSelection struct {
 	PlayerName *string `json:"playerName"`
 	// The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
 	Refs *PremiumSelectionRefs `json:"refs,omitempty"`
-	// When we last saw the source change it (ISO 8601 UTC).
+	// When we stored its last change (ISO 8601 UTC). The source can have changed it earlier.
 	UpdatedAt string `json:"updatedAt"`
 }
 
@@ -8753,9 +8854,9 @@ type PremiumMarket struct {
 	Selections []PremiumSelection `json:"selections"`
 	// The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
 	Refs *PremiumMarketRefs `json:"refs,omitempty"`
-	// When we last saw the source change it (ISO 8601 UTC).
+	// When we stored its last change (ISO 8601 UTC). The source can have changed it earlier.
 	UpdatedAt string `json:"updatedAt"`
-	// An event’s pre-match market only (on REST and channel snapshots, not on `market` frames): true while its prices are past their expected refresh by the source, so they may no longer be current, or while its whole event is stale because no event could be refreshed (not suspended by us). False while the market’s own refresh schedule is not known yet: then the event’s `stale` covers it. Absent on in-play, outright and race markets.
+	// An event’s pre-match market only (on REST and channel snapshots, not on `market` frames): true while its prices are past their expected refresh by the source, so they may no longer be current, or while its whole event is stale because no event could be refreshed (not suspended by us). False while the market’s own refresh schedule is not known yet: then the event’s `stale` covers it. False is no proof that a price is current: the page we read can itself be behind. Absent on in-play, outright and race markets.
 	Stale *bool `json:"stale,omitempty"`
 }
 
@@ -8839,11 +8940,11 @@ type PremiumEvent struct {
 	ReplacedBy *int64 `json:"replacedBy,omitempty"`
 	// The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
 	Refs *PremiumEventRefs `json:"refs,omitempty"`
-	// When we last saw the source change it (ISO 8601 UTC).
+	// When we stored its last change (ISO 8601 UTC). The source can have changed it earlier.
 	UpdatedAt string `json:"updatedAt"`
-	// In play: true while no fresh data comes from the source for this event, be it for all events at once or for this one alone while its match plays on. Once fresh data comes again it stays true until the prices of this event keep moving again: about a minute as a rule, longer in a break. Pre-match: true while the event’s prices are past their expected refresh by the source, so they may no longer be current, and for every event while none could be refreshed although refreshes were due: then it turns false once the event’s own prices are refreshed or, if it missed no refresh of its schedule, about 10 minutes after the source is back; a market can also be past its own refresh while the event is not (see the market’s `stale`). False too on a pre-match event whose prices were never read (`marketCount` 0): it has no price that could be old. Either way its prices are the last ones seen. When the whole source is silent, or can not be read, for about 30 seconds, we also suspend the open markets of every event in play, and of every pre-match event whose start has passed (`status` `suspended`). They stay so until the source shows the match live again; then each opens once every price in it is new, or once its prices are confirmed. `stale` and the suspension end apart, so a market can open before or after `stale` turns false. The `eventStale` frame updates it. Absent on ended and removed events.
+	// In play: true while no fresh data comes from the source for this event, be it for all events at once or for this one alone while its match plays on. Once fresh data comes again it stays true until the prices of this event keep moving again: about a minute as a rule, longer in a break. Pre-match: true while the event’s prices are past their expected refresh by the source, so they may no longer be current, and for every event while none could be refreshed although refreshes were due: then it turns false once the event’s own prices were read again and we have no reason to doubt that read or, if it missed no refresh of its schedule, about 10 minutes after the source is back; a market can also be past its own refresh while the event is not (see the market’s `stale`). False too on a pre-match event whose prices were never read (`marketCount` 0): it has no price that could be old. False is no proof that a price is current: the page we read can itself be behind. Either way its prices are the last ones seen. When the whole source is silent, or can not be read, for about 30 seconds, we also suspend the open markets of every event in play, and of every pre-match event whose start has passed (`status` `suspended`). They stay so until the source shows the match live again; then each opens once every price in it is new, or once its prices are confirmed. `stale` and the suspension end apart, so a market can open before or after `stale` turns false. The `eventStale` frame updates it. Absent on ended and removed events.
 	Stale *bool `json:"stale,omitempty"`
-	// While `stale`: in play, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); pre-match, since when its prices have been past their expected refresh, or since the last refresh of any event when none could be made. Null when not stale.
+	// While `stale`: in play, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); pre-match, since when its prices have been past their expected refresh, or since the last refresh of any event when none could be made, but never before we first listed the event. Null when not stale.
 	StaleSince *string `json:"staleSince,omitempty"`
 }
 
@@ -8929,11 +9030,11 @@ type PremiumLiveEvent struct {
 	ReplacedBy *int64 `json:"replacedBy,omitempty"`
 	// The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
 	Refs *PremiumLiveEventRefs `json:"refs,omitempty"`
-	// When we last saw the source change it (ISO 8601 UTC).
+	// When we stored its last change (ISO 8601 UTC). The source can have changed it earlier.
 	UpdatedAt string `json:"updatedAt"`
-	// In play: true while no fresh data comes from the source for this event, be it for all events at once or for this one alone while its match plays on. Once fresh data comes again it stays true until the prices of this event keep moving again: about a minute as a rule, longer in a break. Pre-match: true while the event’s prices are past their expected refresh by the source, so they may no longer be current, and for every event while none could be refreshed although refreshes were due: then it turns false once the event’s own prices are refreshed or, if it missed no refresh of its schedule, about 10 minutes after the source is back; a market can also be past its own refresh while the event is not (see the market’s `stale`). False too on a pre-match event whose prices were never read (`marketCount` 0): it has no price that could be old. Either way its prices are the last ones seen. When the whole source is silent, or can not be read, for about 30 seconds, we also suspend the open markets of every event in play, and of every pre-match event whose start has passed (`status` `suspended`). They stay so until the source shows the match live again; then each opens once every price in it is new, or once its prices are confirmed. `stale` and the suspension end apart, so a market can open before or after `stale` turns false. The `eventStale` frame updates it. Absent on ended and removed events.
+	// In play: true while no fresh data comes from the source for this event, be it for all events at once or for this one alone while its match plays on. Once fresh data comes again it stays true until the prices of this event keep moving again: about a minute as a rule, longer in a break. Pre-match: true while the event’s prices are past their expected refresh by the source, so they may no longer be current, and for every event while none could be refreshed although refreshes were due: then it turns false once the event’s own prices were read again and we have no reason to doubt that read or, if it missed no refresh of its schedule, about 10 minutes after the source is back; a market can also be past its own refresh while the event is not (see the market’s `stale`). False too on a pre-match event whose prices were never read (`marketCount` 0): it has no price that could be old. False is no proof that a price is current: the page we read can itself be behind. Either way its prices are the last ones seen. When the whole source is silent, or can not be read, for about 30 seconds, we also suspend the open markets of every event in play, and of every pre-match event whose start has passed (`status` `suspended`). They stay so until the source shows the match live again; then each opens once every price in it is new, or once its prices are confirmed. `stale` and the suspension end apart, so a market can open before or after `stale` turns false. The `eventStale` frame updates it. Absent on ended and removed events.
 	Stale *bool `json:"stale,omitempty"`
-	// While `stale`: in play, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); pre-match, since when its prices have been past their expected refresh, or since the last refresh of any event when none could be made. Null when not stale.
+	// While `stale`: in play, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); pre-match, since when its prices have been past their expected refresh, or since the last refresh of any event when none could be made, but never before we first listed the event. Null when not stale.
 	StaleSince *string `json:"staleSince,omitempty"`
 	// The event’s main in-play markets, at most 3: the first of its in-play markets in the source’s own order (the match result or moneyline and the main lines come first) that the source shows open, never a collapsed (deep) one, nor one that is closed or not served. Kept current on premiumOdds:live / premiumOdds:live:{sport}: a market entering it arrives whole as `market`, its changes as `price` / `marketStatus` / `selectionRemoved`, and one leaving it as `marketRemoved`.
 	Headline []PremiumMarket `json:"headline"`
@@ -8959,7 +9060,7 @@ type PremiumFixtureMarkets = json.RawMessage
 
 // PremiumPricePoint: One observed premium price change, in order; no resampling. `marketStatus` is the source’s own flag of the market at that moment: it can be `open` while none of the market’s prices was.
 type PremiumPricePoint struct {
-	// When we received the change (our clock).
+	// When we received the change (our clock). Pre-match prices recorded up to 24 December 2026 can be older than their time says: we recorded when we read them, not how old the page was. This is about pre-match prices only.
 	At string `json:"at"`
 	// Our premium odds market id.
 	MarketID int64 `json:"marketId"`
@@ -9038,7 +9139,7 @@ type PremiumOutright struct {
 	Leaderboard []PremiumOutrightLeaderboardItem `json:"leaderboard"`
 	// The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
 	Refs *PremiumOutrightRefs `json:"refs,omitempty"`
-	// When we last saw the source change it (ISO 8601 UTC).
+	// When we stored its last change (ISO 8601 UTC). The source can have changed it earlier.
 	UpdatedAt string `json:"updatedAt"`
 	// Its markets (Winner, Top 4 Finish, Each Way …).
 	Markets []PremiumMarket `json:"markets"`
@@ -9082,7 +9183,7 @@ type PremiumOutrightRow struct {
 	Leaderboard []PremiumOutrightRowLeaderboardItem `json:"leaderboard"`
 	// The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
 	Refs *PremiumOutrightRowRefs `json:"refs,omitempty"`
-	// When we last saw the source change it (ISO 8601 UTC).
+	// When we stored its last change (ISO 8601 UTC). The source can have changed it earlier.
 	UpdatedAt string `json:"updatedAt"`
 }
 
@@ -9203,7 +9304,7 @@ type PremiumRace struct {
 	Markets []PremiumMarket `json:"markets"`
 	// The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
 	Refs *PremiumRaceRefs `json:"refs,omitempty"`
-	// When we last saw the source change it (ISO 8601 UTC).
+	// When we stored its last change (ISO 8601 UTC). The source can have changed it earlier.
 	UpdatedAt string `json:"updatedAt"`
 }
 
@@ -9238,7 +9339,7 @@ type PremiumMeeting struct {
 	Races []PremiumRaceRef `json:"races"`
 	// The source’s own references, keyed by source. `source1` is our current odds source. Absent when it gives none, or when references are off.
 	Refs *PremiumMeetingRefs `json:"refs,omitempty"`
-	// When we last saw the source change it (ISO 8601 UTC).
+	// When we stored its last change (ISO 8601 UTC). The source can have changed it earlier.
 	UpdatedAt string `json:"updatedAt"`
 }
 
@@ -9422,7 +9523,7 @@ type WsPremiumEventRemoved struct {
 	ReplacedBy *int64 `json:"replacedBy,omitempty"`
 }
 
-// WsPremiumEventStale: premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport}: an in-play event’s data stopped (`stale: true`) or comes again (`stale: false`), sent once on each change (an event may go stale again after another quiet spell). Set the event’s `stale` and `staleSince`. An event that leaves play while stale gets no `stale: false` (its `eventRemoved` ends it). Pre-match (on premiumOdds:event:{id} only): the event’s prices went past their expected refresh (`stale: true`) or were refreshed (`stale: false`), and when no event could be refreshed for about 10 minutes although refreshes were due, every pre-match event gets `stale: true`, and `stale: false` once its own prices are refreshed or, if it missed no refresh of its schedule, about 10 minutes after the source is back; a stale pre-match event that goes in play gets `stale: false` unless it is stale in play too. Markets’ own `stale` is not sent here: read it from REST. Prices are not changed by it: they are the last ones the source showed. When the whole source is silent for about 30 seconds, we also suspend its open in-play markets, and the pre-match ones whose start has passed, each with its own `marketStatus` frame, and open them the same way when their prices are the source’s again.
+// WsPremiumEventStale: premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport}: an in-play event’s data stopped (`stale: true`) or comes again (`stale: false`), sent once on each change (an event may go stale again after another quiet spell). Set the event’s `stale` and `staleSince`. An event that leaves play while stale gets no `stale: false` (its `eventRemoved` ends it). Pre-match (on premiumOdds:event:{id} only): the event’s prices went past their expected refresh (`stale: true`) or were refreshed (`stale: false`), and when no event could be refreshed for about 10 minutes although refreshes were due, every pre-match event gets `stale: true`, and `stale: false` once its own prices were read again and we have no reason to doubt that read or, if it missed no refresh of its schedule, about 10 minutes after the source is back; a stale pre-match event that goes in play gets `stale: false` unless it is stale in play too. Markets’ own `stale` is not sent here: read it from REST. Prices are not changed by it: they are the last ones the source showed. When the whole source is silent for about 30 seconds, we also suspend its open in-play markets, and the pre-match ones whose start has passed, each with its own `marketStatus` frame, and open them the same way when their prices are the source’s again.
 type WsPremiumEventStale struct {
 	Type    string `json:"type"`
 	Channel string `json:"channel"`
@@ -9432,9 +9533,9 @@ type WsPremiumEventStale struct {
 	Ts int64 `json:"ts"`
 	// Our premium odds event id.
 	EventID int64 `json:"eventId"`
-	// True: in play, no fresh data comes from the source for this event; pre-match, its prices are past their expected refresh. False: fresh again.
+	// True: in play, no fresh data comes from the source for this event; pre-match, its prices are past their expected refresh. False: no longer marked.
 	Stale bool `json:"stale"`
-	// While stale: in play, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); pre-match, since when its prices have been past their expected refresh. Null when not stale.
+	// While stale: in play, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); pre-match, since when its prices have been past their expected refresh, but never before we first listed the event. Null when not stale.
 	StaleSince *string `json:"staleSince"`
 }
 

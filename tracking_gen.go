@@ -19,7 +19,7 @@ type TrackingGetMeta struct {
 	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
-// Get: What tracking data a fixture has — football (live ball track, post-match events with positions and passes), tennis (live ball track and tracked events, every serve and point), basketball (post-match events, shot locations), ice hockey (the match timeline) — with its coordinate frame, whether the match is over and its post-match data read, and the counts. 404 no_data for a fixture the source does not track or has recorded nothing of yet. startedAt is the fixture’s start. Live: the tracking:{id} WebSocket channel. History starts on 7 November 2026. Enterprise plan only.
+// Get: What tracking data a fixture has — football (live ball track; live events: the flow of play, set pieces and shots, mostly with their positions, goals, cards and substitutions without, and in some competitions passes with theirs; the read after the match can add to and correct the events), tennis (live ball track and tracked events, every serve and point), basketball (post-match events, shot locations), ice hockey (the match timeline) — with its coordinate frame, whether the match is over and its post-match data read, and the counts. 404 no_data for a fixture the source does not track or has recorded nothing of yet. startedAt is the fixture’s start. Live: the tracking:{id} WebSocket channel. History starts on 7 November 2026. Enterprise plan only.
 //
 // GET /v2/fixtures/{id}/tracking (tracking.get).
 func (s *TrackingService) Get(ctx context.Context, id int64) (*Response[TrackingSummary, TrackingGetMeta], error) {
@@ -113,11 +113,11 @@ type TrackingRallyMeta struct {
 type TrackingRallyParams struct {
 	// Only events after this instant (ISO-8601, any offset; exclusive).
 	Since *string `json:"-"`
-	// Events per page. Default 5000.
+	// Events per page; events of the last one’s instant come on top. Default 5000.
 	Limit *int64 `json:"-"`
 }
 
-// Rally: Table tennis: the rally events — each serve, bounce of the ball on the table, net, let and rally end, with both players’ positions — oldest first, on the table’s frame with home at x = 0 in every game: a page of events after `since`; the next page: since = meta.next. About one a second in play on the matches whose tracker draws the rally. Empty for a fixture without them. Enterprise plan only.
+// Rally: Table tennis: the rally events — each serve, bounce of the ball on the table, net, let and rally end, with both players’ positions — oldest first, on the table’s frame with home at x = 0 in every game: a page of events after `since`; the next page: since = meta.next. A page holds `limit` events and the rest of the last one’s instant, so it can be a few longer than `limit`: events can share an instant. About one a second in play on the matches whose tracker draws the rally. Empty for a fixture without them. Enterprise plan only.
 //
 // GET /v2/fixtures/{id}/tracking/rally (tracking.rally).
 func (s *TrackingService) Rally(ctx context.Context, id int64, params *TrackingRallyParams) (*Response[[]RallyEvent, TrackingRallyMeta], error) {

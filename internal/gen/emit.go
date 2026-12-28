@@ -2,6 +2,7 @@ package gen
 
 import (
 	"fmt"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -10,6 +11,17 @@ import (
 // skippedTags have no generated service: stream.ticket is called by the hand-written stream
 // client (Client.Stream), and a Stream service field would clash with that method.
 var skippedTags = map[string]bool{"stream": true}
+
+// endedOn finds the end of a product in its operations' summaries ("Premium odds ended on 27 December 2026.").
+var endedOn = regexp.MustCompile(`\bended on (\d{1,2} \w+ \d{4})`)
+
+// endedNote is what a service's comment says when its operations' product has ended, else nothing.
+func endedNote(summary string) string {
+	if m := endedOn.FindStringSubmatch(summary); m != nil {
+		return "; ended " + m[1]
+	}
+	return ""
+}
 
 // Generate returns every generated file by name, LockFile included; lockJSON is the LockFile as it is (nil when there
 // is none yet).
@@ -60,7 +72,7 @@ func Generate(specJSON, lockJSON []byte) (map[string][]byte, error) {
 			f.imports["context"] = true
 			byTag[tag] = f
 			tags = append(tags, tag)
-			f.add(fmt.Sprintf("// %sService holds the %s operations (client.%s).\ntype %sService struct{ c *Client }\n", pascal(tag), tag, pascal(tag), pascal(tag)))
+			f.add(fmt.Sprintf("// %sService holds the %s operations (client.%s)%s.\ntype %sService struct{ c *Client }\n", pascal(tag), tag, pascal(tag), endedNote(op.Summary), pascal(tag)))
 		}
 		t.out = f
 		entry, err := t.emitOperation(op, tag, action)
@@ -135,11 +147,12 @@ type param struct {
 	scalar   string // integer, number, string, boolean
 	inBody   bool
 	required bool
+	plain    bool // optional now, published as required: a plain field still, its zero value not sent
 }
 
 func (t *typer) scalarParam(p Parameter) (param, error) {
 	s := t.resolve(p.Schema)
-	out := param{p: p, field: fieldName(p.Name), required: p.Required}
+	out := param{p: p, field: fieldName(p.Name), required: p.Required, plain: p.WasRequired && !p.Required}
 	if s == nil {
 		return out, fmt.Errorf("parameter %s: no schema", p.Name)
 	}
@@ -259,13 +272,16 @@ func (t *typer) emitOperation(op *Op, tag, action string) (string, error) {
 			if q.required {
 				desc += " Required."
 			}
+			if q.plain {
+				desc += " Left at its zero value it is not sent."
+			}
 			b.WriteString(comment("", desc))
 			typ := q.goType
 			tag := `json:"-"`
 			if q.inBody {
 				tag = fmt.Sprintf(`json:"%s"`, q.p.Name)
 			}
-			if !q.required {
+			if !q.required && !q.plain {
 				typ = "*" + typ
 				if q.inBody {
 					tag = fmt.Sprintf(`json:"%s,omitempty"`, q.p.Name)
@@ -346,9 +362,16 @@ func (t *typer) emitOperation(op *Op, tag, action string) (string, error) {
 					continue
 				}
 				fn := "qSet"
-				if q.required {
+				switch {
+				case q.required:
 					fmt.Fprintf(&body, "%s(q, %q, %s.%s)\n", fn, q.p.Name, pv, q.field)
-				} else {
+				case q.plain:
+					zero := map[string]string{"string": `""`, "bool": "false"}[q.goType]
+					if zero == "" {
+						zero = "0"
+					}
+					fmt.Fprintf(&body, "if %s.%s != %s {\n%s(q, %q, %s.%s)\n}\n", pv, q.field, zero, fn, q.p.Name, pv, q.field)
+				default:
 					fmt.Fprintf(&body, "if %s.%s != nil {\n%s(q, %q, *%s.%s)\n}\n", pv, q.field, fn, q.p.Name, pv, q.field)
 				}
 			}

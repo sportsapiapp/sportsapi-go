@@ -66,7 +66,7 @@ type LivescoresWireParams struct {
 	Since *string `json:"-"`
 	// Only moments before this instant (ISO 8601): the next page of an older read (pass the oldest `at` you got).
 	Before *string `json:"-"`
-	// Moments to return. Default 30.
+	// Moments to return; moments of the oldest one’s instant come on top, so paging with `before` skips none. Default 30.
 	Limit *int64 `json:"-"`
 }
 

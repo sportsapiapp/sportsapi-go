@@ -146,7 +146,7 @@ func TestUsageErrors(t *testing.T) {
 }
 
 func TestAPIErrorExitCodes(t *testing.T) {
-	for status, code := range map[int]int{400: exitUsage, 401: exitAuth, 402: exitPayment, 403: exitForbidden, 404: exitNotFound, 429: exitUnavailable, 500: exitServer} {
+	for status, code := range map[int]int{400: exitUsage, 401: exitAuth, 402: exitPayment, 403: exitForbidden, 404: exitNotFound, 410: exitGeneric, 429: exitUnavailable, 500: exitServer} {
 		srv := server(t, func(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(status)
 			_, _ = io.WriteString(w, `{"error":{"code":"x","message":"nope"}}`)
@@ -227,6 +227,20 @@ func TestAllFollowsNextCursor(t *testing.T) {
 			r := a.exec(append([]string{"fixtures", action, "2026-12-24", "--all", "-o", "jsonl"}, start...)...)
 			if r.code != 0 || r.stdout != "{\"id\":1}\n{\"id\":2}\n{\"id\":3}\n" || len(queries) != 3 || queries[2] != "page= cursor=c2" {
 				t.Errorf("%s %v: %+v %v", action, start, r, queries)
+			}
+		}
+	}
+}
+
+// The help of an ended product says so, in the list of commands and in each command's own line.
+func TestHelpNamesAnEndedProduct(t *testing.T) {
+	const ended = " (ended 27 December 2026)"
+	a := &App{}
+	for _, tag := range a.operationCommands() {
+		want := tag.Use == "premium"
+		for _, c := range append(tag.Commands(), tag) {
+			if strings.HasSuffix(c.Short, ended) != want {
+				t.Errorf("%s: %q", c.CommandPath(), c.Short)
 			}
 		}
 	}

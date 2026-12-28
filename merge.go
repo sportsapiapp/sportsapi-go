@@ -2,14 +2,14 @@ package sportsapi
 
 // MergePatch merges a WebSocket delta's changes (a partial Fixture) into a fixture held as
 // decoded JSON, in place: objects merge key by key, recursively; arrays and scalars replace;
-// null inside a periods or tieBreaks map deletes that key (removed upstream), null anywhere
+// null inside a periods, tieBreaks or innings map deletes that key (removed upstream), null anywhere
 // else sets null (clock: null = the match finished).
 func MergePatch(dst, patch map[string]any) { mergePatch(dst, patch, "") }
 
 func mergePatch(dst, patch map[string]any, parent string) {
 	for k, v := range patch {
 		if v == nil {
-			if parent == "periods" || parent == "tieBreaks" {
+			if parent == "periods" || parent == "tieBreaks" || parent == "innings" {
 				delete(dst, k)
 			} else {
 				dst[k] = nil

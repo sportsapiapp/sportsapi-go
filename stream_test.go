@@ -347,6 +347,43 @@ func TestStreamCutWithoutCloseFrameReconnectsWithLastSeq(t *testing.T) {
 	}
 }
 
+func TestStreamHandsOnAnEndedChannelsError(t *testing.T) {
+	const message = "Premium odds ended on 27 December 2026."
+	ws := newWSServer(t, 200, func(n int, conn *websocket.Conn, ws *wsServer) {
+		ws.recv(conn)
+		ws.recv(conn)
+		for _, f := range []string{
+			`{"type":"unsubscribed","channel":"premiumOdds:live","ts":1}`,
+			`{"type":"error","code":"premium_odds_ended","message":"` + message + `","channel":"premiumOdds:live","ts":1}`,
+			`{"type":"snapshot","channel":"livescores","seq":1,"ts":1,"data":[]}`,
+		} {
+			_ = conn.Write(context.Background(), websocket.MessageText, []byte(f))
+		}
+		ws.recv(conn)
+	})
+	s, err := ws.client().Stream(context.Background(), []string{"premiumOdds:live", "livescores"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := s.Close(); err != nil {
+			t.Errorf("Close: %v", err)
+		}
+	}()
+	told := false
+	for f := range s.Frames() {
+		if f.Type == "error" {
+			told = strings.Contains(string(f.Raw), "premium_odds_ended") && strings.Contains(string(f.Raw), message)
+		}
+		if f.Type == "snapshot" {
+			break
+		}
+	}
+	if !told || s.Err() != nil {
+		t.Errorf("told %v, Err = %v", told, s.Err())
+	}
+}
+
 func TestStreamFatalClose(t *testing.T) {
 	ws := newWSServer(t, 200, func(n int, conn *websocket.Conn, ws *wsServer) {
 		ws.recv(conn)
@@ -588,7 +625,7 @@ func TestStreamOddsState(t *testing.T) {
 	ws := newWSServer(t, 200, func(n int, conn *websocket.Conn, ws *wsServer) {
 		ws.recv(conn)
 		ws.send(conn, `{"type":"snapshot","channel":"odds:7","seq":1,"ts":1,"data":{"fixtureId":7,"updatedAt":"t0","markets":[{"key":"winner","v":1},{"key":"total:2.5","v":1}]}}`)
-		ws.send(conn, `{"type":"odds","channel":"odds:7","seq":2,"ts":1,"id":7,"sport":"football","updatedAt":"t1","markets":[{"key":"winner","v":2},{"key":"winner:live","v":1}],"removed":["total:2.5"]}`)
+		ws.send(conn, `{"type":"odds","channel":"odds:7","seq":2,"ts":1,"id":7,"sport":"football","updatedAt":"t1","markets":[{"key":"winner","v":2},{"key":"winner:live","v":1}],"removed":["total:2.5"],"stale":true,"staleSince":"t0"}`)
 		ws.recv(conn)
 	})
 	s, err := ws.client().Stream(context.Background(), []string{"odds:7"}, nil)
@@ -606,6 +643,9 @@ func TestStreamOddsState(t *testing.T) {
 	second, _ := markets[1].(map[string]any)
 	if first["key"] != "winner" || first["v"] != float64(2) || second["key"] != "winner:live" {
 		t.Errorf("markets %v", markets)
+	}
+	if st["stale"] != true || st["staleSince"] != "t0" {
+		t.Errorf("stale %v %v", st["stale"], st["staleSince"])
 	}
 	if isListChannel("odds:7") {
 		t.Error("odds:7 is not a list channel")

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.14.0 — 2026-12-28
+
+Regenerated from the API contract of 2026-12-27.
+
+- New operations: `GET /v2/leagues/{id}/weekly-performers/rounds`, `GET /v2/leagues/{id}/weekly-performers`.
+- New fields: `FixturePatch.home`, `FixturePatch.away`, `FixturePatch.homePlaceholder`, `FixturePatch.awayPlaceholder`, `FixturePatch.homeRecord`, `FixturePatch.awayRecord`, `FixturePatch.homeSeed`, `FixturePatch.awaySeed`, `FixturePatch.homeCurrentRanking`, `FixturePatch.awayCurrentRanking`, `FixturePatch.matchFormat`, `SeasonInfo.titleHolder`, `Odds.stale`, `Odds.staleSince`, `FeaturedOdds.stale`, `FeaturedOdds.staleSince`, `StreakOdds.stale`, `StreakOdds.staleSince`, `WsOdds.stale`, `WsOdds.staleSince`.
+- New types: `WsErrorCode: values premium_odds_ended`, `WeeklyPerformerCategoryName`, `WeeklyPerformerRound`, `WeeklyPerformer`, `WeeklyPerformerCategory`, `WeeklyPerformers`.
+- Also added: parameter GET /v2/leagues/{id}/fixtures season now optional.
+- Documentation of 36 types and operations updated.
+
 ## 2.13.1 — 2026-12-26
 
 Regenerated from the API contract of 2026-12-25.

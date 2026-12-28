@@ -104,6 +104,7 @@ type Parameter struct {
 	Name        string  `json:"name"`
 	In          string  `json:"in"`
 	Required    bool    `json:"required"`
+	WasRequired bool    `json:"x-was-required"` // published as required: keeps its plain field
 	Description string  `json:"description"`
 	Schema      *Schema `json:"schema"`
 }

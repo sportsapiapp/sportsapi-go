@@ -80,6 +80,20 @@ func callFormSpec(query string) []byte {
 		`"components":{"schemas":{"WsPing":{"type":"object","properties":{"type":{"type":"string","const":"ping"}}}}}}`)
 }
 
+// A parameter published as required keeps its plain field once it is optional: callers' code still compiles.
+func TestOnceRequiredParamKeepsItsPlainField(t *testing.T) {
+	files, err := Generate(callFormSpec(`,{"name":"season","in":"query","x-was-required":true,"schema":{"type":"integer"}},{"name":"kind","in":"query","x-was-required":true,"schema":{"type":"string"}}`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := string(files["things_gen.go"])
+	for _, want := range []string{"Season int64 `json:\"-\"`", "if params.Season != 0 {", `if params.Kind != "" {`, "params *ThingsGetParams)", "params = &ThingsGetParams{}"} {
+		if !strings.Contains(src, want) {
+			t.Errorf("want %q in:\n%s", want, src)
+		}
+	}
+}
+
 // An operation generated without parameters keeps that call form when it gains optional ones; one that had
 // parameters from the start, or gains a required one, takes a plain pointer.
 func TestCallFormIsKept(t *testing.T) {

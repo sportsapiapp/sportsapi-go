@@ -136,7 +136,7 @@ type RacesResultsParams struct {
 	Session *int64 `json:"-"`
 }
 
-// Results: The race’s classification (motorsport: the main race; a cycling stage race: the general classification), or one session’s with session=, or one qualifying part’s (Q1, Q2 — a part id from RaceSession.parts). A knock-out qualifying the source keeps only per part (MotoGP) is ranked from its parts: the last part first (Q2: 1–12), then each earlier part’s riders who went out, in its order. While a session runs, its table is its running part’s live classification (positions, laps, times, gaps).
+// Results: The race’s classification (motorsport: the main race; a finished rally: the overall table after the last stage that ran, an empty list with meta.session null when there is none; a cycling stage race: the general classification), or one session’s with session=, or one qualifying part’s (Q1, Q2 — a part id from RaceSession.parts). A knock-out qualifying the source keeps only per part (MotoGP) is ranked from its parts: the last part first (Q2: 1–12), then each earlier part’s riders who went out, in its order. While a session runs, its table is its running part’s live classification (positions, laps, times, gaps).
 //
 // GET /v2/races/{id}/results (races.results).
 func (s *RacesService) Results(ctx context.Context, id int64, params *RacesResultsParams) (*Response[[]RaceResult, RacesResultsMeta], error) {

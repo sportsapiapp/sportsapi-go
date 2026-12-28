@@ -35,6 +35,10 @@ linters:
       # Test helper: the exception for the live test, and the environment its own restart keeps.
       - path: internal/testnet/
         linters: [forbidigo]
+      # It asks whether the paths the kernel lists are sockets; it opens none.
+      - path: internal/testnet/
+        linters: [gosec]
+        text: G703
       # The CLI opens the files its user names (the config file); the generator
       # reads the spec path it is given. That is their job, not an injection.
       - path: internal/(cli|gen)/

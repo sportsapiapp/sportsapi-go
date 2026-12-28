@@ -359,6 +359,14 @@ func TestOperationsTable(t *testing.T) {
 	}
 }
 
+func TestMergePatchSidesChange(t *testing.T) {
+	held := map[string]any{"home": map[string]any{"id": 1}, "homeScore": map[string]any{"innings": map[string]any{"inning1": map[string]any{"runs": 9}}}}
+	MergePatch(held, map[string]any{"home": map[string]any{"id": 2}, "homeScore": map[string]any{"innings": map[string]any{"inning1": nil}}})
+	if n := len(held["homeScore"].(map[string]any)["innings"].(map[string]any)); n != 0 || held["home"].(map[string]any)["id"] != 2 {
+		t.Errorf("the old side survives: %v", held)
+	}
+}
+
 func TestMergePatch(t *testing.T) {
 	var held map[string]any
 	_ = json.Unmarshal([]byte(`{"homeScore":{"current":1,"periods":{"period1":1,"period2":0}},"clock":{"periodStartedAt":"x","periodOffsetSeconds":0},"status":{"type":"inprogress"},"tags":[1,2]}`), &held)

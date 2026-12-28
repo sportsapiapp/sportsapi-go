@@ -653,6 +653,9 @@ type envelope struct {
 	UpdatedAt json.RawMessage `json:"updatedAt"`
 	Markets   json.RawMessage `json:"markets"`
 	Removed   json.RawMessage `json:"removed"`
+	// An odds frame's age mark; nil from a server that does not send it.
+	Stale      *bool   `json:"stale"`
+	StaleSince *string `json:"staleSince"`
 	// scoutScore frames (scoutScores / scoutScore:{id}, Business and Enterprise, 2026-12-16).
 	ScoutScore json.RawMessage `json:"scoutScore"`
 }
@@ -790,6 +793,12 @@ func (s *Stream) handle(msg []byte) (Frame, string) {
 			_ = json.Unmarshal(e.Markets, &markets)
 			_ = json.Unmarshal(e.Removed, &removed)
 			MergeOdds(cur, updatedAt, markets, removed)
+			if e.Stale != nil {
+				cur["stale"], cur["staleSince"] = *e.Stale, nil
+				if e.StaleSince != nil {
+					cur["staleSince"] = *e.StaleSince
+				}
+			}
 		}
 	case "scoutScore":
 		if scout && e.ID != nil {

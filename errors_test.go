@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -51,6 +52,20 @@ func TestFreeTrialEndedIsNotRetried(t *testing.T) {
 	})
 	_, err := c.Sports.List(context.Background())
 	if !errors.Is(err, ErrPaymentRequired) || calls.Load() != 1 {
+		t.Errorf("%v after %d calls", err, calls.Load())
+	}
+}
+
+func TestEndedProductIsReadable(t *testing.T) {
+	const message = "Premium odds ended on 27 December 2026."
+	var calls atomic.Int32
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		writeJSON(w, 410, `{"error":{"code":"premium_odds_ended","message":"`+message+`"}}`)
+	})
+	_, err := c.Sports.List(context.Background())
+	var apiErr *APIError
+	if !errors.As(err, &apiErr) || apiErr.Status != 410 || apiErr.Code != "premium_odds_ended" || !strings.Contains(err.Error(), message) || calls.Load() != 1 {
 		t.Errorf("%v after %d calls", err, calls.Load())
 	}
 }

@@ -221,7 +221,7 @@ type LeaguesFixturesMeta struct {
 
 // LeaguesFixturesParams are the parameters of Leagues.Fixtures(): required ones are plain fields, optional ones pointers (Ptr).
 type LeaguesFixturesParams struct {
-	// A season id from /v2/leagues/{id}/seasons. Required.
+	// A season id from /v2/leagues/{id}/seasons. Required, except with type for a league that has no season. Left at its zero value it is not sent.
 	Season int64 `json:"-"`
 	// Round number from /rounds. Required unless type is given.
 	Round *int64 `json:"-"`
@@ -229,21 +229,23 @@ type LeaguesFixturesParams struct {
 	Slug *string `json:"-"`
 	// Round prefix from /rounds (with round and slug).
 	Prefix *string `json:"-"`
-	// recent | upcoming: a page of the season’s fixtures instead of a round. Required unless round is given. One of: recent, upcoming.
+	// recent | upcoming: a page of the fixtures instead of a round. Required unless round is given. One of: recent, upcoming.
 	Type *string `json:"-"`
-	// With type: page 0–5999, past the end of the longest season; a page after the season’s last one is an empty list. Default 0.
+	// With type: page 0–5999, past the end of the longest season; a page after the last one is an empty list. Default 0.
 	Page *int64 `json:"-"`
 }
 
-// Fixtures: A season’s fixtures, either one round (round) or a page of its recent or upcoming fixtures (type + page) — exactly one of round and type. A round, as the source lists it: a knockout match with a side not decided yet is not listed (see /v2/leagues/{id}/cup-trees); a round with no fixture listed is an empty list. type: upcoming = not started (or postponed to a date ahead), soonest first; recent = in play, finished or called off, newest first; recent pages are cut to the plan’s history (meta.historyFrom).
+// Fixtures: A season’s fixtures, either one round (round) or a page of its recent or upcoming fixtures (type + page) — exactly one of round and type. A league that has no season (its /v2/leagues/{id}/seasons lists none) takes type without season: the recent or upcoming fixtures of the league. A round, as the source lists it: a knockout match with a side not decided yet is not listed (see /v2/leagues/{id}/cup-trees); a round with no fixture listed is an empty list. type: upcoming = not started (or postponed to a date ahead), soonest first; recent = in play, finished or called off, newest first; recent pages are cut to the plan’s history (meta.historyFrom).
 //
 // GET /v2/leagues/{id}/fixtures (leagues.fixtures).
 func (s *LeaguesService) Fixtures(ctx context.Context, id int64, params *LeaguesFixturesParams) (*Response[[]Fixture, LeaguesFixturesMeta], error) {
 	if params == nil {
-		return nil, missing("leagues.fixtures", "season")
+		params = &LeaguesFixturesParams{}
 	}
 	q := url.Values{}
-	qSet(q, "season", params.Season)
+	if params.Season != 0 {
+		qSet(q, "season", params.Season)
+	}
 	if params.Round != nil {
 		qSet(q, "round", *params.Round)
 	}
@@ -551,7 +553,7 @@ type LeaguesSeasonChampionsParams struct {
 	Season int64 `json:"-"`
 }
 
-// SeasonChampions: A season’s champion and runner-up with the finals series score (`seriesWins`: 4 and 1 is a 4–1 final), and the finals MVP (the NBA). Every field null before the season is decided.
+// SeasonChampions: A season’s champion and runner-up with the finals series score (`seriesWins`: 4 and 1 is a 4–1 final), and the finals MVP (the NBA). Until a season is decided, and in leagues other than the NBA, the answer has null fields and an empty conferenceChampions.
 //
 // GET /v2/leagues/{id}/season-champions (leagues.seasonChampions).
 func (s *LeaguesService) SeasonChampions(ctx context.Context, id int64, params *LeaguesSeasonChampionsParams) (*Response[SeasonChampions, LeaguesSeasonChampionsMeta], error) {
@@ -1009,6 +1011,74 @@ func (s *LeaguesService) TeamOfTheWeek(ctx context.Context, id int64, params *Le
 		qSet(q, "period", *params.Period)
 	}
 	return call[TeamOfTheWeek, LeaguesTeamOfTheWeekMeta](ctx, s.c, request{method: "GET", path: "/v2/leagues/" + pInt(id) + "/team-of-the-week", query: q})
+}
+
+// LeaguesWeeklyPerformerRoundsMeta is the meta of leagues.weeklyPerformerRounds.
+type LeaguesWeeklyPerformerRoundsMeta struct {
+	Season *int64 `json:"season,omitempty"`
+	Count  *int64 `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
+}
+
+// LeaguesWeeklyPerformerRoundsParams are the parameters of Leagues.WeeklyPerformerRounds(): required ones are plain fields, optional ones pointers (Ptr).
+type LeaguesWeeklyPerformerRoundsParams struct {
+	// A season id from /v2/leagues/{id}/seasons. Required.
+	Season int64 `json:"-"`
+}
+
+// WeeklyPerformerRounds: The rounds of a season that have weekly performers, newest first (NFL, the current season). Empty when there are none. Season-gated by plan.
+//
+// GET /v2/leagues/{id}/weekly-performers/rounds (leagues.weeklyPerformerRounds).
+func (s *LeaguesService) WeeklyPerformerRounds(ctx context.Context, id int64, params *LeaguesWeeklyPerformerRoundsParams) (*Response[[]WeeklyPerformerRound, LeaguesWeeklyPerformerRoundsMeta], error) {
+	if params == nil {
+		return nil, missing("leagues.weeklyPerformerRounds", "season")
+	}
+	q := url.Values{}
+	qSet(q, "season", params.Season)
+	return call[[]WeeklyPerformerRound, LeaguesWeeklyPerformerRoundsMeta](ctx, s.c, request{method: "GET", path: "/v2/leagues/" + pInt(id) + "/weekly-performers/rounds", query: q})
+}
+
+// LeaguesWeeklyPerformersMeta is the meta of leagues.weeklyPerformers.
+type LeaguesWeeklyPerformersMeta struct {
+	Season *int64  `json:"season,omitempty"`
+	Round  *int64  `json:"round,omitempty"`
+	Slug   *string `json:"slug,omitempty"`
+	Count  *int64  `json:"count,omitempty"`
+	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
+	Media *string `json:"media,omitempty"`
+	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	IgnoredParams []string `json:"ignoredParams,omitempty"`
+}
+
+// LeaguesWeeklyPerformersParams are the parameters of Leagues.WeeklyPerformers(): required ones are plain fields, optional ones pointers (Ptr).
+type LeaguesWeeklyPerformersParams struct {
+	// A season id from /v2/leagues/{id}/seasons. Required.
+	Season int64 `json:"-"`
+	// A round number from /weekly-performers/rounds (absent: the current round). A round that is not listed there → 404 not_found.
+	Round *int64 `json:"-"`
+	// The round’s slug from /weekly-performers/rounds, when it has one (with round).
+	Slug *string `json:"-"`
+}
+
+// WeeklyPerformers: The best players of a round, one list per statistic (NFL: passing, rushing and receiving yards, touchdowns, sacks, tackles), each with the match and the figures behind it. Without round: the current one. 404 no_data when the season has none. Pro, Business and Enterprise plans only.
+//
+// GET /v2/leagues/{id}/weekly-performers (leagues.weeklyPerformers).
+func (s *LeaguesService) WeeklyPerformers(ctx context.Context, id int64, params *LeaguesWeeklyPerformersParams) (*Response[WeeklyPerformers, LeaguesWeeklyPerformersMeta], error) {
+	if params == nil {
+		return nil, missing("leagues.weeklyPerformers", "season")
+	}
+	q := url.Values{}
+	qSet(q, "season", params.Season)
+	if params.Round != nil {
+		qSet(q, "round", *params.Round)
+	}
+	if params.Slug != nil {
+		qSet(q, "slug", *params.Slug)
+	}
+	return call[WeeklyPerformers, LeaguesWeeklyPerformersMeta](ctx, s.c, request{method: "GET", path: "/v2/leagues/" + pInt(id) + "/weekly-performers", query: q})
 }
 
 // LeaguesVenuesMeta is the meta of leagues.venues.

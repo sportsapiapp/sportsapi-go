@@ -3,6 +3,7 @@ package cli
 import (
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -46,7 +47,7 @@ func (a *App) operationCommands() []*cobra.Command {
 	for _, op := range sportsapi.Operations {
 		tc := byTag[op.Tag]
 		if tc == nil {
-			tc = &cobra.Command{Use: kebab(op.Tag), Short: "The " + op.Tag + " operations"}
+			tc = &cobra.Command{Use: kebab(op.Tag), Short: "The " + op.Tag + " operations" + endedNote(op.Summary)}
 			byTag[op.Tag] = tc
 			tags = append(tags, tc)
 		}
@@ -88,7 +89,7 @@ func (a *App) operationCommand(op sportsapi.Operation) *cobra.Command {
 	}
 	cmd := &cobra.Command{
 		Use:   use,
-		Short: firstSentence(op.Summary),
+		Short: firstSentence(op.Summary) + endedNote(op.Summary),
 		Long:  long,
 		Args:  cobra.ExactArgs(len(pos)),
 	}
@@ -220,6 +221,17 @@ func nextPage(op sportsapi.Operation, params map[string]string, body []byte) boo
 	delete(params, "cursor")
 	params["page"] = strconv.FormatInt(page+1, 10)
 	return true
+}
+
+// endedOn finds the end of a product in its operations' summaries ("Premium odds ended on 27 December 2026.").
+var endedOn = regexp.MustCompile(`\bended on (\d{1,2} \w+ \d{4})`)
+
+// endedNote is what the short help of an operation whose product has ended says after its first sentence.
+func endedNote(summary string) string {
+	if m := endedOn.FindStringSubmatch(summary); m != nil {
+		return " (ended " + m[1] + ")"
+	}
+	return ""
 }
 
 func firstSentence(s string) string {

@@ -3,7 +3,7 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "SportsAPI",
-    "version": "2026-12-25",
+    "version": "2026-12-27",
     "description": "Sports data REST API. Every response is `{ data, meta }`; errors are `{ error: { code, message } }`. Ids are SportsAPI ids. Field meanings, units and every enum value are in the component schemas (and the data dictionary at https://sportsapi.app/docs). The WebSocket stream is documented there too."
   },
   "servers": [
@@ -761,7 +761,7 @@
           {
             "name": "limit",
             "in": "query",
-            "description": "Moments to return.",
+            "description": "Moments to return; moments of the oldest one’s instant come on top, so paging with `before` skips none.",
             "schema": {
               "type": "integer",
               "minimum": 1,
@@ -6221,7 +6221,7 @@
         "tags": [
           "tracking"
         ],
-        "summary": "What tracking data a fixture has — football (live ball track, post-match events with positions and passes), tennis (live ball track and tracked events, every serve and point), basketball (post-match events, shot locations), ice hockey (the match timeline) — with its coordinate frame, whether the match is over and its post-match data read, and the counts. 404 no_data for a fixture the source does not track or has recorded nothing of yet. startedAt is the fixture’s start. Live: the tracking:{id} WebSocket channel. History starts on 7 November 2026. Enterprise plan only.",
+        "summary": "What tracking data a fixture has — football (live ball track; live events: the flow of play, set pieces and shots, mostly with their positions, goals, cards and substitutions without, and in some competitions passes with theirs; the read after the match can add to and correct the events), tennis (live ball track and tracked events, every serve and point), basketball (post-match events, shot locations), ice hockey (the match timeline) — with its coordinate frame, whether the match is over and its post-match data read, and the counts. 404 no_data for a fixture the source does not track or has recorded nothing of yet. startedAt is the fixture’s start. Live: the tracking:{id} WebSocket channel. History starts on 7 November 2026. Enterprise plan only.",
         "x-plans": [
           "enterprise"
         ],
@@ -6725,7 +6725,7 @@
         "tags": [
           "tracking"
         ],
-        "summary": "Table tennis: the rally events — each serve, bounce of the ball on the table, net, let and rally end, with both players’ positions — oldest first, on the table’s frame with home at x = 0 in every game: a page of events after `since`; the next page: since = meta.next. About one a second in play on the matches whose tracker draws the rally. Empty for a fixture without them. Enterprise plan only.",
+        "summary": "Table tennis: the rally events — each serve, bounce of the ball on the table, net, let and rally end, with both players’ positions — oldest first, on the table’s frame with home at x = 0 in every game: a page of events after `since`; the next page: since = meta.next. A page holds `limit` events and the rest of the last one’s instant, so it can be a few longer than `limit`: events can share an instant. About one a second in play on the matches whose tracker draws the rally. Empty for a fixture without them. Enterprise plan only.",
         "x-plans": [
           "enterprise"
         ],
@@ -6757,7 +6757,7 @@
           {
             "name": "limit",
             "in": "query",
-            "description": "Events per page.",
+            "description": "Events per page; events of the last one’s instant come on top.",
             "schema": {
               "type": "integer",
               "minimum": 1,
@@ -12401,7 +12401,7 @@
         "tags": [
           "leagues"
         ],
-        "summary": "A season’s fixtures, either one round (round) or a page of its recent or upcoming fixtures (type + page) — exactly one of round and type. A round, as the source lists it: a knockout match with a side not decided yet is not listed (see /v2/leagues/{id}/cup-trees); a round with no fixture listed is an empty list. type: upcoming = not started (or postponed to a date ahead), soonest first; recent = in play, finished or called off, newest first; recent pages are cut to the plan’s history (meta.historyFrom).",
+        "summary": "A season’s fixtures, either one round (round) or a page of its recent or upcoming fixtures (type + page) — exactly one of round and type. A league that has no season (its /v2/leagues/{id}/seasons lists none) takes type without season: the recent or upcoming fixtures of the league. A round, as the source lists it: a knockout match with a side not decided yet is not listed (see /v2/leagues/{id}/cup-trees); a round with no fixture listed is an empty list. type: upcoming = not started (or postponed to a date ahead), soonest first; recent = in play, finished or called off, newest first; recent pages are cut to the plan’s history (meta.historyFrom).",
         "security": [
           {
             "apiKey": []
@@ -12421,12 +12421,13 @@
           {
             "name": "season",
             "in": "query",
-            "required": true,
-            "description": "A season id from /v2/leagues/{id}/seasons.",
+            "required": false,
+            "description": "A season id from /v2/leagues/{id}/seasons. Required, except with type for a league that has no season.",
             "schema": {
               "type": "integer",
               "minimum": 1
-            }
+            },
+            "x-was-required": true
           },
           {
             "name": "round",
@@ -12458,7 +12459,7 @@
           {
             "name": "type",
             "in": "query",
-            "description": "recent | upcoming: a page of the season’s fixtures instead of a round. Required unless round is given.",
+            "description": "recent | upcoming: a page of the fixtures instead of a round. Required unless round is given.",
             "schema": {
               "type": "string",
               "enum": [
@@ -12470,7 +12471,7 @@
           {
             "name": "page",
             "in": "query",
-            "description": "With type: page 0–5999, past the end of the longest season; a page after the season’s last one is an empty list.",
+            "description": "With type: page 0–5999, past the end of the longest season; a page after the last one is an empty list.",
             "schema": {
               "type": "integer",
               "minimum": 0,
@@ -13753,7 +13754,7 @@
         "tags": [
           "leagues"
         ],
-        "summary": "A season’s champion and runner-up with the finals series score (`seriesWins`: 4 and 1 is a 4–1 final), and the finals MVP (the NBA). Every field null before the season is decided.",
+        "summary": "A season’s champion and runner-up with the finals series score (`seriesWins`: 4 and 1 is a 4–1 final), and the finals MVP (the NBA). Until a season is decided, and in leagues other than the NBA, the answer has null fields and an empty conferenceChampions.",
         "security": [
           {
             "apiKey": []
@@ -17246,6 +17247,356 @@
                         },
                         "period": {
                           "type": "integer"
+                        },
+                        "count": {
+                          "type": "integer"
+                        },
+                        "media": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available."
+                        },
+                        "ignoredParams": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter."
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (`bad_request`); the message says what to send. Query parameters the endpoint does not know are never refused, but named at the end of the message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The account’s Free trial ended (`free_trial_ended`, with `upgradeUrl`): Free is a 3-day trial with 100 requests in total, no per-minute limit and every image URL null (`meta.media` says so); every route but /v2/key answers 402 until a plan is bought.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Endpoint not in your plan (`endpoint_not_in_plan`), data older than your plan’s history (`history_not_in_plan`, with `historyFrom`), a call from outside the account’s IP allowlist (`ip_not_allowed`), or a key of an account suspended as one of several accounts of one person (`account_suspended_multi_account`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource — an id we never issued, or a fixture the source removed, on every endpoint below it too (`not_found`; a removed fixture has `reason: source_removed` beside the code); ids we know but the source has no such data for, e.g. standings of a league without a table or statistics of a team in that season (`no_data`; object endpoints only — lists answer an empty 200); a race sport’s leagues or a sport the player-statistics explorer does not cover (`not_supported`); tracking of a fixture the source does not track (`no_data`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Per-minute rate limit or the plan quota (per month from the plan’s start day on paid plans; on the Free trial its total, which never resets: Free is a 3-day trial with 100 requests in total, no per-minute limit and every image URL null (`meta.media` says so)) exceeded (`rate_limited`, `quota_exceeded`, with `upgradeUrl`); see Retry-After, also in the body as `retryAfterSeconds` (none on a used-up trial).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Data temporarily unavailable (`upstream_unavailable`; `Retry-After` says when to try again).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/leagues/{id}/weekly-performers/rounds": {
+      "get": {
+        "operationId": "leagues.weeklyPerformerRounds",
+        "tags": [
+          "leagues"
+        ],
+        "summary": "The rounds of a season that have weekly performers, newest first (NFL, the current season). Empty when there are none. Season-gated by plan.",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Our numeric id.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "season",
+            "in": "query",
+            "required": true,
+            "description": "A season id from /v2/leagues/{id}/seasons.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/WeeklyPerformerRound"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "season": {
+                          "type": "integer"
+                        },
+                        "count": {
+                          "type": "integer"
+                        },
+                        "media": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available."
+                        },
+                        "ignoredParams": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter."
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request (`bad_request`); the message says what to send. Query parameters the endpoint does not know are never refused, but named at the end of the message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key (`unauthorized`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The account’s Free trial ended (`free_trial_ended`, with `upgradeUrl`): Free is a 3-day trial with 100 requests in total, no per-minute limit and every image URL null (`meta.media` says so); every route but /v2/key answers 402 until a plan is bought.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Endpoint not in your plan (`endpoint_not_in_plan`), data older than your plan’s history (`history_not_in_plan`, with `historyFrom`), a call from outside the account’s IP allowlist (`ip_not_allowed`), or a key of an account suspended as one of several accounts of one person (`account_suspended_multi_account`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource — an id we never issued, or a fixture the source removed, on every endpoint below it too (`not_found`; a removed fixture has `reason: source_removed` beside the code); ids we know but the source has no such data for, e.g. standings of a league without a table or statistics of a team in that season (`no_data`; object endpoints only — lists answer an empty 200); a race sport’s leagues or a sport the player-statistics explorer does not cover (`not_supported`); tracking of a fixture the source does not track (`no_data`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Per-minute rate limit or the plan quota (per month from the plan’s start day on paid plans; on the Free trial its total, which never resets: Free is a 3-day trial with 100 requests in total, no per-minute limit and every image URL null (`meta.media` says so)) exceeded (`rate_limited`, `quota_exceeded`, with `upgradeUrl`); see Retry-After, also in the body as `retryAfterSeconds` (none on a used-up trial).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Data temporarily unavailable (`upstream_unavailable`; `Retry-After` says when to try again).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/leagues/{id}/weekly-performers": {
+      "get": {
+        "operationId": "leagues.weeklyPerformers",
+        "tags": [
+          "leagues"
+        ],
+        "summary": "The best players of a round, one list per statistic (NFL: passing, rushing and receiving yards, touchdowns, sacks, tackles), each with the match and the figures behind it. Without round: the current one. 404 no_data when the season has none. Pro, Business and Enterprise plans only.",
+        "x-plans": [
+          "pro",
+          "business",
+          "enterprise"
+        ],
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Our numeric id.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "season",
+            "in": "query",
+            "required": true,
+            "description": "A season id from /v2/leagues/{id}/seasons.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "round",
+            "in": "query",
+            "description": "A round number from /weekly-performers/rounds (absent: the current round). A round that is not listed there → 404 not_found.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9999
+            }
+          },
+          {
+            "name": "slug",
+            "in": "query",
+            "description": "The round’s slug from /weekly-performers/rounds, when it has one (with round).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,60}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/WeeklyPerformers"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "season": {
+                          "type": "integer"
+                        },
+                        "round": {
+                          "type": "integer"
+                        },
+                        "slug": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "count": {
                           "type": "integer"
@@ -26708,7 +27059,7 @@
         "tags": [
           "races"
         ],
-        "summary": "The race’s classification (motorsport: the main race; a cycling stage race: the general classification), or one session’s with session=, or one qualifying part’s (Q1, Q2 — a part id from RaceSession.parts). A knock-out qualifying the source keeps only per part (MotoGP) is ranked from its parts: the last part first (Q2: 1–12), then each earlier part’s riders who went out, in its order. While a session runs, its table is its running part’s live classification (positions, laps, times, gaps).",
+        "summary": "The race’s classification (motorsport: the main race; a finished rally: the overall table after the last stage that ran, an empty list with meta.session null when there is none; a cycling stage race: the general classification), or one session’s with session=, or one qualifying part’s (Q1, Q2 — a part id from RaceSession.parts). A knock-out qualifying the source keeps only per part (MotoGP) is ranked from its parts: the last part first (Q2: 1–12), then each earlier part’s riders who went out, in its order. While a session runs, its table is its running part’s live classification (positions, laps, times, gaps).",
         "security": [
           {
             "apiKey": []
@@ -29172,11 +29523,10 @@
         "tags": [
           "premium"
         ],
-        "summary": "Every sport with premium odds and its counts of in-play events, pre-match events and outrights. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
-        "x-plans": [
-          "business",
-          "enterprise"
-        ],
+        "summary": "Every sport with premium odds and its counts of in-play events, pre-match events and outrights. Premium odds ended on 27 December 2026. Live odds: GET /v2/fixtures/{id}/odds and the odds:{id} WebSocket channel.",
+        "x-plans": [],
+        "deprecated": true,
+        "description": "Every key is answered 410 `premium_odds_ended`, not counted.",
         "security": [
           {
             "apiKey": []
@@ -29307,11 +29657,10 @@
         "tags": [
           "premium"
         ],
-        "summary": "The competitions of one sport with premium odds (e.g. the Premier League, the NBA), by cursor. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
-        "x-plans": [
-          "business",
-          "enterprise"
-        ],
+        "summary": "The competitions of one sport with premium odds (e.g. the Premier League, the NBA), by cursor. Premium odds ended on 27 December 2026. Live odds: GET /v2/fixtures/{id}/odds and the odds:{id} WebSocket channel.",
+        "x-plans": [],
+        "deprecated": true,
+        "description": "Every key is answered 410 `premium_odds_ended`, not counted.",
         "security": [
           {
             "apiKey": []
@@ -29500,11 +29849,10 @@
         "tags": [
           "premium"
         ],
-        "summary": "One premium odds competition. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
-        "x-plans": [
-          "business",
-          "enterprise"
-        ],
+        "summary": "One premium odds competition. Premium odds ended on 27 December 2026. Live odds: GET /v2/fixtures/{id}/odds and the odds:{id} WebSocket channel.",
+        "x-plans": [],
+        "deprecated": true,
+        "description": "Every key is answered 410 `premium_odds_ended`, not counted.",
         "security": [
           {
             "apiKey": []
@@ -29643,11 +29991,10 @@
         "tags": [
           "premium"
         ],
-        "summary": "Premium odds events (no markets), pre-match and in play unless `phase` says, by cursor. `from` – `to` spans at most 14 days. Events before the plan’s history are left out (meta.historyFrom). Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
-        "x-plans": [
-          "business",
-          "enterprise"
-        ],
+        "summary": "Premium odds events (no markets), pre-match and in play unless `phase` says, by cursor. `from` – `to` spans at most 14 days. Events before the plan’s history are left out (meta.historyFrom). Premium odds ended on 27 December 2026. Live odds: GET /v2/fixtures/{id}/odds and the odds:{id} WebSocket channel.",
+        "x-plans": [],
+        "deprecated": true,
+        "description": "Every key is answered 410 `premium_odds_ended`, not counted.",
         "security": [
           {
             "apiKey": []
@@ -29897,11 +30244,10 @@
         "tags": [
           "premium"
         ],
-        "summary": "Every in-play premium odds event, each with its headline markets. The same state the premiumOdds:live WebSocket channels keep current. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
-        "x-plans": [
-          "business",
-          "enterprise"
-        ],
+        "summary": "Every in-play premium odds event, each with its headline markets. The same state the premiumOdds:live WebSocket channels keep current. Premium odds ended on 27 December 2026. Live odds: GET /v2/fixtures/{id}/odds and the odds:{id} WebSocket channel.",
+        "x-plans": [],
+        "deprecated": true,
+        "description": "Every key is answered 410 `premium_odds_ended`, not counted.",
         "security": [
           {
             "apiKey": []
@@ -30047,11 +30393,10 @@
         "tags": [
           "premium"
         ],
-        "summary": "One premium odds event. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
-        "x-plans": [
-          "business",
-          "enterprise"
-        ],
+        "summary": "One premium odds event. Premium odds ended on 27 December 2026. Live odds: GET /v2/fixtures/{id}/odds and the odds:{id} WebSocket channel.",
+        "x-plans": [],
+        "deprecated": true,
+        "description": "Every key is answered 410 `premium_odds_ended`, not counted.",
         "security": [
           {
             "apiKey": []
@@ -30190,11 +30535,10 @@
         "tags": [
           "premium"
         ],
-        "summary": "An event with every premium odds market we hold for it, both phases unless filtered. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
-        "x-plans": [
-          "business",
-          "enterprise"
-        ],
+        "summary": "An event with every premium odds market we hold for it, both phases unless filtered. Premium odds ended on 27 December 2026. Live odds: GET /v2/fixtures/{id}/odds and the odds:{id} WebSocket channel.",
+        "x-plans": [],
+        "deprecated": true,
+        "description": "Every key is answered 410 `premium_odds_ended`, not counted.",
         "security": [
           {
             "apiKey": []
@@ -30364,11 +30708,10 @@
         "tags": [
           "premium"
         ],
-        "summary": "One premium odds market of an event. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
-        "x-plans": [
-          "business",
-          "enterprise"
-        ],
+        "summary": "One premium odds market of an event. Premium odds ended on 27 December 2026. Live odds: GET /v2/fixtures/{id}/odds and the odds:{id} WebSocket channel.",
+        "x-plans": [],
+        "deprecated": true,
+        "description": "Every key is answered 410 `premium_odds_ended`, not counted.",
         "security": [
           {
             "apiKey": []
@@ -30517,11 +30860,10 @@
         "tags": [
           "premium"
         ],
-        "summary": "Every observed price change of an event, in order (no resampling), by cursor. Changes before meta.archivedBefore are read from our archive: the same points, maybe slower. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
-        "x-plans": [
-          "business",
-          "enterprise"
-        ],
+        "summary": "Every observed price change of an event, in order (no resampling), by cursor. Changes before meta.archivedBefore are read from our archive: the same points, maybe slower. Premium odds ended on 27 December 2026. Live odds: GET /v2/fixtures/{id}/odds and the odds:{id} WebSocket channel.",
+        "x-plans": [],
+        "deprecated": true,
+        "description": "Every key is answered 410 `premium_odds_ended`, not counted.",
         "security": [
           {
             "apiKey": []
@@ -30571,7 +30913,7 @@
             "description": "The previous page’s meta.nextCursor.",
             "schema": {
               "type": "string",
-              "pattern": "^\\d{1,15}$"
+              "pattern": "^\\d{1,15}(?:\\.\\d{1,17}\\.\\d{1,15})?$"
             }
           },
           {
@@ -30736,11 +31078,10 @@
         "tags": [
           "premium"
         ],
-        "summary": "The last state of an event that left play: its final status text and score; settlements when the source publishes them. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
-        "x-plans": [
-          "business",
-          "enterprise"
-        ],
+        "summary": "The last state of an event that left play: its final status text and score; settlements when the source publishes them. Premium odds ended on 27 December 2026. Live odds: GET /v2/fixtures/{id}/odds and the odds:{id} WebSocket channel.",
+        "x-plans": [],
+        "deprecated": true,
+        "description": "Every key is answered 410 `premium_odds_ended`, not counted.",
         "security": [
           {
             "apiKey": []
@@ -30879,11 +31220,10 @@
         "tags": [
           "premium"
         ],
-        "summary": "The premium odds markets of one of our fixtures, by exact odds references (404 `no_premium_event` when none is linked). Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
-        "x-plans": [
-          "business",
-          "enterprise"
-        ],
+        "summary": "The premium odds markets of one of our fixtures, by exact odds references (404 `no_premium_event` when none is linked). Premium odds ended on 27 December 2026. Live odds: GET /v2/fixtures/{id}/odds and the odds:{id} WebSocket channel.",
+        "x-plans": [],
+        "deprecated": true,
+        "description": "Every key is answered 410 `premium_odds_ended`, not counted.",
         "security": [
           {
             "apiKey": []
@@ -31022,11 +31362,10 @@
         "tags": [
           "premium"
         ],
-        "summary": "The premium odds market types of one sport, the same ids across events, each with the types of the other phase that are the same bet (`counterparts`). Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
-        "x-plans": [
-          "business",
-          "enterprise"
-        ],
+        "summary": "The premium odds market types of one sport, the same ids across events, each with the types of the other phase that are the same bet (`counterparts`). Premium odds ended on 27 December 2026. Live odds: GET /v2/fixtures/{id}/odds and the odds:{id} WebSocket channel.",
+        "x-plans": [],
+        "deprecated": true,
+        "description": "Every key is answered 410 `premium_odds_ended`, not counted.",
         "security": [
           {
             "apiKey": []
@@ -31169,11 +31508,10 @@
         "tags": [
           "premium"
         ],
-        "summary": "The results of the premium odds events that ended on one UTC day, by cursor. Not available yet: the list is empty today. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
-        "x-plans": [
-          "business",
-          "enterprise"
-        ],
+        "summary": "The results of the premium odds events that ended on one UTC day, by cursor. Not available yet: the list is empty today. Premium odds ended on 27 December 2026. Live odds: GET /v2/fixtures/{id}/odds and the odds:{id} WebSocket channel.",
+        "x-plans": [],
+        "deprecated": true,
+        "description": "Every key is answered 410 `premium_odds_ended`, not counted.",
         "security": [
           {
             "apiKey": []
@@ -31362,11 +31700,10 @@
         "tags": [
           "premium"
         ],
-        "summary": "Premium odds outrights (no markets), by cursor. Outrights closed before the plan’s history are left out (meta.historyFrom). Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
-        "x-plans": [
-          "business",
-          "enterprise"
-        ],
+        "summary": "Premium odds outrights (no markets), by cursor. Outrights closed before the plan’s history are left out (meta.historyFrom). Premium odds ended on 27 December 2026. Live odds: GET /v2/fixtures/{id}/odds and the odds:{id} WebSocket channel.",
+        "x-plans": [],
+        "deprecated": true,
+        "description": "Every key is answered 410 `premium_odds_ended`, not counted.",
         "security": [
           {
             "apiKey": []
@@ -31557,11 +31894,10 @@
         "tags": [
           "premium"
         ],
-        "summary": "One premium odds outright with its markets. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
-        "x-plans": [
-          "business",
-          "enterprise"
-        ],
+        "summary": "One premium odds outright with its markets. Premium odds ended on 27 December 2026. Live odds: GET /v2/fixtures/{id}/odds and the odds:{id} WebSocket channel.",
+        "x-plans": [],
+        "deprecated": true,
+        "description": "Every key is answered 410 `premium_odds_ended`, not counted.",
         "security": [
           {
             "apiKey": []
@@ -31700,11 +32036,10 @@
         "tags": [
           "premium"
         ],
-        "summary": "The racing meetings of one UTC day (e.g. Ascot, Flemington, Belmont Park), each with its races. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
-        "x-plans": [
-          "business",
-          "enterprise"
-        ],
+        "summary": "The racing meetings of one UTC day (e.g. Ascot, Flemington, Belmont Park), each with its races. Premium odds ended on 27 December 2026. Live odds: GET /v2/fixtures/{id}/odds and the odds:{id} WebSocket channel.",
+        "x-plans": [],
+        "deprecated": true,
+        "description": "Every key is answered 410 `premium_odds_ended`, not counted.",
         "security": [
           {
             "apiKey": []
@@ -31873,11 +32208,10 @@
         "tags": [
           "premium"
         ],
-        "summary": "One racing meeting with its races. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
-        "x-plans": [
-          "business",
-          "enterprise"
-        ],
+        "summary": "One racing meeting with its races. Premium odds ended on 27 December 2026. Live odds: GET /v2/fixtures/{id}/odds and the odds:{id} WebSocket channel.",
+        "x-plans": [],
+        "deprecated": true,
+        "description": "Every key is answered 410 `premium_odds_ended`, not counted.",
         "security": [
           {
             "apiKey": []
@@ -32016,11 +32350,10 @@
         "tags": [
           "premium"
         ],
-        "summary": "The races next to start. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
-        "x-plans": [
-          "business",
-          "enterprise"
-        ],
+        "summary": "The races next to start. Premium odds ended on 27 December 2026. Live odds: GET /v2/fixtures/{id}/odds and the odds:{id} WebSocket channel.",
+        "x-plans": [],
+        "deprecated": true,
+        "description": "Every key is answered 410 `premium_odds_ended`, not counted.",
         "security": [
           {
             "apiKey": []
@@ -32180,11 +32513,10 @@
         "tags": [
           "premium"
         ],
-        "summary": "One race card: runners, markets and status. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
-        "x-plans": [
-          "business",
-          "enterprise"
-        ],
+        "summary": "One race card: runners, markets and status. Premium odds ended on 27 December 2026. Live odds: GET /v2/fixtures/{id}/odds and the odds:{id} WebSocket channel.",
+        "x-plans": [],
+        "deprecated": true,
+        "description": "Every key is answered 410 `premium_odds_ended`, not counted.",
         "security": [
           {
             "apiKey": []
@@ -32323,11 +32655,10 @@
         "tags": [
           "premium"
         ],
-        "summary": "A race’s placings and published dividends. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
-        "x-plans": [
-          "business",
-          "enterprise"
-        ],
+        "summary": "A race’s placings and published dividends. Premium odds ended on 27 December 2026. Live odds: GET /v2/fixtures/{id}/odds and the odds:{id} WebSocket channel.",
+        "x-plans": [],
+        "deprecated": true,
+        "description": "Every key is answered 410 `premium_odds_ended`, not counted.",
         "security": [
           {
             "apiKey": []
@@ -32466,11 +32797,10 @@
         "tags": [
           "premium"
         ],
-        "summary": "The race results of one UTC day, by cursor. Not available yet: the list is empty today. Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
-        "x-plans": [
-          "business",
-          "enterprise"
-        ],
+        "summary": "The race results of one UTC day, by cursor. Not available yet: the list is empty today. Premium odds ended on 27 December 2026. Live odds: GET /v2/fixtures/{id}/odds and the odds:{id} WebSocket channel.",
+        "x-plans": [],
+        "deprecated": true,
+        "description": "Every key is answered 410 `premium_odds_ended`, not counted.",
         "security": [
           {
             "apiKey": []
@@ -32662,11 +32992,10 @@
         "tags": [
           "premium"
         ],
-        "summary": "Ante-post races as outrights (no markets), by cursor. Those closed before the plan’s history are left out (meta.historyFrom). Premium Odds is in beta and currently enabled on Business and Enterprise; 403 `entitlement_required` otherwise.",
-        "x-plans": [
-          "business",
-          "enterprise"
-        ],
+        "summary": "Ante-post races as outrights (no markets), by cursor. Those closed before the plan’s history are left out (meta.historyFrom). Premium odds ended on 27 December 2026. Live odds: GET /v2/fixtures/{id}/odds and the odds:{id} WebSocket channel.",
+        "x-plans": [],
+        "deprecated": true,
+        "description": "Every key is answered 410 `premium_odds_ended`, not counted.",
         "security": [
           {
             "apiKey": []
@@ -34191,7 +34520,7 @@
                 "type": "null"
               }
             ],
-            "description": "When the most recent completed period ended — during a break (half-time, between periods) the moment the break began, so its length is now − lastPeriodEndedAt. Football-style running clocks; for bandy (fixed 2×45), rugby, ice hockey and handball — whose source moves the period start to the break’s start and sends no period end — the break’s start, null again once play resumes. Null when the source sends none (before the first break, other sports, some older data)."
+            "description": "When the most recent completed period ended — during a break (half-time, between periods) the moment the break began, so its length is now − lastPeriodEndedAt. Football-style running clocks; for bandy (fixed 2×45), rugby, ice hockey and handball — whose source moves the period start to the break’s start and sends no period end — the break’s start, null again once play resumes. Null when the source sends none (before the first break, other sports, some older data), and while a period is in play when the source’s period end is later than periodStartedAt, so periodStartedAt − lastPeriodEndedAt is never negative then."
           }
         },
         "required": [
@@ -34512,7 +34841,7 @@
           "image"
         ],
         "additionalProperties": false,
-        "description": "The match referee (cricket: the match referee), with the career totals the source keeps — divide by `games` for a per-match rate."
+        "description": "The match referee (cricket: the match referee), with the career totals the source keeps — divide by `games` for a per-match rate. The totals are those of the moment we last read the fixture: a finished fixture keeps them, so they can be behind `/v2/referees/{id}`, which has the newest."
       },
       "SurfaceType": {
         "type": "string",
@@ -35143,7 +35472,7 @@
                 "type": "null"
               }
             ],
-            "description": "MMA: the rounds the bout is scheduled for (3, or 5 for a main event or title fight; a boxing bout the source files under MMA up to 12), as the source gives it for the bout — before, during and after it. Null when the source does not give it, for other sports, and on some older fixtures."
+            "description": "MMA: the rounds the bout is scheduled for (3, or 5 for a main event or title fight; a boxing bout the source files under MMA up to 12), as the source gives it for the bout — before, during and after it. Null when the source does not give it or gives fewer rounds than the bout lasted, for other sports, and on some older fixtures."
           },
           "periodScores": {
             "anyOf": [
@@ -35270,7 +35599,7 @@
                 "type": "null"
               }
             ],
-            "description": "The final whistle; it is null when the source did not follow the match live, and whether a match is over is told by status, never by endTime. The value is our own record of the finish when we followed the match live, else the source’s last change of it when that lies within a plausible match length of the start (from the sport’s periods and their length, or its usual length for set-based sports); a cricket match’s as the source records it. Padel: only our own record of the finish (the source’s change times are batched hourly), else null. Never sooner after startTime than the playing time the source states (durations.totalSeconds) in padel, basketball and ice hockey: such an end is null. Football: null when the source never put the match into a half: it closes such a match by itself 150 minutes after the start, or when the result is entered, and neither is the final whistle. In every sport with a fixed playing time: null when the result was entered within minutes of the match being put in play. `updatedAt` still says when the match was closed or its result entered. null until the match is over, or when the end cannot be told for sure."
+            "description": "The final whistle; it is null when the source did not follow the match live, and whether a match is over is told by status, never by endTime. The value is our own record of the finish when we followed the match live, else the source’s last change of it when that lies within a plausible match length of the start (from the sport’s periods and their length, or its usual length for set-based sports). Cricket: null when the result was entered after the match instead of followed live, or when the source’s last change lies further from the start than the format allows (told from the innings; a multi-day match ends during a day’s play). Padel: only our own record of the finish (the source’s change times are batched hourly), else null. Never sooner after startTime than the playing time the source states (durations.totalSeconds) in padel, basketball and ice hockey: such an end is null. Football: null when the source never put the match into a half: it closes such a match by itself 150 minutes after the start, or when the result is entered, and neither is the final whistle. In every sport with a fixed playing time: null when the result was entered within minutes of the match being put in play. `updatedAt` still says when the match was closed or its result entered. null until the match is over, or when the end cannot be told for sure."
           },
           "updatedAt": {
             "anyOf": [
@@ -35502,7 +35831,7 @@
                 "type": "null"
               }
             ],
-            "description": "Null until status.type is finished, and for a fight ruled a no contest (`fightResult.method` noContest). A match finished on penalties: the shoot-out winner, whatever the source says (on a second leg the source names the side that won the 90 minutes). Named from the score when the source leaves it out, or calls a match draw in a sport that cannot draw (regular time or overtime finishes; not cricket)."
+            "description": "Null until status.type is finished, and for a fight ruled a no contest (`fightResult.method` noContest). It can also stay null for up to 75 minutes after a fight whose two sides were exchanged once it was over, while it is not certain who won. A match finished on penalties: the shoot-out winner, whatever the source says, on a second leg too. One exception: a bonus shoot-out, played after a single match that already had a winner (some friendlies and invitation cups), does not change it, so 2-3 with a shoot-out of 5-4 is `away`; nor does a shoot-out before an awarded result (`awarded`), whose score decides. Named from the score when the source leaves it out, or calls a match draw in a sport that cannot draw (regular time or overtime finishes; not cricket)."
           },
           "venue": {
             "anyOf": [
@@ -35752,7 +36081,7 @@
                 "type": "null"
               }
             ],
-            "description": "Cricket: the toss, once made. Filled on /fixtures/{id}; null for other sports."
+            "description": "Cricket: the toss, once made. Filled on /fixtures/{id}, on /livescores and WebSocket snapshots for a match in play, and on fixture lists where we hold the match’s own detail; null for other sports."
           },
           "umpires": {
             "anyOf": [
@@ -36605,7 +36934,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "When the most recent completed period ended — during a break (half-time, between periods) the moment the break began, so its length is now − lastPeriodEndedAt. Football-style running clocks; for bandy (fixed 2×45), rugby, ice hockey and handball — whose source moves the period start to the break’s start and sends no period end — the break’s start, null again once play resumes. Null when the source sends none (before the first break, other sports, some older data)."
+                    "description": "When the most recent completed period ended — during a break (half-time, between periods) the moment the break began, so its length is now − lastPeriodEndedAt. Football-style running clocks; for bandy (fixed 2×45), rugby, ice hockey and handball — whose source moves the period start to the break’s start and sends no period end — the break’s start, null again once play resumes. Null when the source sends none (before the first break, other sports, some older data), and while a period is in play when the source’s period end is later than periodStartedAt, so periodStartedAt − lastPeriodEndedAt is never negative then."
                   }
                 },
                 "additionalProperties": false
@@ -37146,7 +37475,7 @@
                 "type": "null"
               }
             ],
-            "description": "The home side’s ranking listed with the fixture, when it changed."
+            "description": "The home side’s ranking listed with the fixture, when it changed. Also with `home`, when the sides changed."
           },
           "awayRanking": {
             "anyOf": [
@@ -37159,7 +37488,7 @@
                 "type": "null"
               }
             ],
-            "description": "The away side’s ranking listed with the fixture, when it changed."
+            "description": "The away side’s ranking listed with the fixture, when it changed. Also with `home`, when the sides changed."
           },
           "referee": {
             "anyOf": [
@@ -37181,7 +37510,7 @@
                 "type": "null"
               }
             ],
-            "description": "The home side’s manager, sent whole when it changed."
+            "description": "The home side’s manager, sent whole when it changed. Also with `home`, when the sides changed."
           },
           "awayManager": {
             "anyOf": [
@@ -37192,7 +37521,7 @@
                 "type": "null"
               }
             ],
-            "description": "The away side’s manager, sent whole when it changed."
+            "description": "The away side’s manager, sent whole when it changed. Also with `home`, when the sides changed."
           },
           "surface": {
             "anyOf": [
@@ -37214,7 +37543,7 @@
                 "type": "null"
               }
             ],
-            "description": "Cricket: the toss, sent whole once made."
+            "description": "Cricket: the toss, sent whole once made. Also with `home`, when the sides changed."
           },
           "umpires": {
             "anyOf": [
@@ -37250,7 +37579,7 @@
                 "type": "null"
               }
             ],
-            "description": "Second leg: the side that went through, once the source or the score says it."
+            "description": "Second leg: the side that went through, once the source or the score says it. Also with `home`, when the sides changed."
           },
           "attendance": {
             "anyOf": [
@@ -37274,7 +37603,7 @@
                 "type": "null"
               }
             ],
-            "description": "Basketball: which sides are in the bonus, sent whole when a read of the game in play finds it changed; null = no longer in play."
+            "description": "Basketball: which sides are in the bonus, sent whole when a read of the game in play finds it changed; null = no longer in play. Also with `home`, when the sides changed."
           },
           "awarded": {
             "anyOf": [
@@ -37286,6 +37615,131 @@
               }
             ],
             "description": "The result was awarded, not played out (see Fixture.awarded), or no longer is."
+          },
+          "home": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeamRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sides changed: the two teams (or fighters) are listed the other way round, one was replaced, or an undecided one is known now. `home` and `away` then come together, each whole, with every field that says home or away (both scores, winner, server, records, members, …) for the new sides in the same patch, so the ordinary deep merge is all a client needs. Cricket: a delta never names an innings to drop. When a side now has fewer innings than you hold, the whole match follows: a snapshot on fixture:{id}; on the lists a `fixture` frame comes in place of the delta. After a webhook, read GET /v2/fixtures/{id}. Absent = the sides are as you hold them."
+          },
+          "away": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeamRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The away side, always together with `home`."
+          },
+          "homePlaceholder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With `home`: the slot label of an undecided side."
+          },
+          "awayPlaceholder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With `home`: like homePlaceholder."
+          },
+          "homeRecord": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SeasonRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With `home`: the home side’s record."
+          },
+          "awayRecord": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SeasonRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With `home`: the away side’s record."
+          },
+          "homeSeed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With `home`: the home side’s seed."
+          },
+          "awaySeed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With `home`: the away side’s seed."
+          },
+          "homeCurrentRanking": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With `home`: the home fighter’s current division rank."
+          },
+          "awayCurrentRanking": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With `home`: the away fighter’s current division rank."
+          },
+          "matchFormat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchFormat"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With `home`: the match format (its gameAdvantage names a side)."
           }
         },
         "additionalProperties": false,
@@ -38477,7 +38931,7 @@
           "goal": "A score: goal, basket, try, touchdown, … (`detail` says which kind). Set sports (volleyball, table tennis, badminton) do not list points — their set ends are `period` rows.",
           "card": "A card shown to a player (or a team official).",
           "substitution": "A player change: playerIn replaces playerOut.",
-          "period": "A period ended (`live` false), or — the source’s live marker, the period being played (`live` true, the last row; minute = the minute that period ends; replaced by the ended row when it ends; none in set sports). `period` names that period, `text` is the scoreboard label (HT, FT, Q2, 3rd period, 2. set, …). The scores are the running match score at that moment; in set sports (volleyball, table tennis, badminton) the sets won so far (the set’s own points are in the fixture’s `periods` and in /points).",
+          "period": "A period ended (`live` false), or — the source’s live marker, the period being played (`live` true, the last row; minute = the minute that period ends; replaced by the ended row when it ends; none in set sports). `period` names that period, `text` is the scoreboard label (HT, FT, Q2, 3rd Period, 2. set, …). The scores are the running match score at that moment; in set sports (volleyball, table tennis, badminton) the sets won so far (the set’s own points are in the fixture’s `periods` and in /points).",
           "injuryTime": "Added time announced: `addedMinute` minutes after `minute`.",
           "varDecision": "A video-review decision (`detail`), `confirmed` = the original call stood.",
           "inGamePenalty": "A penalty kick during play that did not produce a goal (`detail` missed); a scored one is a `goal` with detail `penalty`.",
@@ -38940,7 +39394,7 @@
                 "type": "null"
               }
             ],
-            "description": "The period it happened in. Period rows: the period that ended, or the one being played for a live row (football FT → period2, basketball FT → period4, ET → extra2, PEN → penalties). Other rows: the period between the period rows around it (the source’s own value when it gives one); shoot-out kicks: penalties. Null only when it cannot be told (no period row yet and the sport’s period length unknown)."
+            "description": "The period it happened in. Period rows: the period that ended, or the one being played for a live row (football FT → period2, basketball FT → period4, ET → extra2, PEN → penalties). Extra time has one row for both halves: extra2, also while the first half is played. Other rows: the period between the period rows around it (the source’s own value when it gives one); shoot-out kicks: penalties. Null only when it cannot be told (no period row yet and the sport’s period length unknown)."
           },
           "player": {
             "anyOf": [
@@ -39152,7 +39606,7 @@
                 "type": "null"
               }
             ],
-            "description": "period rows: the scoreboard label (\"HT\", \"FT\", \"Q4\", \"3rd period\", \"Overtime\", \"PEN\"). Display only."
+            "description": "period rows: the scoreboard label (\"HT\", \"FT\", \"Q4\", \"3rd Period\", \"Overtime\", \"PEN\"). Display only."
           },
           "reason": {
             "anyOf": [
@@ -39167,7 +39621,7 @@
           },
           "live": {
             "type": "boolean",
-            "description": "period rows: true for the source’s marker of the period still being played (its label, e.g. \"2nd quarter\", \"1st half\"; minute = the minute that period ends; the score so far) — replaced by the row of that period’s end when it ends. false on every other row. Rally sports (volleyball, table tennis, badminton, …) list no live set row: their set rows carry sets won."
+            "description": "period rows: true for the source’s marker of the period still being played (its label, e.g. \"2nd quarter\", \"First half\"; minute = the minute that period ends; the score so far) — replaced by the row of that period’s end when it ends. false on every other row. Rally sports (volleyball, table tennis, badminton, …) list no live set row: their set rows carry sets won."
           },
           "rescinded": {
             "anyOf": [
@@ -47553,7 +48007,7 @@
                 "type": "null"
               }
             ],
-            "description": "Draws. Null in sports whose tables have no draws column (basketball, baseball, volleyball, most ice hockey and esports tables, …) — \"no draws column\", not \"none yet\"; the source’s figures in any sport whose season’s tables count a draw (an esports group stage where a 1–1 series is a draw, NCAA ice hockey ties); a number in football, futsal, handball, rugby, American football, cricket, water polo and the other sports that keep one. Where the source sends no draws column, the games played that no win, loss, overtime or shoot-out column counts (0 when a shoot-out settles every level game)."
+            "description": "Draws. Null in sports whose tables have no draws column (basketball, baseball, volleyball, most ice hockey and esports tables, …) — \"no draws column\", not \"none yet\"; the source’s figures in any sport whose season’s tables count a draw (an esports group stage where a 1–1 series is a draw, NCAA ice hockey ties); a number in football, futsal, handball, rugby, American football, cricket, water polo and the other sports that keep one. Where the source sends no draws column, the games played that no win, loss, overtime or shoot-out column counts (0 when a shoot-out settles every level game); null where a later round’s table also counts games of another table, so that number would be no draws."
           },
           "losses": {
             "anyOf": [
@@ -49726,6 +50180,208 @@
         "additionalProperties": false,
         "description": "The best-rated players of one round or week of a league season, as a line-up."
       },
+      "WeeklyPerformerCategoryName": {
+        "type": "string",
+        "enum": [
+          "passingYards",
+          "rushingYards",
+          "receivingYards",
+          "touchdowns",
+          "sacks",
+          "tackles"
+        ],
+        "description": "The statistic a round’s best players are listed by.",
+        "x-enumDescriptions": {
+          "passingYards": "Passing yards.",
+          "rushingYards": "Rushing yards.",
+          "receivingYards": "Receiving yards.",
+          "touchdowns": "Touchdowns the player scored himself: rushing, receiving and on returns. Touchdowns he threw are not counted.",
+          "sacks": "Sacks (a shared sack counts 0.5).",
+          "tackles": "Tackles, solo and assisted."
+        }
+      },
+      "WeeklyPerformerRound": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The round’s number, as in /v2/leagues/{id}/rounds. Pass it as `round` to /v2/leagues/{id}/weekly-performers."
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The round’s name, when it has one; null for a numbered week."
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Tells rounds with the same number apart. Pass it with `round` when it is set."
+          },
+          "startTime": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Start of the round’s first match."
+          },
+          "current": {
+            "type": "boolean",
+            "description": "True for the round you get when you name none."
+          }
+        },
+        "required": [
+          "number",
+          "name",
+          "slug",
+          "startTime",
+          "current"
+        ],
+        "additionalProperties": false,
+        "description": "A round of a season that has weekly performers."
+      },
+      "WeeklyPerformer": {
+        "type": "object",
+        "properties": {
+          "player": {
+            "$ref": "#/components/schemas/PlayerRef"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeamRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The team he played for in that match."
+          },
+          "opponent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeamRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The other team of the match."
+          },
+          "position": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Position"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The player’s position, a code of the sport."
+          },
+          "value": {
+            "type": "number",
+            "description": "His figure in the list’s statistic, in that one match."
+          },
+          "statistics": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "The figures behind it, under the keys of the player statistics in /v2/fixtures/{id}/lineups: passingCompletions, passingAttempts, passingTouchdowns, passingInterceptions, rushingAttempts, rushingTouchdowns, receivingReceptions, receivingTouchdowns. Two more are keys of this list only: returnTouchdowns, all touchdowns on returns, and defensiveSoloTackles, his solo tackles (the lineups have the combined and the assisted ones). A figure of 0 is left out. Empty for sacks."
+          },
+          "fixtureId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The match (our fixture id)."
+          }
+        },
+        "required": [
+          "player",
+          "team",
+          "opponent",
+          "position",
+          "value",
+          "statistics",
+          "fixtureId"
+        ],
+        "additionalProperties": false,
+        "description": "One of the best players of a round in one statistic."
+      },
+      "WeeklyPerformerCategory": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "description": "The statistic.",
+            "$ref": "#/components/schemas/WeeklyPerformerCategoryName"
+          },
+          "performers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WeeklyPerformer"
+            },
+            "description": "The best players, best first, at most 10."
+          }
+        },
+        "required": [
+          "category",
+          "performers"
+        ],
+        "additionalProperties": false,
+        "description": "The best players of a round in one statistic."
+      },
+      "WeeklyPerformers": {
+        "type": "object",
+        "properties": {
+          "round": {
+            "description": "The round.",
+            "$ref": "#/components/schemas/WeeklyPerformerRound"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WeeklyPerformerCategory"
+            },
+            "description": "One list per statistic. A statistic nobody has a figure in yet is left out."
+          }
+        },
+        "required": [
+          "round",
+          "categories"
+        ],
+        "additionalProperties": false,
+        "description": "The best players of one round of a league season, per statistic."
+      },
       "AttributeOverview": {
         "type": "object",
         "properties": {
@@ -51132,7 +51788,7 @@
         "properties": {
           "category": {
             "type": "string",
-            "description": "The leaderboard, e.g. averageRating, goals, expectedGoals (football), points, rebounds (basketball), points, savePercentage (ice hockey). The same as `statistic` except football `mostConceded` / `leastConceded` (goalkeepers by goals conceded, most / least first). American football `defensiveTotalTackles` ranks SOLO tackles (the source’s name; the total is `defensiveCombineTackles`)."
+            "description": "The leaderboard, e.g. averageRating, goals, expectedGoals (football), points, rebounds (basketball), points, savePercentage (ice hockey). The same as `statistic` except football `mostConceded` / `leastConceded` (goalkeepers by goals conceded, most / least first). American football `defensiveTotalTackles` ranks SOLO tackles (the source’s name; the total is `defensiveCombineTackles`) per appearance, the one American football leaderboard not ordered by its value."
           },
           "statistic": {
             "type": "string",
@@ -52504,6 +53160,17 @@
               }
             ],
             "description": "Esports: the tier the source grades the tournament with, a lowercase letter (\"s\" the highest, then \"a\", \"b\", \"c\" …); null for other sports or when ungraded."
+          },
+          "titleHolder": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeamRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The team that won the season, where the source names one (esports tournaments: PGL Major → FURIA) and the season’s own final in /v2/leagues/{id}/cup-trees has the same winner; null when the two differ, when there is no bracket, before the final is decided, and for seasons the source names no winner for. Also null on a season we read before we served it, until it is read again."
           }
         },
         "required": [
@@ -52514,7 +53181,8 @@
           "hostCountries",
           "hostCities",
           "prizeMoney",
-          "tier"
+          "tier",
+          "titleHolder"
         ],
         "additionalProperties": false,
         "description": "Season facts: totals so far and the newcomers."
@@ -52838,7 +53506,7 @@
                 "type": "null"
               }
             ],
-            "description": "The final whistle; it is null when the source did not follow the match live, and whether a match is over is told by status, never by endTime. The value is our own record of the finish when we followed the match live, else the source’s last change of it when that lies within a plausible match length of the start (from the sport’s periods and their length, or its usual length for set-based sports); a cricket match’s as the source records it. Padel: only our own record of the finish (the source’s change times are batched hourly), else null. Never sooner after startTime than the playing time the source states (durations.totalSeconds) in padel, basketball and ice hockey: such an end is null. Football: null when the source never put the match into a half: it closes such a match by itself 150 minutes after the start, or when the result is entered, and neither is the final whistle. In every sport with a fixed playing time: null when the result was entered within minutes of the match being put in play. `updatedAt` still says when the match was closed or its result entered. null until the match is over, or when the end cannot be told for sure."
+            "description": "The final whistle; it is null when the source did not follow the match live, and whether a match is over is told by status, never by endTime. The value is our own record of the finish when we followed the match live, else the source’s last change of it when that lies within a plausible match length of the start (from the sport’s periods and their length, or its usual length for set-based sports). Cricket: null when the result was entered after the match instead of followed live, or when the source’s last change lies further from the start than the format allows (told from the innings; a multi-day match ends during a day’s play). Padel: only our own record of the finish (the source’s change times are batched hourly), else null. Never sooner after startTime than the playing time the source states (durations.totalSeconds) in padel, basketball and ice hockey: such an end is null. Football: null when the source never put the match into a half: it closes such a match by itself 150 minutes after the start, or when the result is entered, and neither is the final whistle. In every sport with a fixed playing time: null when the result was entered within minutes of the match being put in play. `updatedAt` still says when the match was closed or its result entered. null until the match is over, or when the end cannot be told for sure."
           },
           "updatedAt": {
             "anyOf": [
@@ -53070,7 +53738,7 @@
                 "type": "null"
               }
             ],
-            "description": "Null until status.type is finished, and for a fight ruled a no contest (`fightResult.method` noContest). A match finished on penalties: the shoot-out winner, whatever the source says (on a second leg the source names the side that won the 90 minutes). Named from the score when the source leaves it out, or calls a match draw in a sport that cannot draw (regular time or overtime finishes; not cricket)."
+            "description": "Null until status.type is finished, and for a fight ruled a no contest (`fightResult.method` noContest). It can also stay null for up to 75 minutes after a fight whose two sides were exchanged once it was over, while it is not certain who won. A match finished on penalties: the shoot-out winner, whatever the source says, on a second leg too. One exception: a bonus shoot-out, played after a single match that already had a winner (some friendlies and invitation cups), does not change it, so 2-3 with a shoot-out of 5-4 is `away`; nor does a shoot-out before an awarded result (`awarded`), whose score decides. Named from the score when the source leaves it out, or calls a match draw in a sport that cannot draw (regular time or overtime finishes; not cricket)."
           },
           "venue": {
             "anyOf": [
@@ -53320,7 +53988,7 @@
                 "type": "null"
               }
             ],
-            "description": "Cricket: the toss, once made. Filled on /fixtures/{id}; null for other sports."
+            "description": "Cricket: the toss, once made. Filled on /fixtures/{id}, on /livescores and WebSocket snapshots for a match in play, and on fixture lists where we hold the match’s own detail; null for other sports."
           },
           "umpires": {
             "anyOf": [
@@ -53882,7 +54550,7 @@
           "win": "The choice won: the whole stake is paid at the price (`winning` true).",
           "lose": "The choice lost: the whole stake is lost (`winning` false).",
           "push": "The result landed exactly on a whole line (a total of 3 on line 3, a handicap that ends level): the stake is returned (`winning` false).",
-          "void": "The market’s rule cancels the bet (draw no bet ending in a draw): the stake is returned (`winning` false).",
+          "void": "The market’s rule cancels the bet (draw no bet ending in a draw, a two-way winner of a basketball quarter or half that ended level): the stake is returned (`winning` false).",
           "halfWin": "Quarter line (±0.25, ±0.75): half the stake won at the price, the other half pushed and returned (`winning` true).",
           "halfLose": "Quarter line: half the stake lost, the other half pushed and returned (`winning` false)."
         }
@@ -54033,7 +54701,7 @@
                 "type": "null"
               }
             ],
-            "description": "The price when the market opened, fractional. null when the source’s value is ambiguous (its answers give two different opening prices for the market’s choices and nothing shows which is right, or something has shown both), or when it gives none."
+            "description": "The price when the market opened, fractional. null when the source’s value is ambiguous (its answers give two different opening prices for the market’s choices and nothing shows which is right, or something has shown both), when it gives none, or on a line we added from the bookmaker’s live prices (in play in basketball and ice hockey: `Odds.markets`) until our next full read of the odds lists that line too."
           },
           "openingDecimal": {
             "anyOf": [
@@ -54059,7 +54727,7 @@
                 "type": "null"
               }
             ],
-            "description": "After settlement: whether this choice won — true when it pays back more than its stake (`settlement` win or halfWin), false otherwise (lose, halfLose, push, void: a draw-no-bet draw is false on both choices). null before, and where nobody settles the market (see the market’s `settledBy`)."
+            "description": "After settlement: whether this choice won — true when it pays back more than its stake (`settlement` win or halfWin), false otherwise (lose, halfLose, push, void: a draw-no-bet draw is false on both choices). Never false on every choice without a `settlement` that says why: a market whose winner is not stated yet is not settled. null before settlement, and where nobody settles the market (see the market’s `settledBy`)."
           },
           "settlement": {
             "anyOf": [
@@ -54070,7 +54738,7 @@
                 "type": "null"
               }
             ],
-            "description": "After settlement, how the choice ended for a bet on it: win, lose, push (a whole line landed exactly, stake back), void (the market’s rule cancels it, stake back), halfWin / halfLose (a quarter line: half the stake settled, half pushed). null before settlement, where nobody settles the market, and on a market the bookmaker settled where its flags alone cannot tell (a quarter line, or no choice flagged as won) and our final result does not agree with every flag."
+            "description": "After settlement, how the choice ended for a bet on it: win, lose, push (a whole line landed exactly, stake back), void (the market’s rule cancels it, stake back), halfWin / halfLose (a quarter line: half the stake settled, half pushed). null before settlement, where nobody settles the market, and on a quarter line the bookmaker settled when our final result does not agree with its flags. When the bookmaker names no winner, every choice is void or push only where our data of the match shows that the stakes go back: draw no bet on a draw, a whole line hit exactly, a level first half in basketball, a tie in rugby or American football and a canceled match (both some hours after the start). A match postponed, interrupted or abandoned is not settled. Any other market without a winner is not settled, for good when none is ever named (often after a retirement or a walkover): a refund by the bookmaker is not always marked here."
           },
           "refs": {
             "description": "The odds source’s own selection references, keyed by source. Absent when no source gives one, on some older odds, and on widget keys and the AI chat (API keys of Business and Enterprise only).",
@@ -54096,7 +54764,7 @@
         "properties": {
           "key": {
             "type": "string",
-            "description": "Stable key of the market within its fixture: `kind`, then `:period` when not the whole match, then `:line` when it has one, then `:live` for an in-play market (\"result\", \"result:half1\", \"totalGoals:2.5\", \"asianHandicap:-1.25\", \"winner:live\"); `other` markets add the label (\"other:corners-1x2\"); `#2`, `#3` for further markets with the same key. In play the bookmaker lists the in-play market next to the closed pre-match one, hence `:live`. A moved line is a new key (the old one is removed). Merge WebSocket `odds` frames by it."
+            "description": "Stable key of the market within its fixture: `kind`, then `:period` when not the whole match, then `:line` when it has one, then `:live` for an in-play market (\"result\", \"result:half1\", \"totalGoals:2.5\", \"asianHandicap:-1.25\", \"winner:live\"); `other` markets add the label (\"other:corners-1x2\"); `#2`, `#3` for further markets with the same key. In play the bookmaker lists the in-play market next to the closed pre-match one, hence `:live`. A moved line is a new key. The market at the old line can stay listed (in play in basketball and ice hockey `suspended`, see there), and its key is the same if the bookmaker returns to that line; delete a market only when a frame’s `removed` names its key. Merge WebSocket `odds` frames by it."
           },
           "kind": {
             "$ref": "#/components/schemas/OddsMarketKind"
@@ -54134,7 +54802,7 @@
           },
           "suspended": {
             "type": "boolean",
-            "description": "Trading suspended (after a goal, a red card, a VAR check …): the prices shown cannot be taken. In Standard odds, suspensions arrive late and short ones may not appear at all; a basketball match’s live markets are suspended while its status.phase is awaitingResult. For live suspension status, use Premium Odds. Once a match is in play, a market with prices from before the match (`live` false) is always suspended until it has a result, after the final whistle too, also where the bookmaker offers no in-play prices. If the result never comes, it stays suspended, also when the match is canceled or abandoned after it was in play. If the match is interrupted, postponed, canceled before the start or not started after all, it is as the bookmaker has it."
+            "description": "Trading suspended (after a goal, a red card, a VAR check …): the prices shown cannot be taken. In play in basketball and ice hockey, while the bookmaker’s live prices reach us, suspensions are shown as soon as we receive them, and a market at a line the bookmaker has left is suspended until it returns to that line. In every other case suspensions arrive late and short ones may not appear at all. Do not take a market as open for betting on this field alone. A basketball match’s live markets are suspended while its status.phase is awaitingResult. Once a match is in play, a market with prices from before the match (`live` false) is always suspended until it has a result, after the final whistle too, also where the bookmaker offers no in-play prices. If the result never comes, it stays suspended, also when the match is canceled or abandoned after it was in play. While a match that has been in play is interrupted, suspended or due to continue another day, it stays suspended too; only a market whose every price the bookmaker set anew during the stop is open, until play goes on. If the match is postponed or canceled before the start, or not started after all, it is as the bookmaker has it. An in-play over / under market whose `line` the count has passed (over 2.5 at 3-0) is suspended too, where the count is certain: match goals (football, ice hockey), total points (basketball, volleyball), innings runs, runs at the next wicket and next over runs (cricket). If the count goes back, it is as the bookmaker has it."
           },
           "choices": {
             "type": "array",
@@ -54152,7 +54820,7 @@
                 "type": "null"
               }
             ],
-            "description": "Who set the choices’ `winning` and `settlement`: `source` (the bookmaker’s flags), `computed` (we settled it from the final, confirmed result where the bookmaker’s flags never arrive, or where they contradict that result on a market we settle unambiguously — the bookmaker’s flags are then not served — football: result, double chance, draw no bet, both teams to score, first team to score, match goals and Asian handicaps (whole, half and quarter lines) on the regular-time score, half results on that half’s score, total cards when the match had only yellow cards all to players on the pitch and the incidents and statistics agree, total corners from the statistics’ whole-match count after a regular-time finish; basketball: winner, point spread and game total on the final score (overtime included; settled only where the regulation score would settle it the same way), 1st quarter winners on that quarter’s score and half winners on that half’s score (in a quarters game quarters 1–2 or 3–4; not when level — the source settles a quarters game’s 1st half on the first quarter, so ours is served); ice hockey: the 2-way winner on the final score (overtime and shoot-out included, as the bookmaker prices it), the 3-way result on regulation, period goal totals on that period, match goal totals where regulation and the final score agree; tennis: the match winner and set winners after a completed match (not after a retirement or walkover). In-play (`live`) markets only where the line is on the whole match or period: football result, double chance, draw no bet, both teams to score, match goals and half results; basketball winner, point spread and game total; the tennis match winner — never an in-play Asian handicap (it may be on the rest of the match), next goal, cards or corners), or null = not settled (yet)."
+            "description": "Who set the choices’ `winning` and `settlement`: `source` (the bookmaker’s flags), `computed` (we settled it from the final, confirmed result where the bookmaker’s flags never arrive, or where they contradict that result on a market we settle unambiguously — the bookmaker’s flags are then not served — football: result, double chance, draw no bet, both teams to score, first team to score, match goals and Asian handicaps (whole, half and quarter lines) on the regular-time score, half results on that half’s score, total cards when the match had only yellow cards all to players on the pitch and the incidents and statistics agree, total corners from the statistics’ whole-match count after a regular-time finish; basketball: winner, point spread and game total on the final score (overtime included; settled only where the regulation score would settle it the same way), 1st quarter winners on that quarter’s score and half winners on that half’s score (in a quarters game quarters 1–2 or 3–4; level: void on both choices; the source settles a quarters game’s 1st half on the first quarter, so ours is served); ice hockey: the 2-way winner on the final score (overtime and shoot-out included, as the bookmaker prices it), the 3-way result on regulation, period goal totals on that period, match goal totals where regulation and the final score agree; tennis: the match winner and set winners after a completed match (not after a retirement or walkover). In-play (`live`) markets only where the line is on the whole match or period: football result, double chance, draw no bet, both teams to score, match goals and half results; basketball winner, point spread and game total; the tennis match winner — never an in-play Asian handicap (it may be on the rest of the match), next goal, cards or corners), or null = not settled (yet)."
           },
           "refs": {
             "description": "The odds source’s own event reference of this market, keyed by source. Absent when no source gives one, on some older odds, and on widget keys and the AI chat (API keys of Business and Enterprise only).",
@@ -54195,12 +54863,29 @@
             ],
             "description": "When we last read or received these prices (the source gives no time of its own); null when there are none."
           },
+          "stale": {
+            "type": "boolean",
+            "description": "Not in use yet: always false."
+          },
+          "staleSince": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Not in use yet: always null."
+          },
           "markets": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/OddsMarket"
             },
-            "description": "Every market the bookmaker lists for the fixture, in its order. Empty when it lists none (a minor league, a match too far ahead, a finished match whose odds were withdrawn)."
+            "description": "Every market the bookmaker lists for the fixture, in its order. In play in basketball and ice hockey it can also hold lines we add from the bookmaker’s live prices before our next full read of the odds lists them, each after the last listed market of its kind; such a line can stay listed, suspended, for a time after the match, and can also be removed during play. GET /v2/odds and GET /v2/fixtures/{id}/odds/streaks do not have the added lines. Empty when the bookmaker lists none (a minor league, a match too far ahead, a finished match whose odds were withdrawn)."
           },
           "providerRefs": {
             "description": "The odds source’s own event ids for the fixture, keyed by source: the pre-match and the in-play markets are listed under different event ids, and both are kept. Absent when no source gives one, on some older odds, and on widget keys and the AI chat (API keys of Business and Enterprise only).",
@@ -54210,6 +54895,8 @@
         "required": [
           "fixtureId",
           "updatedAt",
+          "stale",
+          "staleSince",
           "markets"
         ],
         "additionalProperties": false,
@@ -54672,11 +55359,30 @@
           },
           "market": {
             "$ref": "#/components/schemas/OddsMarket"
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "Not in use yet: always false."
+          },
+          "staleSince": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Not in use yet: always null."
           }
         },
         "required": [
           "fixtureId",
-          "market"
+          "market",
+          "stale",
+          "staleSince"
         ],
         "additionalProperties": false,
         "description": "The main market of one fixture (a day’s odds list): the three-way result where the sport has draws, else the winner."
@@ -54822,6 +55528,23 @@
             ],
             "description": "When we last read the markets (the source gives no time of its own); null when there are none."
           },
+          "stale": {
+            "type": "boolean",
+            "description": "Not in use yet: always false."
+          },
+          "staleSince": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Not in use yet: always null."
+          },
           "general": {
             "type": "array",
             "items": {
@@ -54840,6 +55563,8 @@
         "required": [
           "fixtureId",
           "updatedAt",
+          "stale",
+          "staleSince",
           "general",
           "headToHead"
         ],
@@ -56146,7 +56871,7 @@
           },
           "text": {
             "type": "string",
-            "description": "The action, in English, as the source writes it (\"Brice Turang steals second.\")."
+            "description": "The action, in English, as the source writes it (\"Brice Turang steals second.\"). It can be an empty string when the line cannot be shown; the entry keeps its place in the list."
           },
           "player": {
             "anyOf": [
@@ -56267,7 +56992,7 @@
           },
           "text": {
             "type": "string",
-            "description": "The commentary line, in English, as the source writes it."
+            "description": "The commentary line, in English, as the upstream provider writes it. It can be an empty string when the line cannot be shown; the entry keeps its place in the list."
           },
           "player": {
             "anyOf": [
@@ -61536,7 +62261,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Names of the channels it may subscribe, without the part after the colon: \"fixture\" is fixture:{id}, \"premiumOdds\" every premiumOdds channel."
+            "description": "Names of the channels it may subscribe, without the part after the colon: \"fixture\" is fixture:{id}."
           }
         },
         "required": [
@@ -61652,7 +62377,7 @@
           },
           "premiumOdds": {
             "type": "boolean",
-            "description": "Whether the key may read the premium odds."
+            "description": "Always false: Premium odds ended on 27 December 2026."
           },
           "endpoints": {
             "anyOf": [
@@ -63278,7 +64003,7 @@
           },
           "complete": {
             "type": "boolean",
-            "description": "The post-match data was read (minutes to an hour after the end): the tracked events, timeline and player names are final. Before that, football has its live events (the flow of play, set pieces, shots, goals, cards, substitutions — passes and most details come with the post-match read), and basketball, ice hockey and darts their live timeline."
+            "description": "The post-match data was read (usually within 2 minutes of the end): the tracked events, timeline and player names are final. Before that, football has the live events recorded for the match: in most tracked matches the flow of play, set pieces, shots, goals, cards and substitutions, in some competitions passes, in some matches little more than the goals. This read can add to and correct them. Basketball, ice hockey and darts have their live timeline before that."
           },
           "startedAt": {
             "anyOf": [
@@ -63338,7 +64063,7 @@
           "timelineEvents"
         ],
         "additionalProperties": false,
-        "description": "What tracking data a fixture has: football (live ball track, live events — the flow of play, set pieces, shots, goals, cards — and the post-match events with positions and passes; the live match timeline), tennis (the live ball track and tracked events, every serve and point; the live match timeline), basketball (the live match timeline with shot locations, the post-match events), ice hockey (the live match timeline with shot locations), darts (the live match timeline: every dart and visit). History starts on 7 November 2026."
+        "description": "What tracking data a fixture has: football (live ball track; live events: the flow of play, set pieces and shots, mostly with their positions, goals, cards and substitutions without, and in some competitions passes with theirs; the read after the match can add to and correct the events; the live match timeline), tennis (the live ball track and tracked events, every serve and point; the live match timeline), basketball (the live match timeline with shot locations, the post-match events), ice hockey (the live match timeline with shot locations), darts (the live match timeline: every dart and visit). History starts on 7 November 2026."
       },
       "BallFrame": {
         "type": "object",
@@ -63822,7 +64547,7 @@
                 "type": "null"
               }
             ],
-            "description": "When it happened, as the source first recorded it. Football’s ball actions (pass, clearance, cross, tackle, interception, dribble, block, duel) are recorded about half a minute after they are played; one recorded more than two minutes after its moment by the match clock has that moment instead, so it can arrive with a time earlier than events you already have. For about 3 % of the ball actions REST differs from the WebSocket frame by more than a second. Use minute and second for their exact moment and order. Null when no trustworthy time is known."
+            "description": "When it happened, as the source first recorded it. Football’s ball actions (pass, clearance, cross, tackle, interception, dribble, block, duel) are recorded later than the rest, mostly within two minutes of being played; one recorded more than two minutes after its moment by the match clock has that moment instead, so it can arrive with a time earlier than events you already have. For about 3 % of the ball actions REST differs from the WebSocket frame by more than a second. Use minute and second for their exact moment and order. Null when no trustworthy time is known."
           },
           "side": {
             "anyOf": [
@@ -65553,7 +66278,7 @@
           "data"
         ],
         "additionalProperties": false,
-        "description": "livescores / sport:{slug} / league:{id} / team:{id}: a fixture entered the channel’s set (it kicked off, or the server first saw it) — the whole Fixture, as a snapshot would hold it. Add it to your list; later deltas patch it. Not sent on fixture:{id} channels."
+        "description": "livescores / sport:{slug} / league:{id} / team:{id}: a fixture entered the channel’s set (it kicked off, or the server first saw it) — the whole Fixture, as a snapshot would hold it. Add it to your list, in place of the one you hold if there is one; later deltas patch it. Not sent on fixture:{id} channels."
       },
       "WsRemoved": {
         "type": "object",
@@ -65684,7 +66409,7 @@
           "replayed"
         ],
         "additionalProperties": false,
-        "description": "Confirms a subscribe: after a `lastSeq` replay (after the replayed frames), on a second subscribe to a channel you are already on, and on the scout and premium odds channels before their state: there every snapshot (a subscribe, a resync, a gap too old to replay) is this frame followed at once by a seq-less `scoutSnapshot` / `premiumOddsSnapshot` at its seq."
+        "description": "Confirms a subscribe: after a `lastSeq` replay (after the replayed frames), on a second subscribe to a channel you are already on, and on the scout channels before their state: there every snapshot (a subscribe, a resync, a gap too old to replay) is this frame followed at once by a seq-less `scoutSnapshot` at its seq."
       },
       "WsEvents": {
         "type": "object",
@@ -66446,7 +67171,24 @@
             "items": {
               "type": "string"
             },
-            "description": "Keys of markets the bookmaker no longer lists (a moved handicap line, a closed market): delete them."
+            "description": "Keys of markets that are no longer listed (a line the bookmaker dropped, a closed market, a line we had added): delete them."
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "The fixture’s `stale` now, on every frame: set yours to it. A frame with nothing in `markets` and `removed` changes only this and `staleSince`."
+          },
+          "staleSince": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The fixture’s `staleSince` now: set yours to it. Null when not stale."
           }
         },
         "required": [
@@ -66458,10 +67200,12 @@
           "sport",
           "updatedAt",
           "markets",
-          "removed"
+          "removed",
+          "stale",
+          "staleSince"
         ],
         "additionalProperties": false,
-        "description": "odds:{fixtureId}: prices changed. The main market of football (result), tennis (winner) and volleyball (winner) moves within about a second. Every other market, suspensions, new markets and settlement flags follow every 30 s while the match is in play and every 2 minutes before it. Keep the snapshot (an Odds, as GET /v2/fixtures/{id}/odds) and merge each frame by market `key`. Only on `odds:{id}` — no other channel carries odds."
+        "description": "odds:{fixtureId}: prices changed. The main market of football (result), tennis (winner) and volleyball (winner) moves within about a second. In play in basketball and ice hockey, prices and suspensions are sent as soon as we receive them while the bookmaker’s live prices reach us; when the bookmaker moves a line, the market at the old line then comes with `suspended` true and the new line is added as a new market. After a gap in the live prices, a market whose prices in our regular reads have another margin can stay with those, every 30 s, until it ends. All other prices, suspensions and new markets, and the settlement flags, follow every 30 s while the match is in play and every 2 minutes before it. Keep the snapshot (an Odds, as GET /v2/fixtures/{id}/odds) and merge each frame by market `key`. Only on `odds:{id}` — no other channel carries odds."
       },
       "WsBall": {
         "type": "object",
@@ -66577,7 +67321,7 @@
           "event"
         ],
         "additionalProperties": false,
-        "description": "tracking:{fixtureId}: a new tracked event (tennis live: every ball and player position, serve and point; football live: the flow of play — flowAttack, flowDangerousAttack, flowBallSafe, possessionChange — set pieces, shots, goals, cards and substitutions, about 12 to 18 a minute, and in some competitions passes, which come later than the rest; other details with the post-match read; basketball mostly in a burst with the post-match read). Add it by key — a key you already hold is the same event."
+        "description": "tracking:{fixtureId}: a new tracked event (tennis live: every ball and player position, serve and point; football live: the flow of play — flowAttack, flowDangerousAttack, flowBallSafe, possessionChange — set pieces, shots, goals, cards and substitutions, about 12 to 18 a minute, and in some competitions passes, which come later than the rest, mostly within two minutes of being played; the read after the match can add to and correct the events; basketball mostly in a burst with the post-match read). Add it by key — a key you already hold is the same event."
       },
       "TimelineOp": {
         "type": "string",
@@ -67057,13 +67801,14 @@
           "snapshot_failed",
           "rate_limited",
           "entitlement_required",
-          "unknown_premium_event"
+          "unknown_premium_event",
+          "premium_odds_ended"
         ],
         "description": "WebSocket error code.",
         "x-enumDescriptions": {
           "bad_frame": "The frame was not valid JSON, not a known shape, or lacks a field it needs (`message` names the field, e.g. \"channel: required\").",
           "unknown_channel": "Not a channel name we serve (or an unknown sport slug).",
-          "channel_forbidden": "The channel is not in your plan’s grade, or an odds or premiumOdds channel was asked for with a widget key (pk_live_…): use your secret API key from your server.",
+          "channel_forbidden": "The channel is not in your plan’s grade, or an odds channel was asked for with a widget key (pk_live_…): use your secret API key from your server.",
           "unknown_league": "league:{id} names a league id we never issued (use the ids of /v2/leagues and of fixtures’ league) — REST answers the same id with 404 not_found.",
           "unknown_fixture": "fixture:{id} (or odds:{id}, tracking:{id}, or scoutScore:{id}) names a fixture id we never issued — REST answers the same id with 404 not_found. The channel is not counted.",
           "unknown_team": "team:{id} names a team id we never issued (use the ids of fixtures’ home / away and of /v2/teams) — REST answers the same id with 404 not_found.",
@@ -67073,8 +67818,9 @@
           "too_many_channels": "You hit maxChannels on this connection.",
           "snapshot_failed": "The snapshot could not be built — send resync to retry (for league:{id}, when the league id could not be checked right now: subscribe again).",
           "rate_limited": "More than 60 frames in 10 seconds on this connection; frames are dropped until the window resets. Or more than 60 frames, or 16 KB of them, sent before the `welcome` frame: the message says how many of your last ones to send again.",
-          "entitlement_required": "A premiumOdds channel without the premium odds entitlement (the plan has no premium odds, or the entitlement ended: then the channel is also left).",
-          "unknown_premium_event": "premiumOdds:event:{id} names a premium odds event id we never issued."
+          "entitlement_required": "No longer sent to an API key: Premium odds ended on 27 December 2026, and its channels answer `premium_odds_ended`.",
+          "unknown_premium_event": "No longer sent to an API key: Premium odds ended on 27 December 2026, and its channels answer `premium_odds_ended`.",
+          "premium_odds_ended": "A premiumOdds channel: Premium odds ended on 27 December 2026, so no key gets these channels, and one still on them was taken off (`unsubscribed`, then this error). The connection and its other channels stay. Live odds: odds:{id}."
         }
       },
       "WsError": {
@@ -67296,7 +68042,7 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-            "description": "When we last saw the source change it (ISO 8601 UTC)."
+            "description": "When we stored its last change (ISO 8601 UTC). The source can have changed it earlier."
           }
         },
         "required": [
@@ -67432,10 +68178,10 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-            "description": "When we last saw the source change it (ISO 8601 UTC)."
+            "description": "When we stored its last change (ISO 8601 UTC). The source can have changed it earlier."
           },
           "stale": {
-            "description": "An event’s pre-match market only (on REST and channel snapshots, not on `market` frames): true while its prices are past their expected refresh by the source, so they may no longer be current, or while its whole event is stale because no event could be refreshed (not suspended by us). False while the market’s own refresh schedule is not known yet: then the event’s `stale` covers it. Absent on in-play, outright and race markets.",
+            "description": "An event’s pre-match market only (on REST and channel snapshots, not on `market` frames): true while its prices are past their expected refresh by the source, so they may no longer be current, or while its whole event is stale because no event could be refreshed (not suspended by us). False while the market’s own refresh schedule is not known yet: then the event’s `stale` covers it. False is no proof that a price is current: the page we read can itself be behind. Absent on in-play, outright and race markets.",
             "type": "boolean"
           }
         },
@@ -67798,14 +68544,14 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-            "description": "When we last saw the source change it (ISO 8601 UTC)."
+            "description": "When we stored its last change (ISO 8601 UTC). The source can have changed it earlier."
           },
           "stale": {
-            "description": "In play: true while no fresh data comes from the source for this event, be it for all events at once or for this one alone while its match plays on. Once fresh data comes again it stays true until the prices of this event keep moving again: about a minute as a rule, longer in a break. Pre-match: true while the event’s prices are past their expected refresh by the source, so they may no longer be current, and for every event while none could be refreshed although refreshes were due: then it turns false once the event’s own prices are refreshed or, if it missed no refresh of its schedule, about 10 minutes after the source is back; a market can also be past its own refresh while the event is not (see the market’s `stale`). False too on a pre-match event whose prices were never read (`marketCount` 0): it has no price that could be old. Either way its prices are the last ones seen. When the whole source is silent, or can not be read, for about 30 seconds, we also suspend the open markets of every event in play, and of every pre-match event whose start has passed (`status` `suspended`). They stay so until the source shows the match live again; then each opens once every price in it is new, or once its prices are confirmed. `stale` and the suspension end apart, so a market can open before or after `stale` turns false. The `eventStale` frame updates it. Absent on ended and removed events.",
+            "description": "In play: true while no fresh data comes from the source for this event, be it for all events at once or for this one alone while its match plays on. Once fresh data comes again it stays true until the prices of this event keep moving again: about a minute as a rule, longer in a break. Pre-match: true while the event’s prices are past their expected refresh by the source, so they may no longer be current, and for every event while none could be refreshed although refreshes were due: then it turns false once the event’s own prices were read again and we have no reason to doubt that read or, if it missed no refresh of its schedule, about 10 minutes after the source is back; a market can also be past its own refresh while the event is not (see the market’s `stale`). False too on a pre-match event whose prices were never read (`marketCount` 0): it has no price that could be old. False is no proof that a price is current: the page we read can itself be behind. Either way its prices are the last ones seen. When the whole source is silent, or can not be read, for about 30 seconds, we also suspend the open markets of every event in play, and of every pre-match event whose start has passed (`status` `suspended`). They stay so until the source shows the match live again; then each opens once every price in it is new, or once its prices are confirmed. `stale` and the suspension end apart, so a market can open before or after `stale` turns false. The `eventStale` frame updates it. Absent on ended and removed events.",
             "type": "boolean"
           },
           "staleSince": {
-            "description": "While `stale`: in play, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); pre-match, since when its prices have been past their expected refresh, or since the last refresh of any event when none could be made. Null when not stale.",
+            "description": "While `stale`: in play, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); pre-match, since when its prices have been past their expected refresh, or since the last refresh of any event when none could be made, but never before we first listed the event. Null when not stale.",
             "anyOf": [
               {
                 "type": "string",
@@ -68155,14 +68901,14 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-            "description": "When we last saw the source change it (ISO 8601 UTC)."
+            "description": "When we stored its last change (ISO 8601 UTC). The source can have changed it earlier."
           },
           "stale": {
-            "description": "In play: true while no fresh data comes from the source for this event, be it for all events at once or for this one alone while its match plays on. Once fresh data comes again it stays true until the prices of this event keep moving again: about a minute as a rule, longer in a break. Pre-match: true while the event’s prices are past their expected refresh by the source, so they may no longer be current, and for every event while none could be refreshed although refreshes were due: then it turns false once the event’s own prices are refreshed or, if it missed no refresh of its schedule, about 10 minutes after the source is back; a market can also be past its own refresh while the event is not (see the market’s `stale`). False too on a pre-match event whose prices were never read (`marketCount` 0): it has no price that could be old. Either way its prices are the last ones seen. When the whole source is silent, or can not be read, for about 30 seconds, we also suspend the open markets of every event in play, and of every pre-match event whose start has passed (`status` `suspended`). They stay so until the source shows the match live again; then each opens once every price in it is new, or once its prices are confirmed. `stale` and the suspension end apart, so a market can open before or after `stale` turns false. The `eventStale` frame updates it. Absent on ended and removed events.",
+            "description": "In play: true while no fresh data comes from the source for this event, be it for all events at once or for this one alone while its match plays on. Once fresh data comes again it stays true until the prices of this event keep moving again: about a minute as a rule, longer in a break. Pre-match: true while the event’s prices are past their expected refresh by the source, so they may no longer be current, and for every event while none could be refreshed although refreshes were due: then it turns false once the event’s own prices were read again and we have no reason to doubt that read or, if it missed no refresh of its schedule, about 10 minutes after the source is back; a market can also be past its own refresh while the event is not (see the market’s `stale`). False too on a pre-match event whose prices were never read (`marketCount` 0): it has no price that could be old. False is no proof that a price is current: the page we read can itself be behind. Either way its prices are the last ones seen. When the whole source is silent, or can not be read, for about 30 seconds, we also suspend the open markets of every event in play, and of every pre-match event whose start has passed (`status` `suspended`). They stay so until the source shows the match live again; then each opens once every price in it is new, or once its prices are confirmed. `stale` and the suspension end apart, so a market can open before or after `stale` turns false. The `eventStale` frame updates it. Absent on ended and removed events.",
             "type": "boolean"
           },
           "staleSince": {
-            "description": "While `stale`: in play, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); pre-match, since when its prices have been past their expected refresh, or since the last refresh of any event when none could be made. Null when not stale.",
+            "description": "While `stale`: in play, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); pre-match, since when its prices have been past their expected refresh, or since the last refresh of any event when none could be made, but never before we first listed the event. Null when not stale.",
             "anyOf": [
               {
                 "type": "string",
@@ -68267,7 +69013,7 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-            "description": "When we received the change (our clock)."
+            "description": "When we received the change (our clock). Pre-match prices recorded up to 24 December 2026 can be older than their time says: we recorded when we read them, not how old the page was. This is about pre-match prices only."
           },
           "marketId": {
             "type": "integer",
@@ -68572,7 +69318,7 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-            "description": "When we last saw the source change it (ISO 8601 UTC)."
+            "description": "When we stored its last change (ISO 8601 UTC). The source can have changed it earlier."
           },
           "markets": {
             "type": "array",
@@ -68725,7 +69471,7 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-            "description": "When we last saw the source change it (ISO 8601 UTC)."
+            "description": "When we stored its last change (ISO 8601 UTC). The source can have changed it earlier."
           }
         },
         "required": [
@@ -69237,7 +69983,7 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-            "description": "When we last saw the source change it (ISO 8601 UTC)."
+            "description": "When we stored its last change (ISO 8601 UTC). The source can have changed it earlier."
           }
         },
         "required": [
@@ -69356,7 +70102,7 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-            "description": "When we last saw the source change it (ISO 8601 UTC)."
+            "description": "When we stored its last change (ISO 8601 UTC). The source can have changed it earlier."
           }
         },
         "required": [
@@ -70070,7 +70816,7 @@
           },
           "stale": {
             "type": "boolean",
-            "description": "True: in play, no fresh data comes from the source for this event; pre-match, its prices are past their expected refresh. False: fresh again."
+            "description": "True: in play, no fresh data comes from the source for this event; pre-match, its prices are past their expected refresh. False: no longer marked."
           },
           "staleSince": {
             "anyOf": [
@@ -70083,7 +70829,7 @@
                 "type": "null"
               }
             ],
-            "description": "While stale: in play, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); pre-match, since when its prices have been past their expected refresh. Null when not stale."
+            "description": "While stale: in play, since when no fresh data has come for the event — the last change of it we received (or, when none since, the time we began watching it); pre-match, since when its prices have been past their expected refresh, but never before we first listed the event. Null when not stale."
           }
         },
         "required": [
@@ -70096,7 +70842,7 @@
           "staleSince"
         ],
         "additionalProperties": false,
-        "description": "premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport}: an in-play event’s data stopped (`stale: true`) or comes again (`stale: false`), sent once on each change (an event may go stale again after another quiet spell). Set the event’s `stale` and `staleSince`. An event that leaves play while stale gets no `stale: false` (its `eventRemoved` ends it). Pre-match (on premiumOdds:event:{id} only): the event’s prices went past their expected refresh (`stale: true`) or were refreshed (`stale: false`), and when no event could be refreshed for about 10 minutes although refreshes were due, every pre-match event gets `stale: true`, and `stale: false` once its own prices are refreshed or, if it missed no refresh of its schedule, about 10 minutes after the source is back; a stale pre-match event that goes in play gets `stale: false` unless it is stale in play too. Markets’ own `stale` is not sent here: read it from REST. Prices are not changed by it: they are the last ones the source showed. When the whole source is silent for about 30 seconds, we also suspend its open in-play markets, and the pre-match ones whose start has passed, each with its own `marketStatus` frame, and open them the same way when their prices are the source’s again."
+        "description": "premiumOdds:event:{id}, premiumOdds:live, premiumOdds:live:{sport}: an in-play event’s data stopped (`stale: true`) or comes again (`stale: false`), sent once on each change (an event may go stale again after another quiet spell). Set the event’s `stale` and `staleSince`. An event that leaves play while stale gets no `stale: false` (its `eventRemoved` ends it). Pre-match (on premiumOdds:event:{id} only): the event’s prices went past their expected refresh (`stale: true`) or were refreshed (`stale: false`), and when no event could be refreshed for about 10 minutes although refreshes were due, every pre-match event gets `stale: true`, and `stale: false` once its own prices were read again and we have no reason to doubt that read or, if it missed no refresh of its schedule, about 10 minutes after the source is back; a stale pre-match event that goes in play gets `stale: false` unless it is stale in play too. Markets’ own `stale` is not sent here: read it from REST. Prices are not changed by it: they are the last ones the source showed. When the whole source is silent for about 30 seconds, we also suspend its open in-play markets, and the pre-match ones whose start has passed, each with its own `marketStatus` frame, and open them the same way when their prices are the source’s again."
       },
       "WsPremiumEventUnlinked": {
         "type": "object",
