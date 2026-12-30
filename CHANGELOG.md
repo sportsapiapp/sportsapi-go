@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.15.0 — 2026-12-30
+
+Regenerated from the API contract of 2026-12-31.
+
+- New operations: `GET /v2/players/{id}/hit-rate`, `GET /v2/fixtures/{id}/fantasy-points`, `GET /v2/leagues/{id}/fantasy-points`.
+- New field `meta.historyFrom` in the response of 14 operations.
+- New field `meta.tz` in the response of one operation.
+- New field `meta.utcFrom` in the response of one operation.
+- New field `meta.utcTo` in the response of one operation.
+- New fields: `TimelineDarts.outcome`, `TimelineDarts.bustHit`, `Error.error.historyFrom`.
+- New types: `DartsOutcome`, `DartsHit`, `HitRateMatch`, `PlayerHitRate`, `FantasyPart`, `FantasyPlayer`.
+- Documentation of 250 types and operations updated.
+
 ## 2.14.1 — 2026-12-29
 
 Regenerated from the API contract of 2026-12-28.

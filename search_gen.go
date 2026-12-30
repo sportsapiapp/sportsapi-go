@@ -21,10 +21,11 @@ type SearchQueryMeta struct {
 	// true on the last page served of a list that may go on after it: the list is not complete. Absent otherwise.
 	Truncated *bool `json:"truncated,omitempty"`
 	// With truncated: how to reach the rest.
-	Hint *string `json:"hint,omitempty"`
+	Hint        *string `json:"hint,omitempty"`
+	HistoryFrom *string `json:"historyFrom,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
-	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	// Present only when the request had query parameters this endpoint does not know, or knows but does not use in this combination (e.g. sport with category on GET /v2/leagues): their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled or unused filter is no filter.
 	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
@@ -38,7 +39,7 @@ type SearchQueryParams struct {
 	Page *int64 `json:"-"`
 }
 
-// Query: Search teams (and individual competitors), players, leagues, managers, referees, racing series, races and fixtures — each hit’s type says which endpoint the id belongs to. Venues only with type=venue (their own search). Player hits carry their current team; fixture hits their teams, league, start and status.
+// Query: Search teams (and individual competitors), players, leagues, managers, referees, racing series, races and fixtures — each hit’s type says which endpoint the id belongs to. Venues only with type=venue (their own search). Player hits carry their current team; fixture hits their teams, league, start and status. Fixtures and races before the plan’s history are left out (meta.historyFrom; a race counts by its last day when we hold it, and one under way stays), so a page can hold fewer than 20 hits, or none, while meta.hasNextPage is true.
 //
 // GET /v2/search (search.query).
 func (s *SearchService) Query(ctx context.Context, params *SearchQueryParams) (*Response[[]SearchResult, SearchQueryMeta], error) {

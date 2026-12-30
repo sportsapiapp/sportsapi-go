@@ -12,15 +12,16 @@ type OddsService struct{ c *Client }
 
 // OddsListMeta is the meta of odds.list.
 type OddsListMeta struct {
-	Count   *int64  `json:"count,omitempty"`
-	Date    *string `json:"date,omitempty"`
-	Sport   *string `json:"sport,omitempty"`
-	Tz      *string `json:"tz,omitempty"`
-	UtcFrom *string `json:"utcFrom,omitempty"`
-	UtcTo   *string `json:"utcTo,omitempty"`
+	Count       *int64  `json:"count,omitempty"`
+	Date        *string `json:"date,omitempty"`
+	Sport       *string `json:"sport,omitempty"`
+	Tz          *string `json:"tz,omitempty"`
+	UtcFrom     *string `json:"utcFrom,omitempty"`
+	UtcTo       *string `json:"utcTo,omitempty"`
+	HistoryFrom *string `json:"historyFrom,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
-	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	// Present only when the request had query parameters this endpoint does not know, or knows but does not use in this combination (e.g. sport with category on GET /v2/leagues): their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled or unused filter is no filter.
 	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
@@ -34,7 +35,7 @@ type OddsListParams struct {
 	Tz *string `json:"-"`
 }
 
-// List: The main market (three-way result, else the winner) of every fixture of a sport the bookmaker prices that starts on the day (UTC, or the local day with tz). Business and Enterprise plans only.
+// List: The main market (three-way result, else the winner) of every fixture of a sport the bookmaker prices that starts on the day (UTC, or the local day with tz). A local day that reaches into the plan’s history: the fixtures before it are left out (meta.historyFrom). Business and Enterprise plans only.
 //
 // GET /v2/odds (odds.list).
 func (s *OddsService) List(ctx context.Context, params *OddsListParams) (*Response[[]FeaturedOdds, OddsListMeta], error) {

@@ -12,12 +12,13 @@ type RacesService struct{ c *Client }
 
 // RacesCalendarMeta is the meta of races.calendar.
 type RacesCalendarMeta struct {
-	Sport *string `json:"sport,omitempty"`
-	Month *string `json:"month,omitempty"`
-	Count *int64  `json:"count,omitempty"`
+	Sport       *string `json:"sport,omitempty"`
+	Month       *string `json:"month,omitempty"`
+	Count       *int64  `json:"count,omitempty"`
+	HistoryFrom *string `json:"historyFrom,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
-	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	// Present only when the request had query parameters this endpoint does not know, or knows but does not use in this combination (e.g. sport with category on GET /v2/leagues): their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled or unused filter is no filter.
 	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
@@ -29,7 +30,7 @@ type RacesCalendarParams struct {
 	Sport string `json:"-"`
 }
 
-// Calendar: A race sport’s month: every race the source lists, on its days (ids for /v2/races/{id}) — the UTC days with a session, and a race without sessions yet on each day from its startDate to its endDate — a month view in one call.
+// Calendar: A race sport’s month: every race the source lists, on its days (ids for /v2/races/{id}) — the UTC days with a session, and a race without sessions yet on each day from its startDate to its endDate — a month view in one call. Days before the plan’s history are left out (meta.historyFrom).
 //
 // GET /v2/races/calendar (races.calendar).
 func (s *RacesService) Calendar(ctx context.Context, params *RacesCalendarParams) (*Response[[]RaceCalendarDay, RacesCalendarMeta], error) {
@@ -51,13 +52,14 @@ type RacesListMeta struct {
 	// true on the last page served of a list that may go on after it: the list is not complete. Absent otherwise.
 	Truncated *bool `json:"truncated,omitempty"`
 	// With truncated: how to reach the rest.
-	Hint    *string `json:"hint,omitempty"`
-	Tz      *string `json:"tz,omitempty"`
-	UtcFrom *string `json:"utcFrom,omitempty"`
-	UtcTo   *string `json:"utcTo,omitempty"`
+	Hint        *string `json:"hint,omitempty"`
+	Tz          *string `json:"tz,omitempty"`
+	UtcFrom     *string `json:"utcFrom,omitempty"`
+	UtcTo       *string `json:"utcTo,omitempty"`
+	HistoryFrom *string `json:"historyFrom,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
-	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	// Present only when the request had query parameters this endpoint does not know, or knows but does not use in this combination (e.g. sport with category on GET /v2/leagues): their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled or unused filter is no filter.
 	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
@@ -71,7 +73,7 @@ type RacesListParams struct {
 	Tz *string `json:"-"`
 }
 
-// List: Races (motorsport, cycling) with a session starting on one UTC day (each race’s sessions: /v2/races/{id}/sessions).
+// List: Races (motorsport, cycling) with a session starting on one UTC day (each race’s sessions: /v2/races/{id}/sessions). Races over before the plan’s history are left out (meta.historyFrom).
 //
 // GET /v2/races (races.list).
 func (s *RacesService) List(ctx context.Context, params *RacesListParams) (*Response[[]Race, RacesListMeta], error) {
@@ -91,7 +93,7 @@ func (s *RacesService) List(ctx context.Context, params *RacesListParams) (*Resp
 type RacesGetMeta struct {
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
-	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	// Present only when the request had query parameters this endpoint does not know, or knows but does not use in this combination (e.g. sport with category on GET /v2/leagues): their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled or unused filter is no filter.
 	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
@@ -108,7 +110,7 @@ type RacesSessionsMeta struct {
 	Count *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
-	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	// Present only when the request had query parameters this endpoint does not know, or knows but does not use in this combination (e.g. sport with category on GET /v2/leagues): their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled or unused filter is no filter.
 	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
@@ -126,7 +128,7 @@ type RacesResultsMeta struct {
 	Count   *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
-	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	// Present only when the request had query parameters this endpoint does not know, or knows but does not use in this combination (e.g. sport with category on GET /v2/leagues): their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled or unused filter is no filter.
 	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
@@ -157,7 +159,7 @@ type RacesLapsMeta struct {
 	Count   *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
-	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	// Present only when the request had query parameters this endpoint does not know, or knows but does not use in this combination (e.g. sport with category on GET /v2/leagues): their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled or unused filter is no filter.
 	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 
@@ -167,7 +169,7 @@ type RacesLapsParams struct {
 	Session *int64 `json:"-"`
 }
 
-// Laps: A race session’s lap-by-lap flow: each driver’s place at the end of every lap (lap 0 = the grid), tyre compound, pit stops and the lap he dropped out (Formula 1 race sessions, checked on the 2026 Mexico GP; an empty list for sessions the source has none for). Pro, Business and Enterprise plans only.
+// Laps: A race session’s lap-by-lap flow: each driver’s place at the end of every lap (lap 0 = the grid), tyre compound, pit stops and the lap they dropped out (Formula 1 race sessions, checked on the 2026 Mexico GP; an empty list for sessions the source has none for). Pro, Business and Enterprise plans only.
 //
 // GET /v2/races/{id}/laps (races.laps).
 func (s *RacesService) Laps(ctx context.Context, id int64, params *RacesLapsParams) (*Response[[]RaceCompetitorLaps, RacesLapsMeta], error) {
@@ -186,7 +188,7 @@ type RacesOddsMeta struct {
 	Count *int64 `json:"count,omitempty"`
 	// Null on plans with images. On the Free trial, whose answers carry every image URL (logos, photos, flags, thumbnails) as null, a note saying where images are available.
 	Media *string `json:"media,omitempty"`
-	// Present only when the request had query parameters this endpoint does not know: their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled filter is no filter.
+	// Present only when the request had query parameters this endpoint does not know, or knows but does not use in this combination (e.g. sport with category on GET /v2/leagues): their names (at most 10; near misses such as leagueId for league first). They changed nothing in the answer, so check them: a misspelled or unused filter is no filter.
 	IgnoredParams []string `json:"ignoredParams,omitempty"`
 }
 

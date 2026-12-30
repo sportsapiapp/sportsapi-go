@@ -1309,9 +1309,9 @@ type LineupPlayer struct {
 	BattingOrder *int64 `json:"battingOrder"`
 	// Baseball: the parts the player played, in order — a starter who moved from left to center field [leftField, centerField], a pinch hitter who stayed in at first base [pinchHitter, firstBase]; [] in other sports and where the source lists none.
 	BaseballRoles []BaseballRole `json:"baseballRoles"`
-	// Baseball: when the player entered the game, as the source orders its box score (starters lowest, each substitute after the moment he came in); null in other sports.
+	// Baseball: when the player entered the game, as the source orders its box score (starters lowest, each substitute after the moment they came in); null in other sports.
 	EntrySequence *int64 `json:"entrySequence"`
-	// Per-player match statistics, sport-specific camelCase keys in the same vocabulary as the team statistics — a key that counts the same quantity as a team StatItem has the team key (football minutesPlayed, passes, accuratePasses, shotsOnGoal, expectedGoals …; basketball points, fieldGoalsMade, fieldGoalsAttempted, secondsPlayed …; ice hockey goals, shotsOnGoal, penalties, plusMinus, savePercentage …). American football: `puntingYardsPerPunt` is the net average here (`puntingNetYards` ÷ `punts`), the gross one in the team statistics. Basketball, NBA only: `pointsFastBreak`, `pointsInPaint`, `pointsFromTurnovers` and `foulsDrawn` from a box score captured live, on the players it lists (absent on other leagues and on games before 23 November 2026). Football, tracked competitions such as the Champions League and MLS only: `injuries` and `cornerKicks` (corner kicks he took), and on a goalkeeper `shotsFaced` (the opponents’ shots while he was in goal) and `cleanSheet` (1 / 0, his own minutes; 0 while the match is in play, set at the final whistle), from a box score captured live by another provider than the rest — on the players it lists, absent elsewhere. Every …Percentage is a 0–100 share (ice-hockey save percentages included: 94.1, not 0.941), except baseball’s on-base, slugging (his own and the opponents’, their …ToDate forms) and fielding percentages, in batting notation (0.323): the data dictionary says it key by key. Seconds where the key says so. Null when the player has none.
+	// Per-player match statistics, sport-specific camelCase keys in the same vocabulary as the team statistics — a key that counts the same quantity as a team StatItem has the team key (football minutesPlayed, passes, accuratePasses, shotsOnGoal, expectedGoals …; basketball points, fieldGoalsMade, fieldGoalsAttempted, secondsPlayed …; ice hockey goals, shotsOnGoal, penalties, plusMinus, savePercentage …). American football: `puntingYardsPerPunt` is the net average here (`puntingNetYards` ÷ `punts`), the gross one in the team statistics. Basketball, NBA only: `pointsFastBreak`, `pointsInPaint`, `pointsFromTurnovers` and `foulsDrawn` from a box score captured live, on the players it lists (absent on other leagues and on games before 23 November 2026). Football, tracked competitions such as the Champions League and MLS only: `injuries` and `cornerKicks` (corner kicks taken), and on a goalkeeper `shotsFaced` (the opponents’ shots while in goal) and `cleanSheet` (1 / 0, the goalkeeper’s own minutes; 0 while the match is in play, set at the final whistle), from a box score captured live by another provider than the rest — on the players it lists, absent elsewhere. Every …Percentage is a 0–100 share (ice-hockey save percentages included: 94.1, not 0.941), except baseball’s on-base, slugging (the player’s own and the opponents’, their …ToDate forms) and fielding percentages, in batting notation (0.323): the data dictionary says it key by key. Seconds where the key says so. Null when the player has none.
 	Statistics map[string]float64 `json:"statistics"`
 }
 
@@ -1327,7 +1327,7 @@ type MissingPlayer struct {
 	Description *string `json:"description"`
 	// Expected return, when known.
 	ExpectedReturnAt *string `json:"expectedReturnAt"`
-	// American football (NFL): his status on the league’s injury report — out, questionable, injuredReserve, physicallyUnableToPerform, nonFootballInjury (the values seen); finer than `availability` (a player on injured reserve and one ruled out for this game are both `out`). Null in other sports, when the source gives none or calls it unknown, and on some older lineups.
+	// American football (NFL): status on the league’s injury report — out, questionable, injuredReserve, physicallyUnableToPerform, nonFootballInjury (the values seen); finer than `availability` (a player on injured reserve and one ruled out for this game are both `out`). Null in other sports, when the source gives none or calls it unknown, and on some older lineups.
 	InjuryStatus *InjuryStatus `json:"injuryStatus"`
 }
 
@@ -1634,7 +1634,7 @@ type Incident struct {
 	Player *PlayerRef `json:"player"`
 	// The player’s name — also set when the source gives a name but no player record (some own goals). A manager’s card: the manager’s name.
 	PlayerName *string `json:"playerName"`
-	// A manager’s (head coach’s) incident — a card shown to him on the bench: the manager, by our id; null otherwise.
+	// A manager’s (head coach’s) incident — a card shown on the bench: the manager, by our id; null otherwise.
 	Manager *ManagerRef `json:"manager"`
 	// An incident on the bench, off the clock (a card shown to a manager): the match minute it was shown, as the source counts it — `minute` stays null and `period` is the one that minute falls in. Null otherwise.
 	BenchMinute *int64 `json:"benchMinute"`
@@ -1652,7 +1652,7 @@ type Incident struct {
 	Injury *bool `json:"injury"`
 	// suspension (ice hockey): the player who drew the penalty.
 	DrawnBy *PlayerRef `json:"drawnBy"`
-	// suspension (ice hockey): the player who served the penalty in the box when it is not the penalised player (a goalkeeper’s penalty, a bench minor); null when the penalised player served it himself, and in other sports.
+	// suspension (ice hockey): the player who served the penalty in the box when it is not the penalised player (a goalkeeper’s penalty, a bench minor); null when the penalised player served it, and in other sports.
 	ServedBy *PlayerRef `json:"servedBy"`
 	// suspension (ice hockey): the infraction as a stable camelCase key ("tripping", "interference", "crossChecking", "slashing", "roughing", "minor" when the source names no infraction) — `reason` is its display text. New keys can appear. Null in other sports.
 	Infraction *string `json:"infraction"`
@@ -1738,13 +1738,13 @@ type BestPlayer struct {
 	Value *float64 `json:"value"`
 	// What `value` is.
 	Label *BestPlayerLabel `json:"label"`
-	// Basketball: the player’s line, in the lineup-statistics vocabulary (points, rebounds, assists, steals, blocks, rating). Baseball: the pitching or batting line he was picked for (pitchingInningsPitched, pitchingStrikeOuts, battingHits, battingHomeRuns, battingRbi, …). Null in sports whose source lists none.
+	// Basketball: the player’s line, in the lineup-statistics vocabulary (points, rebounds, assists, steals, blocks, rating). Baseball: the pitching or batting line the player was picked for (pitchingInningsPitched, pitchingStrikeOuts, battingHits, battingHomeRuns, battingRbi, …). Null in sports whose source lists none.
 	Statistics map[string]float64 `json:"statistics"`
 	// Baseball: pitcher or batter; null in other sports.
 	Role *BestPlayerRole `json:"role"`
 }
 
-// RankedBestPlayer: A player of the match’s leaderboard, with his side.
+// RankedBestPlayer: A player of the match’s leaderboard, with their side.
 type RankedBestPlayer struct {
 	// The player.
 	Player *PlayerRef `json:"player"`
@@ -1752,7 +1752,7 @@ type RankedBestPlayer struct {
 	Value *float64 `json:"value"`
 	// What `value` is.
 	Label *BestPlayerLabel `json:"label"`
-	// Basketball: the player’s line, in the lineup-statistics vocabulary (points, rebounds, assists, steals, blocks, rating). Baseball: the pitching or batting line he was picked for (pitchingInningsPitched, pitchingStrikeOuts, battingHits, battingHomeRuns, battingRbi, …). Null in sports whose source lists none.
+	// Basketball: the player’s line, in the lineup-statistics vocabulary (points, rebounds, assists, steals, blocks, rating). Baseball: the pitching or batting line the player was picked for (pitchingInningsPitched, pitchingStrikeOuts, battingHits, battingHomeRuns, battingRbi, …). Null in sports whose source lists none.
 	Statistics map[string]float64 `json:"statistics"`
 	// Baseball: pitcher or batter; null in other sports.
 	Role *BestPlayerRole `json:"role"`
@@ -1915,7 +1915,7 @@ const (
 	ShotStrengthShortHanded ShotStrength = "shortHanded"
 )
 
-// Shot: One shot (football, ice hockey, basketball field goals). Lists are oldest first (chronological; shoot-out kicks last, in kick order) — except basketball, where the source gives no time: home shots then away shots, in the source’s order, with only side, outcome and position set.
+// Shot: One shot (football, ice hockey, basketball field goals). Lists are oldest first (chronological; shoot-out kicks last, in kick order) — except basketball with team=, which has no time and sets only side, outcome and position; basketball with player= also sets period (period1–period4 for quarters or overtime, when present) and side (home or away when present, else null).
 type Shot struct {
 	// The shooting side.
 	Side *Side `json:"side"`
@@ -1945,7 +1945,7 @@ type Shot struct {
 	AddedMinute *int64 `json:"addedMinute"`
 	// Match clock in seconds.
 	Second *int64 `json:"second"`
-	// The period. Football: read from the minute (45+2 → period1, 92 → extra1; shoot-out kicks: penalties); ice hockey: the source’s period (overtime1 for an overtime shot); basketball: null (no time).
+	// The period. Football: read from the minute (45+2 → period1, 92 → extra1; shoot-out kicks: penalties); ice hockey: the source’s period (overtime1 for an overtime shot); basketball: null with team= (no time); with player=, period1–period4 for quarters or overtime for overtime periods (null when absent).
 	Period *PeriodKey `json:"period"`
 	// Shot origin. Football: 0–100 pitch percentages, x from the goal line being attacked, y across the pitch. Ice hockey: rink units as the source gives them (x ≈ 0–240 along the rink — each side attacks one end, y 0–100 across). Basketball: tenths of a foot from the basket attacked — x across the court (−250…250, sidelines), y out from the basket (0 at the rim; the NBA three-point arc is 237.5).
 	Position *Point `json:"position"`
@@ -2808,7 +2808,7 @@ type ScorecardBatter struct {
 	Dismissal *Dismissal `json:"dismissal"`
 	// The source’s wording of the state ("Caught & Bowled", "LBW", "Not out", "Did not bat"). Display only.
 	Description *string `json:"description"`
-	// The bowler of the dismissal (credited with the wicket, except for a run out). The source also names him on a retired-hurt line.
+	// The bowler of the dismissal (credited with the wicket, except for a run out). The source also names the bowler on a retired-hurt line.
 	Bowler *PlayerRef `json:"bowler"`
 	// The fielder in the dismissal: the catcher (the bowler on caught & bowled), the keeper on a stumping, the fielder on a run out.
 	Fielder *PlayerRef `json:"fielder"`
@@ -2999,7 +2999,7 @@ type FighterRecord struct {
 	Recent []RecentFight `json:"recent"`
 }
 
-// MotorsportDriverRef: A constructor’s driver: a TeamRef (/v2/teams/{id}) with his race number.
+// MotorsportDriverRef: A constructor’s driver: a TeamRef (/v2/teams/{id}) with their race number.
 type MotorsportDriverRef struct {
 	// Our team id.
 	ID int64 `json:"id"`
@@ -3031,11 +3031,11 @@ type MotorsportInfo struct {
 	MainDriver *bool `json:"mainDriver"`
 	// A driver’s current constructor; null for a constructor.
 	Constructor *TeamRef `json:"constructor"`
-	// The constructor’s chassis (a driver: his constructor’s), e.g. "RB22".
+	// The constructor’s chassis (a driver: their constructor’s), e.g. "RB22".
 	Chassis *string `json:"chassis"`
 	// The power unit, e.g. "Red Bull Ford DM01".
 	Engine *string `json:"engine"`
-	// A constructor’s drivers as the source lists them (each a driver’s TeamRef: /v2/teams/{id}, with his race number); [] for a driver, or when the source lists none.
+	// A constructor’s drivers as the source lists them (each a driver’s TeamRef: /v2/teams/{id}, with race number); [] for a driver, or when the source lists none.
 	Drivers []MotorsportDriverRef `json:"drivers"`
 }
 
@@ -3341,7 +3341,7 @@ const (
 	DepthChartPositionOther            DepthChartPosition = "other"
 )
 
-// DepthChartEntry: One player’s place on the team’s depth chart. A player appears once per slot he fills (a first-line centre is often on a power-play unit too).
+// DepthChartEntry: One player’s place on the team’s depth chart. A player appears once per slot filled (a first-line centre is often on a power-play unit too).
 type DepthChartEntry struct {
 	Position DepthChartPosition `json:"position"`
 	// The line, pair or goalie rank (1 = the first); on a power-play unit the player’s slot in it (1–5).
@@ -3386,13 +3386,13 @@ type Transfer struct {
 	Type   TransferType `json:"type"`
 	// When it took effect (UTC day); null when the source has no date.
 	Date *string `json:"date"`
-	// The team he left; null for a free agent, or a side the source does not list as a team (see `fromName`).
+	// The team left; null for a free agent, or a side the source does not list as a team (see `fromName`).
 	From *TeamRef `json:"from"`
-	// The source’s name of the team he left — set even when `from` is null (e.g. "Bryne FK Yth.").
+	// The source’s name of the team left — set even when `from` is null (e.g. "Bryne FK Yth.").
 	FromName *string `json:"fromName"`
-	// The team he joined; null when waived, released or retired, or a side the source does not list (see `toName`; "No team" for a release or a free agent).
+	// The team joined; null when waived, released or retired, or a side the source does not list (see `toName`; "No team" for a release or a free agent).
 	To *TeamRef `json:"to"`
-	// The source’s name of the team he joined, as for `fromName`.
+	// The source’s name of the team joined, as for `fromName`.
 	ToName *string `json:"toName"`
 	// The fee, when the source states one; null for a free, undisclosed or unknown fee and for every non-transfer move.
 	Fee *Money `json:"fee"`
@@ -3493,13 +3493,13 @@ type AgencyTransfer struct {
 	Type   TransferType `json:"type"`
 	// When it took effect (UTC day); null when the source has no date.
 	Date *string `json:"date"`
-	// The team he left; null for a free agent, or a side the source does not list as a team (see `fromName`).
+	// The team left; null for a free agent, or a side the source does not list as a team (see `fromName`).
 	From *TeamRef `json:"from"`
-	// The source’s name of the team he left — set even when `from` is null (e.g. "Bryne FK Yth.").
+	// The source’s name of the team left — set even when `from` is null (e.g. "Bryne FK Yth.").
 	FromName *string `json:"fromName"`
-	// The team he joined; null when waived, released or retired, or a side the source does not list (see `toName`; "No team" for a release or a free agent).
+	// The team joined; null when waived, released or retired, or a side the source does not list (see `toName`; "No team" for a release or a free agent).
 	To *TeamRef `json:"to"`
-	// The source’s name of the team he joined, as for `fromName`.
+	// The source’s name of the team joined, as for `fromName`.
 	ToName *string `json:"toName"`
 	// The fee, when the source states one; null for a free, undisclosed or unknown fee and for every non-transfer move.
 	Fee *Money `json:"fee"`
@@ -3521,16 +3521,16 @@ type MoneyChange struct {
 	Currency string `json:"currency"`
 }
 
-// AgencyPlayer: A player an agency represents, with his team and market value.
+// AgencyPlayer: A player an agency represents, with team and market value.
 type AgencyPlayer struct {
 	Player PlayerRef `json:"player"`
-	// His position, as on Player.position (the source’s G / D / M / F); null when it gives none.
+	// The player’s position, as on Player.position (the source’s G / D / M / F); null when it gives none.
 	Position *Position `json:"position"`
-	// His current team; null when the source lists none.
+	// Current team; null when the source lists none.
 	Team *TeamRef `json:"team"`
 	// Estimated market value; null when the source has none.
 	MarketValue *Money `json:"marketValue"`
-	// How much his market value changed lately: positive for a rise, negative for a fall; null when it did not change or the source gives none, and on some older lists.
+	// How much the market value changed lately: positive for a rise, negative for a fall; null when it did not change or the source gives none, and on some older lists.
 	MarketValueChange *MoneyChange `json:"marketValueChange"`
 }
 
@@ -3547,24 +3547,24 @@ const (
 	AgencyHighlightKindOther             AgencyHighlightKind = "other"
 )
 
-// AgencyPlayerHighlight: The one thing the source highlights on an agency’s featured player: his contract end, an injury, or a team-of-the-week place.
+// AgencyPlayerHighlight: The one thing the source highlights on an agency’s featured player: contract end, an injury, or a team-of-the-week place.
 type AgencyPlayerHighlight struct {
 	// What is highlighted; the other fields are filled for their kind only.
 	Kind AgencyHighlightKind `json:"kind"`
-	// contract: the day his contract ends (UTC); null for the other kinds.
+	// contract: the day the contract ends (UTC); null for the other kinds.
 	ContractUntil *string `json:"contractUntil"`
-	// injury: his current injury; null for the other kinds.
+	// injury: current injury; null for the other kinds.
 	Injury *Injury `json:"injury"`
-	// teamOfTheWeek: the league whose latest team of the week he made; null for the other kinds.
+	// teamOfTheWeek: the league whose latest team of the week the player made; null for the other kinds.
 	League *LeagueRef `json:"league"`
 }
 
-// AgencyFeaturedPlayer: One of an agency’s featured players, with his season figures.
+// AgencyFeaturedPlayer: One of an agency’s featured players, with season figures.
 type AgencyFeaturedPlayer struct {
 	Player PlayerRef `json:"player"`
-	// His position, as on Player.position (the source’s G / D / M / F); null when it gives none.
+	// The player’s position, as on Player.position (the source’s G / D / M / F); null when it gives none.
 	Position *Position `json:"position"`
-	// His current team; null when the source lists none.
+	// Current team; null when the source lists none.
 	Team *TeamRef `json:"team"`
 	// Estimated market value; null when the source has none.
 	MarketValue *Money `json:"marketValue"`
@@ -3584,20 +3584,20 @@ type AgencyFeaturedPlayer struct {
 	Interceptions *int64 `json:"interceptions"`
 	// Average rating.
 	Rating *float64 `json:"rating"`
-	// What the source highlights on him ("Contract until Jun 2027", an injury, "Team of the Week · Ligue 1"); null when it highlights nothing, and on some older profiles.
+	// What the source highlights on the player ("Contract until Jun 2027", an injury, "Team of the Week · Ligue 1"); null when it highlights nothing, and on some older profiles.
 	Highlight *AgencyPlayerHighlight `json:"highlight"`
 }
 
-// AgencySeasonPlayer: One of an agency’s players this season, for his club or his national team.
+// AgencySeasonPlayer: One of an agency’s players this season, for club or national team.
 type AgencySeasonPlayer struct {
 	Player PlayerRef `json:"player"`
-	// His position, as on Player.position (the source’s G / D / M / F); null when it gives none.
+	// The player’s position, as on Player.position (the source’s G / D / M / F); null when it gives none.
 	Position *Position `json:"position"`
-	// The team the figures are for: his club, or his national team on the national list; null for a player without a club.
+	// The team the figures are for: club, or national team on the national list; null for a player without a club.
 	Team *TeamRef `json:"team"`
-	// His appearances for it this season.
+	// Appearances for it this season.
 	Appearances *int64 `json:"appearances"`
-	// His average rating over them; null when the source has none.
+	// Average rating over them; null when the source has none.
 	Rating *float64 `json:"rating"`
 }
 
@@ -3611,14 +3611,14 @@ const (
 	AgencyContractKindFreeAgent AgencyContractKind = "freeAgent"
 )
 
-// AgencyContract: One of an agency’s players and his contract.
+// AgencyContract: One of an agency’s players and their contract.
 type AgencyContract struct {
 	Player PlayerRef `json:"player"`
-	// His position, as on Player.position (the source’s G / D / M / F); null when it gives none.
+	// The player’s position, as on Player.position (the source’s G / D / M / F); null when it gives none.
 	Position *Position `json:"position"`
-	// His team; null for a free agent.
+	// The player’s team; null for a free agent.
 	Team *TeamRef `json:"team"`
-	// What his contract is; null when the source does not know.
+	// What the contract is; null when the source does not know.
 	Kind *AgencyContractKind `json:"kind"`
 	// The day it ends; null when the source has no date.
 	ContractUntil *string `json:"contractUntil"`
@@ -3627,11 +3627,11 @@ type AgencyContract struct {
 // AgencyValueChange: One of an agency’s players whose market value changed lately.
 type AgencyValueChange struct {
 	Player PlayerRef `json:"player"`
-	// His position, as on Player.position (the source’s G / D / M / F); null when it gives none.
+	// The player’s position, as on Player.position (the source’s G / D / M / F); null when it gives none.
 	Position *Position `json:"position"`
-	// His current team; null when the source lists none.
+	// Current team; null when the source lists none.
 	Team *TeamRef `json:"team"`
-	// His market value now.
+	// Market value now.
 	MarketValue *Money `json:"marketValue"`
 	// How much it changed over the last 30 days: positive for a rise, negative for a fall.
 	Change *MoneyChange `json:"change"`
@@ -3658,7 +3658,7 @@ type AgencyDetailAwards struct {
 // AgencyDetailInFormPlayersItem is generated from the API's schema.
 type AgencyDetailInFormPlayersItem struct {
 	Player PlayerRef `json:"player"`
-	// His position, as on Player.position (the source’s G / D / M / F); null when it gives none.
+	// The player’s position, as on Player.position (the source’s G / D / M / F); null when it gives none.
 	Position *Position `json:"position"`
 	Team     *TeamRef  `json:"team"`
 	// Average rating over the recent matches.
@@ -3677,7 +3677,7 @@ type AgencyDetailInForm struct {
 // AgencyDetailExpiringContractsItem is generated from the API's schema.
 type AgencyDetailExpiringContractsItem struct {
 	Player PlayerRef `json:"player"`
-	// His position, as on Player.position (the source’s G / D / M / F); null when it gives none.
+	// The player’s position, as on Player.position (the source’s G / D / M / F); null when it gives none.
 	Position *Position `json:"position"`
 	Team     *TeamRef  `json:"team"`
 	// dated: the contract ends on its date; loan: a loan that ends.
@@ -3882,7 +3882,7 @@ const (
 	SearchTypeAgency  SearchType = "agency"
 )
 
-// SearchResult: One search hit, in the source’s relevance order. Tennis and other individual-sport competitors are `team` results; managers, referees, racing series, races, fixtures and venues have a type of their own. A `player` hit names his `team`.
+// SearchResult: One search hit, in the source’s relevance order. Tennis and other individual-sport competitors are `team` results; managers, referees, racing series, races, fixtures and venues have a type of their own. A `player` hit names their `team`.
 type SearchResult struct {
 	Type SearchType `json:"type"`
 	// Our id of the hit — use it with the endpoint its `type` names (/v2/teams, /v2/players, /v2/leagues, /v2/managers, /v2/referees, /v2/series, /v2/races, /v2/fixtures, /v2/venues).
@@ -4036,7 +4036,7 @@ type ManagerRecord struct {
 	Draws *int64 `json:"draws"`
 	// Lost.
 	Losses int64 `json:"losses"`
-	// Goals (points, …) scored by his teams; null when the source does not give them.
+	// Goals (points, …) scored by the manager’s teams; null when the source does not give them.
 	ScoresFor *float64 `json:"scoresFor"`
 	// Conceded.
 	ScoresAgainst *float64 `json:"scoresAgainst"`
@@ -4046,11 +4046,11 @@ type ManagerRecord struct {
 
 // ManagerStint: One job in a manager’s career.
 type ManagerStint struct {
-	// The team he managed.
+	// The team managed.
 	Team *TeamRef `json:"team"`
 	// First day in charge (UTC).
 	From *string `json:"from"`
-	// Last day in charge (UTC). For the current job the source gives a FUTURE date (the end of his contract as it has it), not null.
+	// Last day in charge (UTC). For the current job the source gives a FUTURE date (the end of the contract as it has it), not null.
 	To *string `json:"to"`
 	// Results in that job; null when the source has none (youth teams, old spells).
 	Record *ManagerRecord `json:"record"`
@@ -4074,17 +4074,17 @@ type ManagerProfile struct {
 	Country *Country `json:"country"`
 	// Date of birth.
 	DateOfBirth *string `json:"dateOfBirth"`
-	// Football: his preferred formation as the source writes it ("4-2-3-1").
+	// Football: preferred formation as the source writes it ("4-2-3-1").
 	PreferredFormation *string `json:"preferredFormation"`
-	// The team he manages now; null when without a job.
+	// The team managed now; null when without a job.
 	Team *TeamRef `json:"team"`
-	// Every team he manages now, as the source lists them: his club first, then a national team he also coaches (a club coach who leads his country too); [] when without a job; some older profiles have `team` alone.
+	// Every team managed now, as the source lists them: club first, then a national team also coached (a club coach who leads a national side too); [] when without a job; some older profiles have `team` alone.
 	Teams []TeamRef `json:"teams"`
 	// Career results over every job the source covers.
 	Career *ManagerRecord `json:"career"`
 	// The manager’s own playing career as a player profile (/v2/players/{id}), when the source links one (Pep Guardiola); null otherwise.
 	FormerPlayer *PlayerRef `json:"formerPlayer"`
-	// His jobs, newest first (like transfer lists); [] when the source has no history.
+	// Career jobs, newest first (like transfer lists); [] when the source has no history.
 	Stints []ManagerStint `json:"stints"`
 }
 
@@ -4177,9 +4177,9 @@ type TeamOfTheWeekPlayer struct {
 	// Place in the line-up, 1 = the goalkeeper (football), then defence to attack as the formation reads.
 	Order  int64     `json:"order"`
 	Player PlayerRef `json:"player"`
-	// The team he played for in that period.
+	// The team the player played for in that period.
 	Team *TeamRef `json:"team"`
-	// His position (the source’s code, read per sport).
+	// The player’s position (the source’s code, read per sport).
 	Position *Position `json:"position"`
 	// The source’s match rating that earned the place (0–10).
 	Rating *float64 `json:"rating"`
@@ -4227,15 +4227,15 @@ type WeeklyPerformerRound struct {
 // WeeklyPerformer: One of the best players of a round in one statistic.
 type WeeklyPerformer struct {
 	Player PlayerRef `json:"player"`
-	// The team he played for in that match.
+	// The team the player played for in that match.
 	Team *TeamRef `json:"team"`
 	// The other team of the match.
 	Opponent *TeamRef `json:"opponent"`
 	// The player’s position, a code of the sport.
 	Position *Position `json:"position"`
-	// His figure in the list’s statistic, in that one match.
+	// The player’s figure in the list’s statistic, in that one match.
 	Value float64 `json:"value"`
-	// The figures behind it, under the keys of the player statistics in /v2/fixtures/{id}/lineups: passingCompletions, passingAttempts, passingTouchdowns, passingInterceptions, rushingAttempts, rushingTouchdowns, receivingReceptions, receivingTouchdowns. Two more are keys of this list only: returnTouchdowns, all touchdowns on returns, and defensiveSoloTackles, his solo tackles (the lineups have the combined and the assisted ones). A figure of 0 is left out. Empty for sacks.
+	// The figures behind it, under the keys of the player statistics in /v2/fixtures/{id}/lineups: passingCompletions, passingAttempts, passingTouchdowns, passingInterceptions, rushingAttempts, rushingTouchdowns, receivingReceptions, receivingTouchdowns. Two more are keys of this list only: returnTouchdowns, all touchdowns on returns, and defensiveSoloTackles, solo tackles (the lineups have the combined and the assisted ones). A figure of 0 is left out. Empty for sacks.
 	Statistics map[string]float64 `json:"statistics"`
 	// The match (our fixture id).
 	FixtureID *int64 `json:"fixtureId"`
@@ -4316,7 +4316,7 @@ const (
 	PlayerCharacteristicOther            PlayerCharacteristic = "other"
 )
 
-// PlayerAttributes: A football player’s attribute ratings over the years (the source’s own scouting model). His strengths and weaknesses: /players/{id}/characteristics.
+// PlayerAttributes: A football player’s attribute ratings over the years (the source’s own scouting model). Strengths and weaknesses: /players/{id}/characteristics.
 type PlayerAttributes struct {
 	// The current ratings (yearsAgo 0); null when the source rates the player not at all.
 	Current *AttributeOverview `json:"current"`
@@ -4396,7 +4396,7 @@ type FighterCareerStatistics struct {
 	StrikesLandedPerRound *float64 `json:"strikesLandedPerRound"`
 	// Strikes landed at distance per round.
 	StrikesDistanceLandedPerRound *float64 `json:"strikesDistanceLandedPerRound"`
-	// Share of his strikes landed at distance, 0–100.
+	// Share of strikes landed at distance, 0–100.
 	StrikesDistancePercentage *float64 `json:"strikesDistancePercentage"`
 	// Strikes landed in the clinch per round.
 	StrikesClinchLandedPerRound *float64 `json:"strikesClinchLandedPerRound"`
@@ -4410,7 +4410,7 @@ type FighterCareerStatistics struct {
 	StrikesReceivedPerRound *float64 `json:"strikesReceivedPerRound"`
 	// Significant strikes landed per round.
 	SignificantStrikesLandedPerRound *float64 `json:"significantStrikesLandedPerRound"`
-	// Share of his landed strikes that were significant, 0–100.
+	// Share of landed strikes that were significant, 0–100.
 	SignificantStrikesPercentage *float64 `json:"significantStrikesPercentage"`
 	// Significant strikes to the head per round.
 	SignificantStrikesHeadLandedPerRound *float64 `json:"significantStrikesHeadLandedPerRound"`
@@ -4444,15 +4444,15 @@ type FighterCareerStatistics struct {
 	TakedownsSucceededPer15Min *float64 `json:"takedownsSucceededPer15Min"`
 	// Takedown accuracy: landed / attempted, 0–100.
 	TakedownsSucceededPercentage *float64 `json:"takedownsSucceededPercentage"`
-	// Takedowns his opponents attempted per 15 minutes.
+	// Takedowns opponents attempted per 15 minutes.
 	TakedownsReceivedPer15Min *float64 `json:"takedownsReceivedPer15Min"`
 	// Of those, defended per 15 minutes.
 	TakedownsDefendedPer15Min *float64 `json:"takedownsDefendedPer15Min"`
-	// Takedown defence: defended / attempted against him, 0–100.
+	// Takedown defence: defended / attempted against the fighter, 0–100.
 	TakedownsDefendedPercentage *float64 `json:"takedownsDefendedPercentage"`
 	// Positional transitions (ground advances) made per 15 minutes.
 	TransitionsSucceededPer15Min *float64 `json:"transitionsSucceededPer15Min"`
-	// Transitions his opponents made per 15 minutes.
+	// Transitions opponents made per 15 minutes.
 	TransitionsReceivedPer15Min *float64 `json:"transitionsReceivedPer15Min"`
 	// Submission attempts per 15 minutes.
 	SubmissionsAttemptedPer15Min *float64 `json:"submissionsAttemptedPer15Min"`
@@ -4460,7 +4460,7 @@ type FighterCareerStatistics struct {
 	SubmissionsSucceededPer15Min *float64 `json:"submissionsSucceededPer15Min"`
 	// Submissions finished / attempted, 0–100.
 	SubmissionsSucceededPercentage *float64 `json:"submissionsSucceededPercentage"`
-	// Submission attempts against him per 15 minutes.
+	// Submission attempts against the fighter per 15 minutes.
 	SubmissionsReceivedPer15Min *float64 `json:"submissionsReceivedPer15Min"`
 	// Of those, defended per 15 minutes.
 	SubmissionsDefendedPer15Min *float64 `json:"submissionsDefendedPer15Min"`
@@ -4605,7 +4605,7 @@ type LeagueInjury struct {
 	Since *string `json:"since"`
 	// When the report was last updated.
 	UpdatedAt *string `json:"updatedAt"`
-	// The end date the report gives: the expected return while he is out, the day he was cleared once he is back; null when none is given.
+	// The end date the report gives: the expected return while out, the day cleared once back; null when none is given.
 	Until *string `json:"until"`
 	// When this report line was published.
 	ReportedAt *string `json:"reportedAt"`
@@ -4629,7 +4629,7 @@ type TopPerformancesCategory struct {
 	Performances []TopPerformance `json:"performances"`
 }
 
-// DraftProspect: The player picked, as the draft describes him.
+// DraftProspect: The player picked, as the draft describes them.
 type DraftProspect struct {
 	// The prospect’s name as the draft lists it.
 	Name string `json:"name"`
@@ -4637,7 +4637,7 @@ type DraftProspect struct {
 	Position *string `json:"position"`
 	// Marked a top prospect before the draft.
 	TopProspect bool `json:"topProspect"`
-	// His college or previous club, when the source knows it as a team.
+	// College or previous club, when the source knows it as a team.
 	FromTeam *TeamRef `json:"fromTeam"`
 	// That college or club’s name as the draft lists it (also when fromTeam is null).
 	FromTeamName *string `json:"fromTeamName"`
@@ -4655,9 +4655,9 @@ type DraftPick struct {
 	Team *TeamRef `json:"team"`
 	// The club whose pick it originally was, when it was traded; null otherwise.
 	TradedFrom *TeamRef `json:"tradedFrom"`
-	// The player picked, as a player we serve (/v2/players/{id}); null when the source has no player for him.
+	// The player picked, as a player we serve (/v2/players/{id}); null when the source has no player record.
 	Player *PlayerRef `json:"player"`
-	// The player picked as the draft lists him; null for a pick not made yet.
+	// The player picked, as listed in the draft; null for a pick not made yet.
 	Prospect *DraftProspect `json:"prospect"`
 }
 
@@ -4901,7 +4901,7 @@ type PlayerLeagueSeasons struct {
 	AllTimeSeasonID *int64 `json:"allTimeSeasonId"`
 }
 
-// RatingBreakdown: Football: what moved a player’s season rating, per part of his game, as the source computes it — average rating points per match above (positive) or below (negative) a neutral contribution (0.13 dribbling, −0.02 passing).
+// RatingBreakdown: Football: what moved a player’s season rating, per part of the game, as the source computes it — average rating points per match above (positive) or below (negative) a neutral contribution (0.13 dribbling, −0.02 passing).
 type RatingBreakdown struct {
 	// Shooting’s share of the season rating; null when the source leaves it out (goalkeepers).
 	ShotValue *float64 `json:"shotValue"`
@@ -4917,7 +4917,7 @@ type RatingBreakdown struct {
 
 // PlayerStatistics: A player’s statistics for one league, season and type. Where the source keeps none for the league and season, built from the player’s lineup statistics of its finished fixtures (meta.source "lineups"): the keys are then the lineup statistics’ keys (LineupPlayer.statistics) plus appearances and averageRating, ratingBreakdown null; meta.teamFixtures, meta.teamFixturesWithLineups and meta.partial say how many of the team’s finished fixtures they could count.
 type PlayerStatistics struct {
-	// His team in the league season. The statistics cover the whole season, with every club he played for in it. A player who changed clubs: in baseball null (the figures per club are rows of /v2/players/{id}/career; while the season’s total cannot be read, the answer names one club and covers that club only), in the other sports one of the clubs. A baseball player with one club has it here; rarely null for him too, while his career table cannot be read.
+	// The player’s team in the league season. The statistics cover the whole season, with every club played for in it. A player who changed clubs: in baseball null (the figures per club are rows of /v2/players/{id}/career; while the season’s total cannot be read, the answer names one club and covers that club only), in the other sports one of the clubs. A baseball player with one club has it here; rarely null in that case too, while the career table cannot be read.
 	Team *TeamRef `json:"team"`
 	// Season totals and averages — v2 keys, the same as the per-match statistic for the same quantity (season rules: `…PerMatch` = total ÷ matches, `…Per90` per 90 minutes, `average…` a season mean, `…Percentage` 0–100 (except baseball’s on-base and slugging percentages, in batting notation: 0.323), `<key>Against` the opponents’ value, units in the name — `…Seconds`, `…Kmh`) (football: appearances, minutesPlayed, goals, averageRating, expectedGoals, …; the data dictionary’s season statistic keys list each key’s meaning: every football, rugby, cricket and volleyball key, ice hockey’s ranked ones, baseball’s percentages and American football’s returns and long touchdowns; a key not listed passes through under the source’s name). Cricket: the best bowling figures as bowlingBestWickets and bowlingBestRuns. Ratings rounded to 2 decimals.
 	Statistics map[string]float64 `json:"statistics"`
@@ -4933,7 +4933,7 @@ type PlayerMatch struct {
 	OnBench bool `json:"onBench"`
 	// Match rating (e.g. 7.4), rounded to 2 decimals; null when the player has none (did not play, not rated, not played yet).
 	Rating *float64 `json:"rating"`
-	// Per-match statistics listed with the player’s fixtures, with the lineup statistics’ keys — football minutesPlayed; basketball points, rebounds, assists, fieldGoalsMade, fieldGoalsAttempted, secondsPlayed, plusMinus …; ice hockey goals, assists, shotsOnGoal, secondsPlayed …. Every …Percentage is 0–100, except baseball’s on-base, slugging (his own and the opponents’, their …ToDate forms) and fielding percentages, in batting notation (0.323). Empty when there are none.
+	// Per-match statistics listed with the player’s fixtures, with the lineup statistics’ keys — football minutesPlayed; basketball points, rebounds, assists, fieldGoalsMade, fieldGoalsAttempted, secondsPlayed, plusMinus …; ice hockey goals, assists, shotsOnGoal, secondsPlayed …. Every …Percentage is 0–100, except baseball’s on-base, slugging (the player’s own and the opponents’, their …ToDate forms) and fielding percentages, in batting notation (0.323). Empty when there are none.
 	Statistics map[string]float64 `json:"statistics"`
 	// Counts from the match’s incidents: goals (penalties included), penaltyGoals (of those, from the spot), assists, yellowCards, redCards …. Empty when there are none.
 	Incidents map[string]float64 `json:"incidents"`
@@ -5465,19 +5465,19 @@ type StreakOdds struct {
 	HeadToHead []OddsMarket `json:"headToHead"`
 }
 
-// PlayerStatRanking: Where a player ranks in his league season for one statistic: every ranked statistic where the source ranks them all (football, baseball); in the other sports, the few the source highlights (basketball, rugby, volleyball, …), where it has any.
+// PlayerStatRanking: Where a player ranks in a league season for one statistic: every ranked statistic where the source ranks them all (football, baseball); in the other sports, the few the source highlights (basketball, rugby, volleyball, …), where it has any.
 type PlayerStatRanking struct {
 	// The statistic, in the vocabulary of /v2/players/{id}/statistics (goals, assists, rating, expectedGoals, …).
 	Statistic string `json:"statistic"`
 	// The player’s figure in the league season.
 	Value float64 `json:"value"`
-	// His place among the league’s players for this statistic, 1 = the best (players with the same figure share a place: competition ranking).
+	// Place among the league’s players for this statistic, 1 = the best (players with the same figure share a place: competition ranking).
 	Rank int64 `json:"rank"`
-	// His place by the per-game figure, where the source ranks that too (the sports whose ranks are the source’s highlighted few); null otherwise.
+	// Place by the per-game figure, where the source ranks that too (the sports whose ranks are the source’s highlighted few); null otherwise.
 	PerGameRank *int64 `json:"perGameRank"`
-	// Volleyball: his place by the per-set figure, where the source ranks that too; null otherwise.
+	// Volleyball: place by the per-set figure, where the source ranks that too; null otherwise.
 	PerSetRank *int64 `json:"perSetRank"`
-	// Players sharing that place, him included (1 = alone); null where the source does not say (rugby).
+	// Players sharing that place, this player included (1 = alone); null where the source does not say (rugby).
 	TiedCount *int64 `json:"tiedCount"`
 	// Players ranked for this statistic in the league season; null where the source does not say (rugby).
 	PlayerCount *int64 `json:"playerCount"`
@@ -5552,7 +5552,7 @@ type TennisYearStatistics struct {
 	BreakPointsConverted *int64 `json:"breakPointsConverted"`
 	// Break points had on the opponent’s serve.
 	BreakPointChances *int64 `json:"breakPointChances"`
-	// Break points faced on his own serve.
+	// Break points faced on the player’s own serve.
 	BreakPointsFaced *int64 `json:"breakPointsFaced"`
 	// Break points faced that the opponent converted.
 	BreakPointsLost *int64 `json:"breakPointsLost"`
@@ -5596,7 +5596,7 @@ const (
 
 // ActionPoint: A spot on the pitch where an action started or ended.
 type ActionPoint struct {
-	// Along the pitch, 0–100 in the player’s direction of attack (0 = his own goal line, 100 = the goal attacked) — the frame of the match heatmap, for both sides.
+	// Along the pitch, 0–100 in the player’s direction of attack (0 = their own goal line, 100 = the goal attacked) — the frame of the match heatmap, for both sides.
 	X float64 `json:"x"`
 	// Across the pitch, 0–100 (the heatmap’s frame).
 	Y float64 `json:"y"`
@@ -5899,7 +5899,7 @@ type PlayByPlayEntry struct {
 	StolenBy *PlayerRef `json:"stolenBy"`
 	// hit (ice hockey): the player who was hit (`player` made the hit); null otherwise.
 	TargetPlayer *PlayerRef `json:"targetPlayer"`
-	// shotBlocked: the player who blocked the shot (an opponent of `player`, the shooter), where the source names him — ice hockey; null otherwise.
+	// shotBlocked: the player who blocked the shot (an opponent of `player`, the shooter), where named by the source — ice hockey; null otherwise.
 	BlockedBy *PlayerRef `json:"blockedBy"`
 	// Ice hockey: the manpower of the side the entry is for when it happened (even, powerplay, shorthanded); null in other sports and where the source gives none.
 	Strength *PlayStrength `json:"strength"`
@@ -6722,11 +6722,11 @@ type RaceSeason struct {
 type PlayerOfTheMatchCandidate struct {
 	// The player.
 	Player PlayerRef `json:"player"`
-	// His team.
+	// The player’s team.
 	Team *TeamRef `json:"team"`
-	// His match rating (0–10).
+	// Match rating (0–10).
 	Rating *float64 `json:"rating"`
-	// Fans’ votes for him.
+	// Fans’ votes for the player.
 	Votes int64 `json:"votes"`
 }
 
@@ -6776,7 +6776,7 @@ const (
 	PlayerMissingReasonOther      PlayerMissingReason = "other"
 )
 
-// PlayerYearEntry: One line of a player’s last 12 months: a match with his rating, a match on the bench or missed, an injury, a transfer.
+// PlayerYearEntry: One line of a player’s last 12 months: a match with rating, a match on the bench or missed, an injury, a transfer.
 type PlayerYearEntry struct {
 	// What happened.
 	Type PlayerYearEntryType `json:"type"`
@@ -6784,7 +6784,7 @@ type PlayerYearEntry struct {
 	At string `json:"at"`
 	// The match (match, bench, missing).
 	FixtureID *int64 `json:"fixtureId"`
-	// Our id of the team he played for (GET /v2/teams/{id}).
+	// Our id of the team played for (GET /v2/teams/{id}).
 	PlayedForID *int64 `json:"playedForId"`
 	// The match’s league (in `leagues`).
 	LeagueID *int64 `json:"leagueId"`
@@ -6798,11 +6798,11 @@ type PlayerYearEntry struct {
 	Assists *int64 `json:"assists"`
 	// Expected goals (match).
 	ExpectedGoals *float64 `json:"expectedGoals"`
-	// Goals his team conceded while he played (match).
+	// Goals the team conceded while the player was on the pitch (match).
 	GoalsConceded *int64 `json:"goalsConceded"`
 	// Saves (match; goalkeepers).
 	Saves *int64 `json:"saves"`
-	// Why he missed it (missing).
+	// Why the player missed it (missing).
 	MissingReason *PlayerMissingReason `json:"missingReason"`
 }
 
@@ -6832,13 +6832,13 @@ type PointSequenceEntry struct {
 	HomeLead int64 `json:"homeLead"`
 }
 
-// RecentLeague: A tournament a tennis player played lately and how far he went (GET /v2/teams/{id}/recent-leagues).
+// RecentLeague: A tournament a tennis player played lately and how far they went (GET /v2/teams/{id}/recent-leagues).
 type RecentLeague struct {
 	// The tournament.
 	League LeagueRef `json:"league"`
 	// The last round the player reached, e.g. "Semifinals".
 	Round *string `json:"round"`
-	// He won it.
+	// Won the tournament.
 	Won bool `json:"won"`
 }
 
@@ -6858,11 +6858,11 @@ type FeaturedPlayer struct {
 type TeamRaceDriver struct {
 	// The constructor’s driver.
 	Driver *TeamRef `json:"driver"`
-	// His place; null when not classified (one the source words "Retired" keeps the place it states).
+	// The driver’s place; null when not classified (one the source words "Retired" keeps the place it states).
 	Position *int64 `json:"position"`
 	// Behind the winner in ms; null for the winner and when out or lapped.
 	GapMs *int64 `json:"gapMs"`
-	// classified (placed), didNotFinish (the source marks him out of the race) or didNotStart (listed with nothing: he did not ride — injured, replaced).
+	// classified (placed), didNotFinish (the source marks the driver out of the race) or didNotStart (listed with nothing: did not ride — injured, replaced).
 	State RaceResultState `json:"state"`
 }
 
@@ -6952,7 +6952,7 @@ type NationalTeamRecord struct {
 	Appearances *int64 `json:"appearances"`
 	// International goals scored for it.
 	Goals *int64 `json:"goals"`
-	// The day of his first match for it (the source gives a day: midnight UTC).
+	// The day of the player’s first match for it (the source gives a day: midnight UTC).
 	Debut *string `json:"debut"`
 }
 
@@ -6966,7 +6966,7 @@ type SeasonHeatPoint struct {
 	Count int64 `json:"count"`
 }
 
-// SeasonHeatmap: Where a player was active over a league season (football, covered leagues): his match heatmaps added up.
+// SeasonHeatmap: Where a player was active over a league season (football, covered leagues): their match heatmaps added up.
 type SeasonHeatmap struct {
 	// Every point with its count; render them as a weighted density.
 	Points []SeasonHeatPoint `json:"points"`
@@ -6976,7 +6976,7 @@ type SeasonHeatmap struct {
 	FixtureIDs []int64 `json:"fixtureIds"`
 }
 
-// PlayerRating: A player’s rating in one match of a season — a point of his rating graph.
+// PlayerRating: A player’s rating in one match of a season — a point of their rating graph.
 type PlayerRating struct {
 	// The match (our fixture id).
 	FixtureID int64 `json:"fixtureId"`
@@ -6984,13 +6984,13 @@ type PlayerRating struct {
 	StartTime *string `json:"startTime"`
 	// The source’s match rating (0–10).
 	Rating *float64 `json:"rating"`
-	// The side he played for in that match.
+	// The side played for in that match.
 	Side *Side `json:"side"`
 	// The opponent.
 	Opponent *TeamRef `json:"opponent"`
 }
 
-// CareerRecord: His team’s results in the matches he played in one career row (the source’s career table).
+// CareerRecord: The team’s results in the matches played in one career row (the source’s career table).
 type CareerRecord struct {
 	// Matches won.
 	Wins int64 `json:"wins"`
@@ -7000,19 +7000,19 @@ type CareerRecord struct {
 	Losses int64 `json:"losses"`
 }
 
-// PlayerCareerSeason: A player’s statistics in one competition, season and type — a row of his career table. A season with several clubs has a row per club; baseball adds a total row (team null).
+// PlayerCareerSeason: A player’s statistics in one competition, season and type — a row of their career table. A season with several clubs has a row per club; baseball adds a total row (team null).
 type PlayerCareerSeason struct {
 	// The competition.
 	League LeagueRef `json:"league"`
 	// The season (pass its id as `season` to /v2/players/{id}/statistics with this league).
 	Season Season `json:"season"`
-	// The team he played for in it (a national team for international competitions). Null on a season’s total: baseball lists each competition, season and type once per club and once more in total, with team null. Do not add the total to the club rows; it is there for a player with one club too.
+	// The team played for in it (a national team for international competitions). Null on a season’s total: baseball lists each competition, season and type once per club and once more in total, with team null. Do not add the total to the club rows; it is there for a player with one club too.
 	Team *TeamRef `json:"team"`
 	// Which matches the statistics cover (overall, or regularSeason / playoffs where the league splits them).
 	Type SeasonStatsType `json:"type"`
-	// Season totals and averages — the same keys as /v2/players/{id}/statistics (season rules: `…PerMatch` = total ÷ matches, `…Per90` per 90 minutes, `average…` a season mean, `…Percentage` 0–100 (except baseball’s on-base and slugging percentages, in batting notation: 0.323), units in the name). Ratings rounded to 2 decimals. Football: no `shotsBlocked` here (the career source has no such figure; read /v2/players/{id}/statistics); `blocks` = shots he blocked.
+	// Season totals and averages — the same keys as /v2/players/{id}/statistics (season rules: `…PerMatch` = total ÷ matches, `…Per90` per 90 minutes, `average…` a season mean, `…Percentage` 0–100 (except baseball’s on-base and slugging percentages, in batting notation: 0.323), units in the name). Ratings rounded to 2 decimals. Football: no `shotsBlocked` here (the career source has no such figure; read /v2/players/{id}/statistics); `blocks` = opponents’ shots blocked.
 	Statistics map[string]float64 `json:"statistics"`
-	// Wins, draws and losses of his team in the matches he played in this row. null where the source keeps no record for the row (so far it keeps one for football only).
+	// Wins, draws and losses of the player’s team in the matches played in this row. null where the source keeps no record for the row (so far it keeps one for football only).
 	Record *CareerRecord `json:"record"`
 }
 
@@ -7232,11 +7232,11 @@ type TeamRanking struct {
 type PlayerOfTheSeason struct {
 	// The player.
 	Player PlayerRef `json:"player"`
-	// His team in that season.
+	// The player’s team in that season.
 	Team *TeamRef `json:"team"`
-	// His average match rating over the season (the source’s, rounded to 2 decimals).
+	// Average match rating over the season (the source’s, rounded to 2 decimals).
 	Rating *float64 `json:"rating"`
-	// Matches he was rated in.
+	// Matches rated in.
 	Appearances *int64 `json:"appearances"`
 }
 
@@ -7244,11 +7244,11 @@ type PlayerOfTheSeason struct {
 type PlayerOfTheSeasonCandidate struct {
 	// The player.
 	Player PlayerRef `json:"player"`
-	// His team in that season.
+	// The player’s team in that season.
 	Team *TeamRef `json:"team"`
-	// His average match rating over the season (the source’s, rounded to 2 decimals).
+	// Average match rating over the season (the source’s, rounded to 2 decimals).
 	Rating *float64 `json:"rating"`
-	// Matches he was rated in.
+	// Matches rated in.
 	Appearances *int64 `json:"appearances"`
 	// Played enough of the season to qualify.
 	PlayedEnough *bool `json:"playedEnough"`
@@ -7258,11 +7258,11 @@ type PlayerOfTheSeasonCandidate struct {
 type PlayerOfTheSeasonWinner struct {
 	// The player.
 	Player PlayerRef `json:"player"`
-	// His team in that season.
+	// The player’s team in that season.
 	Team *TeamRef `json:"team"`
-	// His average match rating over the season (the source’s, rounded to 2 decimals).
+	// Average match rating over the season (the source’s, rounded to 2 decimals).
 	Rating *float64 `json:"rating"`
-	// Matches he was rated in.
+	// Matches rated in.
 	Appearances *int64 `json:"appearances"`
 	// The season it was won in.
 	Season *Season `json:"season"`
@@ -7279,11 +7279,11 @@ type PitchActor struct {
 // PitchRunner: A runner’s move on a pitch (or a play between pitches).
 type PitchRunner struct {
 	Player PitchActor `json:"player"`
-	// Where he started: 0 = the batter at the plate, 1–3 = first to third base.
+	// Starting base: 0 = the batter at the plate, 1–3 = first to third base.
 	FromBase *int64 `json:"fromBase"`
-	// Where he ended: 1–3 = first to third base, 4 = home (a run); null when he was put out.
+	// Ending base: 1–3 = first to third base, 4 = home (a run); null when put out.
 	ToBase *int64 `json:"toBase"`
-	// He was put out on the play.
+	// Put out on the play.
 	Out bool `json:"out"`
 }
 
@@ -7301,7 +7301,7 @@ const (
 // PitchFielder: A fielder credited on a play.
 type PitchFielder struct {
 	Player PitchActor `json:"player"`
-	// What he did.
+	// Role on the play.
 	Role FielderRole `json:"role"`
 	// Order in the play (1 = first to handle the ball).
 	Order *int64 `json:"order"`
@@ -7429,7 +7429,7 @@ type Pitch struct {
 	Pitcher *PlayerRef `json:"pitcher"`
 	// The batter.
 	Batter *PlayerRef `json:"batter"`
-	// The hand he pitches with.
+	// The hand the pitcher pitches with.
 	PitcherHand *Handedness `json:"pitcherHand"`
 	// The side the batter bats from.
 	BatterHand *Handedness `json:"batterHand"`
@@ -7479,7 +7479,7 @@ type Pitch struct {
 	StrikeZone *PitchStrikeZone `json:"strikeZone"`
 	// Where a ball in play was fielded, in MLB Gameday hit coordinates (pixels of its 250 × 250 field image, home plate near x 125, y 200; a spray chart).
 	HitLocation *PlotPoint `json:"hitLocation"`
-	// Runners’ moves on the play (the batter included once he runs), as listed.
+	// Runners’ moves on the play (the batter included once running), as listed.
 	Runners []PitchRunner `json:"runners"`
 	// Fielders credited on the play.
 	Fielders []PitchFielder `json:"fielders"`
@@ -7495,7 +7495,7 @@ type SeasonPitchStrikeZone struct {
 type SeasonPitch struct {
 	// The pitch’s number in the at-bat (1 = the first pitch); a play between pitches repeats the last pitch’s number (0 before the first).
 	Number *int64 `json:"number"`
-	// The hand he pitches with.
+	// The hand the pitcher pitches with.
 	PitcherHand *Handedness `json:"pitcherHand"`
 	// The side the batter bats from.
 	BatterHand *Handedness `json:"batterHand"`
@@ -7707,7 +7707,7 @@ type ScoutSpots struct {
 type RallyBall struct {
 	// Along the table, centimetres from the home player’s end (0–274; the net at 137).
 	X float64 `json:"x"`
-	// Across the table, centimetres (0–152.5), from the home player’s left as he faces the net.
+	// Across the table, centimetres (0–152.5), from the home player’s left facing the net.
 	Y float64 `json:"y"`
 	// Height above the table, centimetres (0 on a bounce).
 	Z float64 `json:"z"`
@@ -7835,7 +7835,7 @@ type TrackedEvent struct {
 	Position *TrackingSpot `json:"position"`
 	// Football passes: where the pass went.
 	EndPosition *TrackingSpot `json:"endPosition"`
-	// The player who made it, when the source names one and the squad lists him.
+	// The player who made it, when the source names one and the squad lists them.
 	Player *TrackedPlayer `json:"player"`
 	// Football goals: the assist.
 	Assist *TrackedPlayer `json:"assist"`
@@ -7885,6 +7885,29 @@ const (
 	DartsBedOuter DartsBed = "outer"
 )
 
+// DartsOutcome: What came of a dart.
+type DartsOutcome string
+
+// DartsOutcome values.
+const (
+	DartsOutcomeScored    DartsOutcome = "scored"
+	DartsOutcomeMiss      DartsOutcome = "miss"
+	DartsOutcomeBounceOut DartsOutcome = "bounceOut"
+	DartsOutcomeBust      DartsOutcome = "bust"
+)
+
+// DartsHit: The bed a dart hit without scoring.
+type DartsHit struct {
+	// The number hit (1 – 20, 25 the bull).
+	Number int64 `json:"number"`
+	// 1 single, 2 double (and the bullseye), 3 treble; null when the source does not place the dart.
+	Multiplier *int64 `json:"multiplier"`
+	// The bed it landed in; null when the source does not place the dart.
+	Ring *DartsRing `json:"ring"`
+	// With ring single: the inner or the outer single; null for every other ring.
+	Bed *DartsBed `json:"bed"`
+}
+
 // DartsScore: A darts count per side (points still needed, legs, sets).
 type DartsScore struct {
 	// The home side.
@@ -7897,14 +7920,18 @@ type DartsScore struct {
 type TimelineDarts struct {
 	// dartThrow: what the dart scored (0 – 60); visit / checkout: the visit’s total (0 – 180).
 	Score *int64 `json:"score"`
-	// dartThrow: the number hit (1 – 20, 25 the bull); null on a miss.
+	// dartThrow: the number hit (1 – 20, 25 the bull); null when the dart scored 0 (a bust’s number is in bustHit).
 	Number *int64 `json:"number"`
-	// dartThrow: 1 single, 2 double (and the bullseye), 3 treble, 0 a miss.
+	// dartThrow: 1 single, 2 double (and the bullseye), 3 treble, 0 when the dart scored 0.
 	Multiplier *int64 `json:"multiplier"`
-	// dartThrow: the bed it landed in.
+	// dartThrow: the bed it scored in; miss when it scored 0, whatever the reason (outcome).
 	Ring *DartsRing `json:"ring"`
 	// dartThrow with ring single: the inner single (between the outer bull and the treble) or the outer single (between the treble and the double), as the source reports it; null for every other ring, every other event and a single the source does not place.
 	Bed *DartsBed `json:"bed"`
+	// dartThrow: whether the dart scored, missed, bounced out or was a bust; null when the source does not say, and for every other event.
+	Outcome *DartsOutcome `json:"outcome"`
+	// dartThrow with outcome bust: the bed the dart hit, although it scored 0; null for every other dart and event.
+	BustHit *DartsHit `json:"bustHit"`
 	// dartThrow: thrown at a finishing double.
 	DoubleAttempt *bool `json:"doubleAttempt"`
 	// visit / checkout: darts thrown in the visit (1 – 3).
@@ -8076,7 +8103,7 @@ type TimelineAmericanFootball struct {
 	Players []AmericanFootballPlayer `json:"players"`
 }
 
-// TimelineFreeThrow: Basketball free-throw trip of a timeline event: on freeThrowsAwarded, how many free throws were awarded; on a free throw (goal or attemptMissed with points 1) its place in that trip. The source does not link a free throw to its award: a trip’s free throws are the side’s 1-point shots that follow its freeThrowsAwarded event while the clock stands, up to the number awarded; when two trips of a side are open (a technical free throw awarded after a shooting foul’s), each shooter continues his own and a new shooter takes the newest.
+// TimelineFreeThrow: Basketball free-throw trip of a timeline event: on freeThrowsAwarded, how many free throws were awarded; on a free throw (goal or attemptMissed with points 1) its place in that trip. The source does not link a free throw to its award: a trip’s free throws are the side’s 1-point shots that follow its freeThrowsAwarded event while the clock stands, up to the number awarded; when two trips of a side are open (a technical free throw awarded after a shooting foul’s), each shooter continues their own and a new shooter takes the newest.
 type TimelineFreeThrow struct {
 	// Free throws in the trip (“2” of “1 of 2”).
 	Awarded int64 `json:"awarded"`
@@ -8146,11 +8173,11 @@ type TimelineEvent struct {
 	Second *int64 `json:"second"`
 	// periodStart / periodScore: the period’s number. A period start appears once per period (a repeat the source posts at the same moment is left out); a period resumed after an interruption or a restart has a start again. Likewise one periodBreak per break (a break the source re-announces before the next start is left out).
 	Period *int64 `json:"period"`
-	// Shot or event location, 0–100, in the frame where the home side attacks x = 100 and the away side x = 0 all match (TrackingCoordinates court, rink or pitch). Basketball and ice hockey: the source states no attack direction; per side and period, a side whose shots lie in the x < 50 half (home) or x > 50 half (away) has all its positions of that period mirrored (x → 100 − x, y → 100 − y); a period without its shots follows the other side and the neighbouring periods. Football and basketball: the source’s timeline runs y the other way from its tracked events, so y is served turned (100 − y) — the same frame as the tracked events (and, in football, the ball track): one spot has one y in both feeds. Football’s spots need no mirroring (set pieces on the touchline at y 0 / 100, corners at x 0 / 100). null when the source has none.
+	// Shot or event location, 0–100, in the frame where the home side attacks x = 100 and the away side x = 0 all match (TrackingCoordinates court, rink or pitch). Basketball and ice hockey: the source states no attack direction; per side and period, a side whose shots lie in the x < 50 half (home) or x > 50 half (away) has all its positions of that period mirrored (x → 100 − x, y → 100 − y); a period without its shots follows the other side and the neighbouring periods. Football and basketball: the source’s timeline runs y the other way from its tracked events, so y is served turned (100 − y) — the same frame as the tracked events (and, in football, the ball track): one spot has one y in both feeds. Football’s spots need no mirroring (set pieces on the touchline at y 0 / 100, with y = 100 on the home side’s left as it attacks x = 100; corners at x 0 / 100). null when the source has none.
 	Position *TrackingSpot `json:"position"`
 	// The player’s name (the scorer on a goal; in basketball also the blocker on a block, the fouler on a foul and the stealer on a steal), first name first, when the source names one.
 	Player *string `json:"player"`
-	// Our id of that player (GET /v2/players/{id}), when the source identifies him and he is in the fixture’s lineups; null otherwise.
+	// Our id of that player (GET /v2/players/{id}), when identified by the source and present in the fixture’s lineups; null otherwise.
 	PlayerID *int64 `json:"playerId"`
 	// Goal assists by name, in order.
 	Assists []string `json:"assists"`
@@ -8634,7 +8661,7 @@ type WsRallyEvent struct {
 	Event *RallyEvent `json:"event"`
 }
 
-// WsTrackingStatus: tracking:{fixtureId}: the match ended (final), or its post-match data is in (complete); also final false when the match is interrupted or suspended and when it resumes.
+// WsTrackingStatus: tracking:{fixtureId}: the match ended (final), or its post-match data is in (complete); also final false when the match is interrupted or suspended, when it resumes and when an ended one is put back in play.
 type WsTrackingStatus struct {
 	Type    string `json:"type"`
 	Channel string `json:"channel"`
@@ -8646,7 +8673,7 @@ type WsTrackingStatus struct {
 	ID int64 `json:"id"`
 	// Sport slug of the fixture.
 	Sport string `json:"sport"`
-	// The match is over (finished, canceled, abandoned or postponed): no more ball frames. False for an interrupted or suspended match, and sent false again when it resumes.
+	// The match is over (finished, canceled, abandoned or postponed): no more ball frames. False for an interrupted or suspended match, and sent false again when it resumes or when an ended match is put back in play.
 	Final bool `json:"final"`
 	// The post-match data was read: re-read the REST tracking endpoints for the final events, timeline and player names.
 	Complete bool `json:"complete"`
@@ -9553,4 +9580,86 @@ type WsPremiumEventUnlinked struct {
 	FixtureID int64 `json:"fixtureId"`
 	// `unlinked`: the event was closed for the one its match runs under (any sport, see `replacedBy`), or its boxing or MMA name link no longer matches. `moved`: the event now belongs to another fixture.
 	Reason string `json:"reason"`
+}
+
+// HitRateMatch: One match of a player’s hit rate.
+type HitRateMatch struct {
+	// The match (our fixture id).
+	FixtureID int64 `json:"fixtureId"`
+	// Its kick-off.
+	StartTime string `json:"startTime"`
+	// Its competition. Preseason and cup matches count like any other: ask with `league` for one competition only. Null when the match is no longer stored.
+	League *LeagueRef `json:"league"`
+	// The side played for.
+	Side Side `json:"side"`
+	// The team played for in this match. After a transfer the matches of both teams are in the list.
+	Team *TeamRef `json:"team"`
+	// The opponent; null when the match is no longer stored.
+	Opponent *TeamRef `json:"opponent"`
+	// Minutes played, with 2 decimals where we know the seconds. Null when the source doesn’t say; the match counts all the same.
+	Minutes *float64 `json:"minutes"`
+	// The figure in this match.
+	Value float64 `json:"value"`
+	// Above the line, below it, or exactly on it.
+	Result string `json:"result"`
+}
+
+// PlayerHitRate: How often a player was above a line in the last matches played. What happened, not what will.
+type PlayerHitRate struct {
+	// The player; null without a counted match.
+	Player *PlayerRef `json:"player"`
+	// The figure asked for.
+	Stat string `json:"stat"`
+	// The line asked for.
+	Line float64 `json:"line"`
+	// Matches counted: the sample. It can be smaller than `last`. A match the player took no part in has no line and is not counted.
+	Games int64 `json:"games"`
+	// Matches above the line.
+	Over int64 `json:"over"`
+	// Matches below the line.
+	Under int64 `json:"under"`
+	// Matches exactly on the line (whole lines only).
+	Push int64 `json:"push"`
+	// Average of the figure over the counted matches, 2 decimals; null without one.
+	Average *float64 `json:"average"`
+	// Median of the figure over the counted matches; null without one.
+	Median *float64 `json:"median"`
+	// Kick-off of the oldest counted match.
+	From *string `json:"from"`
+	// Kick-off of the newest counted match.
+	To *string `json:"to"`
+	// Matches between `from` and `to` in which the player took part but whose line doesn’t carry this figure. Neither over nor under, and not among the `last`.
+	GamesWithoutFigure int64 `json:"gamesWithoutFigure"`
+	// Matches of the team between `from` and `to` for which we hold no player line at all. Null: not known.
+	GamesWithoutData *int64 `json:"gamesWithoutData"`
+	// The counted matches, newest first.
+	Matches []HitRateMatch `json:"matches"`
+}
+
+// FantasyPart: What one figure adds to a player’s fantasy points.
+type FantasyPart struct {
+	// The figure.
+	Stat string `json:"stat"`
+	// The player’s total of it.
+	Value float64 `json:"value"`
+	// value × the weight you gave it, 2 decimals.
+	Points float64 `json:"points"`
+	// Matches whose line carries the figure. Smaller than the player’s `games`: the source doesn’t give it for every match.
+	Games int64 `json:"games"`
+}
+
+// FantasyPlayer: A player’s fantasy points under the scoring you sent.
+type FantasyPlayer struct {
+	// The player.
+	Player PlayerRef `json:"player"`
+	// The team of the latest match in the sum. After a move inside the league the points of both teams are in one row.
+	Team *TeamRef `json:"team"`
+	// Matches played that we hold a line for.
+	Games int64 `json:"games"`
+	// Fantasy points: the sum of figure × weight, 2 decimals.
+	Points float64 `json:"points"`
+	// points ÷ games, 2 decimals.
+	PointsPerGame *float64 `json:"pointsPerGame"`
+	// What the points are made of, in the order of your scoring. A figure the player has in no match is left out.
+	Parts []FantasyPart `json:"parts"`
 }
