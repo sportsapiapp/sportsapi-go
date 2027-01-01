@@ -3,7 +3,7 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "SportsAPI",
-    "version": "2026-12-31",
+    "version": "2027-01-02",
     "description": "Sports data REST API. Every response is `{ data, meta }`; errors are `{ error: { code, message } }`. Ids are SportsAPI ids. Field meanings, units and every enum value are in the component schemas (and the data dictionary at https://sportsapi.app/docs). The WebSocket stream is documented there too."
   },
   "servers": [
@@ -36973,6 +36973,10 @@
             ],
             "description": "Set / round sports: how long each completed period lasted. Null in sports the source does not time per period (football, basketball, …) and before the first period ends. Live: in WebSocket deltas."
           },
+          "unconfirmed": {
+            "type": "boolean",
+            "description": "True while the result of a finished match is not confirmed yet: do not treat that score as final, nor as a draw. It turns false once the result is confirmed (the score can change with it), and when the match is postponed, canceled or moved. False before the end and for every other fixture. Live: in WebSocket deltas; /v2/fixtures/changed lists the fixture when it turns false."
+          },
           "awayFirst": {
             "anyOf": [
               {
@@ -37146,6 +37150,7 @@
           "awarded",
           "unofficial",
           "durations",
+          "unconfirmed",
           "awayFirst",
           "addedTime",
           "lineupsAvailable",
@@ -37973,6 +37978,10 @@
             "type": "boolean",
             "description": "The source moved the fixture to (true) or off (false) final-result-only coverage — learnt from its REST copy, the moment we read it."
           },
+          "unconfirmed": {
+            "type": "boolean",
+            "description": "True with the end of a match whose result is not confirmed yet (see Fixture.unconfirmed). False: the result now stands, the same or a new score, or the match is no longer finished."
+          },
           "xgAvailable": {
             "anyOf": [
               {
@@ -38588,6 +38597,10 @@
           "correction": {
             "type": "boolean",
             "description": "true on a `score` moment where a side’s score went DOWN against the fixture’s previous moment: the source took a score back (a disallowed goal, a corrected point). Show it as a correction, not as a score by `side`. false on every other moment and on some older moments."
+          },
+          "unconfirmed": {
+            "type": "boolean",
+            "description": "Whether the fixture’s result is unconfirmed now (Fixture.unconfirmed): false again on its older moments once it is confirmed."
           }
         },
         "required": [
@@ -38602,7 +38615,8 @@
           "status",
           "home",
           "away",
-          "correction"
+          "correction",
+          "unconfirmed"
         ],
         "additionalProperties": false,
         "description": "One moment of the `livescores` channel kept for 7 days: a score, a red card, a kick-off, a new period, a break or the full time, with the score and status right after it and the sides’ names — what a live ticker shows before its WebSocket has sent anything. A moment appears once: one identical to the fixture’s previous moment is not recorded (a red card always is)."
@@ -41476,6 +41490,10 @@
               }
             ],
             "description": "The team’s result as the source reads it (a match decided in overtime or on penalties counts as the winner’s win)."
+          },
+          "unconfirmed": {
+            "type": "boolean",
+            "description": "As Fixture.unconfirmed: the result is not confirmed yet, so do not take the score as final."
           }
         },
         "required": [
@@ -41486,7 +41504,8 @@
           "opponent",
           "scoreFor",
           "scoreAgainst",
-          "result"
+          "result",
+          "unconfirmed"
         ],
         "additionalProperties": false,
         "description": "One of a side’s last matches before a fixture, with its score (/fixtures/{id}/team-form)."
@@ -47415,6 +47434,10 @@
               }
             ],
             "description": "The away side’s current score."
+          },
+          "unconfirmed": {
+            "type": "boolean",
+            "description": "As Fixture.unconfirmed: the result is not confirmed yet, so do not take the score as final."
           }
         },
         "required": [
@@ -47428,7 +47451,8 @@
           "startTime",
           "status",
           "homeScore",
-          "awayScore"
+          "awayScore",
+          "unconfirmed"
         ],
         "additionalProperties": false,
         "description": "A fixture in brief: who, when, the state and the score — the fields of a schedule row."
@@ -49262,6 +49286,10 @@
               }
             ],
             "description": "The away side’s final score, like homeScore."
+          },
+          "unconfirmed": {
+            "type": "boolean",
+            "description": "As Fixture.unconfirmed: the result is not confirmed yet, so do not take the score as final."
           }
         },
         "required": [
@@ -49273,7 +49301,8 @@
           "startTime",
           "status",
           "homeScore",
-          "awayScore"
+          "awayScore",
+          "unconfirmed"
         ],
         "additionalProperties": false,
         "description": "What a `fixture` search hit says about the match. The live score, periods and the rest: /v2/fixtures/{id}."
@@ -54880,6 +54909,10 @@
             ],
             "description": "Set / round sports: how long each completed period lasted. Null in sports the source does not time per period (football, basketball, …) and before the first period ends. Live: in WebSocket deltas."
           },
+          "unconfirmed": {
+            "type": "boolean",
+            "description": "True while the result of a finished match is not confirmed yet: do not treat that score as final, nor as a draw. It turns false once the result is confirmed (the score can change with it), and when the match is postponed, canceled or moved. False before the end and for every other fixture. Live: in WebSocket deltas; /v2/fixtures/changed lists the fixture when it turns false."
+          },
           "awayFirst": {
             "anyOf": [
               {
@@ -55064,6 +55097,7 @@
           "awarded",
           "unofficial",
           "durations",
+          "unconfirmed",
           "awayFirst",
           "addedTime",
           "lineupsAvailable",
@@ -58238,6 +58272,10 @@
             },
             "description": "Our ids of the tie’s fixtures (/v2/fixtures/{id}), as the source lists them."
           },
+          "unconfirmed": {
+            "type": "boolean",
+            "description": "True while the result of one of its fixtures is not confirmed yet (Fixture.unconfirmed)."
+          },
           "automaticProgression": {
             "type": "boolean",
             "description": "The source’s flag: the participant goes through without a fixture."
@@ -58264,6 +58302,7 @@
           "startTime",
           "matchCount",
           "fixtureIds",
+          "unconfirmed",
           "automaticProgression",
           "venue"
         ],

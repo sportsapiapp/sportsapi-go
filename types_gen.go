@@ -798,6 +798,8 @@ type Fixture struct {
 	Unofficial *bool `json:"unofficial"`
 	// Set / round sports: how long each completed period lasted. Null in sports the source does not time per period (football, basketball, …) and before the first period ends. Live: in WebSocket deltas.
 	Durations *Durations `json:"durations"`
+	// True while the result of a finished match is not confirmed yet: do not treat that score as final, nor as a draw. It turns false once the result is confirmed (the score can change with it), and when the match is postponed, canceled or moved. False before the end and for every other fixture. Live: in WebSocket deltas; /v2/fixtures/changed lists the fixture when it turns false.
+	Unconfirmed bool `json:"unconfirmed"`
 	// True when the source shows this competition with the away side first (“Away @ Home”: the North American leagues — NFL, NBA, NCAA, NHL, AHL — and some baseball leagues); false when it shows home first. Null on some older fixtures.
 	AwayFirst *bool `json:"awayFirst"`
 	// Football-style running clocks: the added time announced for each period, in minutes, keyed like ScoreSide.periods (period1 = the 1st half, period2, extra1 / extra2 = the halves of extra time). It keeps a period’s value after the period ends, while clock.injuryTimeMinutes is the period in play only (null in a break). Null when the source announced none, and on some older fixtures. Live: in WebSocket deltas.
@@ -980,6 +982,8 @@ type FixturePatch struct {
 	LineupsConfirmed *bool `json:"lineupsConfirmed,omitempty"`
 	// The source moved the fixture to (true) or off (false) final-result-only coverage — learnt from its REST copy, the moment we read it.
 	FinalResultOnly *bool `json:"finalResultOnly,omitempty"`
+	// True with the end of a match whose result is not confirmed yet (see Fixture.unconfirmed). False: the result now stands, the same or a new score, or the match is no longer finished.
+	Unconfirmed *bool `json:"unconfirmed,omitempty"`
 	// The source now has (or no longer has) expected goals for the fixture.
 	XgAvailable *bool `json:"xgAvailable,omitempty"`
 	// The source now has (or no longer has) per-player statistics for the fixture.
@@ -1121,6 +1125,8 @@ type LiveWireEvent struct {
 	Away *LiveWireTeam `json:"away"`
 	// true on a `score` moment where a side’s score went DOWN against the fixture’s previous moment: the source took a score back (a disallowed goal, a corrected point). Show it as a correction, not as a score by `side`. false on every other moment and on some older moments.
 	Correction bool `json:"correction"`
+	// Whether the fixture’s result is unconfirmed now (Fixture.unconfirmed): false again on its older moments once it is confirmed.
+	Unconfirmed bool `json:"unconfirmed"`
 }
 
 // RemovedFixture: A fixture the source deleted (/v2/fixtures/changed `meta.removed`): drop it from what you hold. Should the source bring it back, it is listed as a fixture again at its next change.
@@ -2000,6 +2006,8 @@ type FormFixture struct {
 	ScoreAgainst *int64 `json:"scoreAgainst"`
 	// The team’s result as the source reads it (a match decided in overtime or on penalties counts as the winner’s win).
 	Result *FormResult `json:"result"`
+	// As Fixture.unconfirmed: the result is not confirmed yet, so do not take the score as final.
+	Unconfirmed bool `json:"unconfirmed"`
 }
 
 // TeamForm: One side’s form going into a fixture.
@@ -3454,6 +3462,8 @@ type FixtureSummary struct {
 	HomeScore *float64 `json:"homeScore"`
 	// The away side’s current score.
 	AwayScore *float64 `json:"awayScore"`
+	// As Fixture.unconfirmed: the result is not confirmed yet, so do not take the score as final.
+	Unconfirmed bool `json:"unconfirmed"`
 }
 
 // AgencyTransferTag: What an agency’s move was.
@@ -3853,6 +3863,8 @@ type SearchFixture struct {
 	HomeScore *float64 `json:"homeScore"`
 	// The away side’s final score, like homeScore.
 	AwayScore *float64 `json:"awayScore"`
+	// As Fixture.unconfirmed: the result is not confirmed yet, so do not take the score as final.
+	Unconfirmed bool `json:"unconfirmed"`
 }
 
 // SearchRace: The facts a race search hit carries.
@@ -5078,6 +5090,8 @@ type PlayerFixture struct {
 	Unofficial *bool `json:"unofficial"`
 	// Set / round sports: how long each completed period lasted. Null in sports the source does not time per period (football, basketball, …) and before the first period ends. Live: in WebSocket deltas.
 	Durations *Durations `json:"durations"`
+	// True while the result of a finished match is not confirmed yet: do not treat that score as final, nor as a draw. It turns false once the result is confirmed (the score can change with it), and when the match is postponed, canceled or moved. False before the end and for every other fixture. Live: in WebSocket deltas; /v2/fixtures/changed lists the fixture when it turns false.
+	Unconfirmed bool `json:"unconfirmed"`
 	// True when the source shows this competition with the away side first (“Away @ Home”: the North American leagues — NFL, NBA, NCAA, NHL, AHL — and some baseball leagues); false when it shows home first. Null on some older fixtures.
 	AwayFirst *bool `json:"awayFirst"`
 	// Football-style running clocks: the added time announced for each period, in minutes, keyed like ScoreSide.periods (period1 = the 1st half, period2, extra1 / extra2 = the halves of extra time). It keeps a period’s value after the period ends, while clock.injuryTimeMinutes is the period in play only (null in a break). Null when the source announced none, and on some older fixtures. Live: in WebSocket deltas.
@@ -5985,6 +5999,8 @@ type CupBlock struct {
 	MatchCount *int64 `json:"matchCount"`
 	// Our ids of the tie’s fixtures (/v2/fixtures/{id}), as the source lists them.
 	FixtureIDs []int64 `json:"fixtureIds"`
+	// True while the result of one of its fixtures is not confirmed yet (Fixture.unconfirmed).
+	Unconfirmed bool `json:"unconfirmed"`
 	// The source’s flag: the participant goes through without a fixture.
 	AutomaticProgression bool `json:"automaticProgression"`
 	// The tie’s venue when the source gives one (a single-match final, the first leg’s ground).

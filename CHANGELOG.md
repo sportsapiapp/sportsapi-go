@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.16.0 — 2027-01-01
+
+Regenerated from the API contract of 2027-01-02.
+
+- New fields: `Fixture.unconfirmed`, `FixturePatch.unconfirmed`, `LiveWireEvent.unconfirmed`, `FormFixture.unconfirmed`, `FixtureSummary.unconfirmed`, `SearchFixture.unconfirmed`, `PlayerFixture.unconfirmed`, `CupBlock.unconfirmed`.
+
 ## 2.15.0 — 2026-12-30
 
 Regenerated from the API contract of 2026-12-31.
